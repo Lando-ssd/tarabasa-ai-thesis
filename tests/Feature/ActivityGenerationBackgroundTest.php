@@ -191,6 +191,44 @@ class ActivityGenerationBackgroundTest extends TestCase
         $this->assertSame(2, $teacher->fresh()->free_generation_credits_remaining);
     }
 
+    public function test_a_writer_that_fails_on_its_own_side_is_asked_again_and_charged_once(): void
+    {
+        config(['services.activity_ai.url' => 'https://gen.test', 'services.activity_ai.key' => 'k', 'services.activity_ai.ready_wait' => 0, 'services.retry_pause' => 0, 'activity_levels.write_retry_pause' => 0]);
+        $calls = 0;
+        Http::fake(['gen.test/*' => function ($request) use (&$calls) {
+            if (! str_ends_with($request->url(), '/generate-bundle')) {
+                return Http::response(['status' => 'ok']);
+            }
+
+            return ++$calls < 3 ? Http::response(['detail' => 'Gemini could not produce a valid hard level after 3 attempts.'], 502) : Http::response($this->bundle());
+        }]);
+        [, $teacher] = $this->teacher();
+        $generation = $this->request($teacher);
+
+        (new GenerateActivitiesJob($generation->id))->handle(app(ActivityAiClient::class));
+
+        $this->assertSame(ActivityGeneration::DONE, $generation->fresh()->status);
+        $this->assertSame(3, $this->generateCalls());
+        $this->assertSame(1, $teacher->fresh()->free_generation_credits_remaining);
+    }
+
+    public function test_a_writer_that_keeps_failing_is_asked_three_times_and_nothing_is_charged(): void
+    {
+        config(['services.activity_ai.url' => 'https://gen.test', 'services.activity_ai.key' => 'k', 'services.activity_ai.ready_wait' => 0, 'services.retry_pause' => 0, 'activity_levels.write_retry_pause' => 0]);
+        Http::fake(['gen.test/*' => Http::response(['detail' => 'Gemini API request failed while generating a bundle level.'], 502)]);
+        [, $teacher] = $this->teacher();
+        $generation = $this->request($teacher);
+
+        (new GenerateActivitiesJob($generation->id))->handle(app(ActivityAiClient::class));
+
+        $generation->refresh();
+        $this->assertSame(ActivityGeneration::FAILED, $generation->status);
+        $this->assertStringContainsString('(error 502)', $generation->message);
+        $this->assertStringEndsWith('Nothing was charged.', $generation->message);
+        $this->assertSame(3, $this->generateCalls());
+        $this->assertSame(2, $teacher->fresh()->free_generation_credits_remaining);
+    }
+
     public function test_a_request_is_never_written_or_charged_twice(): void
     {
         $this->fakeGenerator();

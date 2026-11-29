@@ -129,6 +129,8 @@ Production start (`docker/entrypoint.sh`): `migrate --force`, `admin:sync`, a ba
 - A short, generic CSS class name can collide with another rule on the same page (`.sub`). Prefix new status classes (`st-`, `rv-`).
 - `Http::fake` keeps the FIRST answer registered for a URL; register one fake that returns a changing value.
 - An unnamed `Route::redirect` inside a named group takes the group prefix as its name: name it explicitly.
+- A limit written `throttle:30,1` has NO counter of its own: all such addresses share one bucket per person (per network for a visitor), so unrelated requests answered 429. Always give a third part (`throttle:30,1,api-login`); `RateLimitSeparationTest` pins it.
+- The activity writer's own 502 answers come and go: `GenerateActivitiesJob` asks up to three times (`activity_levels.write_tries`) and charges only when activities are saved.
 - A phone recording must not be sent as an open file handle that is never closed (blocks deletion on Windows); read it into memory.
 - Laravel `artisan serve` ignores `PHP_CLI_SERVER_WORKERS` without `--no-reload`. A Render service cannot wake another sleeping Render service; the visitor's browser does it.
 - A browser tab that is hidden freezes `requestAnimationFrame` and CSS transitions (test panes report `document.hidden`), and `background-attachment: fixed` makes some screenshots stale. Verify by measuring the DOM, not by trusting one screenshot.

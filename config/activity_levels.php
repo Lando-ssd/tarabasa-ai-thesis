@@ -28,6 +28,10 @@ $timed = [
 
 return [
 
+    // The writer sometimes fails on its own side (error 502) and works a moment later: how many times to ask, and the pause between.
+    'write_tries' => 3,
+    'write_retry_pause' => 3,
+
     'tiers' => ['Easy', 'Medium', 'Hard'],
 
     // The most of one level a single Generate click can ask for (the service's own limit).

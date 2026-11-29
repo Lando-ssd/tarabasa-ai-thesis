@@ -33,16 +33,16 @@ use Illuminate\Support\Facades\Route;
 Route::post('/learner/login', [LearnerApiController::class, 'login'])->name('api.learner.login');
 
 // The payment provider's signed message for a test payment (config/payments.php). No sign in: the signature is the proof.
-Route::post('/webhooks/paymongo', \App\Http\Controllers\Api\PaymongoWebhookController::class)->middleware('throttle:120,1')->name('api.webhooks.paymongo');
+Route::post('/webhooks/paymongo', \App\Http\Controllers\Api\PaymongoWebhookController::class)->middleware('throttle:120,1,api-webhooks-paymongo')->name('api.webhooks.paymongo');
 
 // Teacher and Parent sign in and sign up (email and password, the website's own rules). A Learner signs in with code and PIN above.
 // An Admin is never accepted here: Admin screens are on the website only.
 Route::prefix('auth')->name('api.auth.')->group(function () {
-    Route::post('/login', [AccountApiController::class, 'login'])->middleware('throttle:30,1')->name('login');
-    Route::post('/register/teacher', [AccountApiController::class, 'registerTeacher'])->middleware('throttle:10,1')->name('register.teacher');
-    Route::post('/register/parent', [AccountApiController::class, 'registerParent'])->middleware('throttle:10,1')->name('register.parent');
-    Route::post('/resend-verification', [AccountApiController::class, 'resendVerification'])->middleware('throttle:10,1')->name('resend');
-    Route::post('/forgot-password', [AccountApiController::class, 'forgotPassword'])->middleware('throttle:10,1')->name('forgot');
+    Route::post('/login', [AccountApiController::class, 'login'])->middleware('throttle:30,1,api-login')->name('login');
+    Route::post('/register/teacher', [AccountApiController::class, 'registerTeacher'])->middleware('throttle:10,1,api-register')->name('register.teacher');
+    Route::post('/register/parent', [AccountApiController::class, 'registerParent'])->middleware('throttle:10,1,api-register')->name('register.parent');
+    Route::post('/resend-verification', [AccountApiController::class, 'resendVerification'])->middleware('throttle:10,1,api-resend-verification')->name('resend');
+    Route::post('/forgot-password', [AccountApiController::class, 'forgotPassword'])->middleware('throttle:10,1,api-forgot-password')->name('forgot');
 
     Route::middleware(['auth:sanctum', 'token.actor:teacher,parent'])->group(function () {
         Route::get('/me', [AccountApiController::class, 'me'])->name('me');
@@ -50,11 +50,11 @@ Route::prefix('auth')->name('api.auth.')->group(function () {
 
         // Their own details: name and contact number, password, and (a Teacher) the grades they handle.
         Route::put('/profile', [ProfileApiController::class, 'update'])->name('profile.update');
-        Route::put('/profile/password', [ProfileApiController::class, 'password'])->middleware('throttle:10,1')->name('profile.password');
+        Route::put('/profile/password', [ProfileApiController::class, 'password'])->middleware('throttle:10,1,api-profile-password')->name('profile.password');
         Route::put('/profile/grades', [ProfileApiController::class, 'grades'])->name('profile.grades');
         Route::post('/profile/grades/cancel', [ProfileApiController::class, 'cancelGrades'])->name('profile.grades.cancel');
         // Their own profile photo (only they can ever see it).
-        Route::post('/profile/photo', [ProfileApiController::class, 'photo'])->middleware('throttle:20,1')->name('profile.photo');
+        Route::post('/profile/photo', [ProfileApiController::class, 'photo'])->middleware('throttle:20,1,api-profile-photo')->name('profile.photo');
         Route::delete('/profile/photo', [ProfileApiController::class, 'removePhoto'])->name('profile.photo.remove');
         // The person's own photo as a picture (private: only they can open it).
         Route::get('/profile/photo', [\App\Http\Controllers\UserPhotoController::class, 'mine'])->name('profile.photo.show');
@@ -84,7 +84,7 @@ Route::middleware(['auth:sanctum', 'token.actor:teacher'])->prefix('teacher')->n
     Route::get('/activities/generate-options', [TeacherActivityApiController::class, 'generateOptions'])->name('activities.generate-options');
     Route::get('/activities/basis', [ActivityController::class, 'basis'])->name('activities.basis');
     Route::get('/activities/warm', [ActivityController::class, 'warm'])->name('activities.warm');
-    Route::post('/activities/generate', [TeacherActivityApiController::class, 'generate'])->middleware('throttle:20,1')->name('activities.generate');
+    Route::post('/activities/generate', [TeacherActivityApiController::class, 'generate'])->middleware('throttle:20,1,api-activities-generate')->name('activities.generate');
     Route::get('/activities/generations/{generation}', [ActivityController::class, 'generationStatus'])->whereNumber('generation')->name('activities.generation');
     Route::post('/activities/generations/{generation}/dismiss', [ActivityController::class, 'dismissGeneration'])->whereNumber('generation')->name('activities.generation.dismiss');
     Route::get('/activities/{activity}', [TeacherActivityApiController::class, 'show'])->whereNumber('activity')->name('activities.show');
@@ -103,7 +103,7 @@ Route::middleware(['auth:sanctum', 'token.actor:teacher'])->prefix('teacher')->n
 
         Route::post('/classes', [TeacherApiController::class, 'storeClass'])->name('classes.store');
         Route::put('/classes/{class}', [TeacherApiController::class, 'updateClass'])->whereNumber('class')->name('classes.update');
-        Route::post('/classes/{class}/learners', [TeacherApiController::class, 'joinLearner'])->whereNumber('class')->middleware('throttle:60,1')->name('classes.learners.join');
+        Route::post('/classes/{class}/learners', [TeacherApiController::class, 'joinLearner'])->whereNumber('class')->middleware('throttle:60,1,api-classes-learners')->name('classes.learners.join');
         Route::post('/classes/{class}/learners/check', [TeacherApiController::class, 'checkLearner'])->whereNumber('class')->middleware('throttle:120,1,check-learner')->name('classes.learners.check');
         Route::post('/classes/{class}/learners/{learner}/move', [TeacherApiController::class, 'moveLearner'])->whereNumber(['class', 'learner'])->name('classes.learners.move');
         // Taking a learner out of a class and deleting a class. Neither deletes a child (TeacherClassService::removeLearner and ::delete).
@@ -116,7 +116,7 @@ Route::middleware(['auth:sanctum', 'token.actor:teacher'])->prefix('teacher')->n
 // ever reaches the children linked to their own account.
 Route::middleware(['auth:sanctum', 'token.actor:parent'])->prefix('parent')->name('api.parent.')->group(function () {
     // A guardian makes a new PIN for a child who forgot theirs (password again, 3 changes a day, no weak PINs: LearnerPinService).
-    Route::post('/children/{learner}/pin', [ParentApiController::class, 'resetPin'])->whereNumber('learner')->middleware('throttle:20,1')->name('children.pin');
+    Route::post('/children/{learner}/pin', [ParentApiController::class, 'resetPin'])->whereNumber('learner')->middleware('throttle:20,1,api-children-pin')->name('children.pin');
     // A guardian removes a child's profile (password again; with another guardian linked it only unlinks this one).
     Route::post('/children/{learner}/remove', [ParentApiController::class, 'removeChild'])->whereNumber('learner')->middleware('throttle:20,1,erase-child')->name('children.remove');
 
@@ -124,8 +124,8 @@ Route::middleware(['auth:sanctum', 'token.actor:parent'])->prefix('parent')->nam
 
     Route::get('/children', [ParentApiController::class, 'children'])->name('children.index');
     Route::get('/children/options', [ParentApiController::class, 'childOptions'])->name('children.options');
-    Route::post('/children', [ParentApiController::class, 'storeChild'])->middleware('throttle:10,1')->name('children.store');
-    Route::post('/children/link', [ParentApiController::class, 'linkChild'])->middleware('throttle:20,1')->name('children.link');
+    Route::post('/children', [ParentApiController::class, 'storeChild'])->middleware('throttle:10,1,api-children')->name('children.store');
+    Route::post('/children/link', [ParentApiController::class, 'linkChild'])->middleware('throttle:20,1,api-children-link')->name('children.link');
     Route::get('/children/{learner}/card', [ParentApiController::class, 'card'])->whereNumber('learner')->name('children.card');
 
     Route::get('/progress', [ParentApiController::class, 'progress'])->name('progress');
@@ -173,13 +173,13 @@ Route::middleware(['auth:sanctum', 'token.actor:learner'])->prefix('learner')->n
         Route::get('/games/sentences', [LearnerGamesApiController::class, 'sentences'])->name('games.sentences');
         Route::get('/games/syllables', [LearnerGamesApiController::class, 'syllables'])->name('games.syllables');
         Route::get('/games/sounds', [LearnerGamesApiController::class, 'sounds'])->name('games.sounds');
-        Route::post('/games/check-text', [LearnerGamesApiController::class, 'checkText'])->middleware(['throttle:90,1', 'scoring.slots'])->name('games.check-text');
-        Route::post('/games/check-word', [LearnerGamesApiController::class, 'checkWord'])->middleware(['throttle:90,1', 'scoring.slots'])->name('games.check-word');
-        Route::post('/games/{game}/finish', [LearnerGamesApiController::class, 'finish'])->middleware('throttle:30,1')->name('games.finish');
+        Route::post('/games/check-text', [LearnerGamesApiController::class, 'checkText'])->middleware(['throttle:90,1,api-games-check-text', 'scoring.slots'])->name('games.check-text');
+        Route::post('/games/check-word', [LearnerGamesApiController::class, 'checkWord'])->middleware(['throttle:90,1,api-games-check-word', 'scoring.slots'])->name('games.check-word');
+        Route::post('/games/{game}/finish', [LearnerGamesApiController::class, 'finish'])->middleware('throttle:30,1,api-games-finish')->name('games.finish');
     });
 
     Route::post('/reading-preferences/font-step', [LearnerApiController::class, 'updateReadingFontStep'])->name('reading-preferences.font-step');
 
     // Wakes the scoring service (and the recommender) as a reading screen opens, same as the website's /learner/warm.
-    Route::get('/warm', [LearnerReadingController::class, 'warm'])->middleware('throttle:20,1')->name('warm');
+    Route::get('/warm', [LearnerReadingController::class, 'warm'])->middleware('throttle:20,1,api-warm')->name('warm');
 });

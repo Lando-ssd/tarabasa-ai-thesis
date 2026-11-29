@@ -4,7 +4,7 @@ import type { Account } from '../api';
 import * as api from '../api';
 import { AccountAvatar } from '../AccountAvatar';
 import { Icon, H2, P, Screen } from '../ui';
-import { Banner, Initial, ListRow, Loading, Tile, TopBar, useLoad } from './kit';
+import { Banner, Initial, ListRow, Loading, Tile, TileGrid, TopBar, useLoad } from './kit';
 import { colors, space } from '../theme';
 import { s } from '../scale';
 
@@ -65,12 +65,12 @@ export function TeacherHome({ account, go, onLoaded }: Props) {
               />
             ) : null}
 
-            <View style={{ flexDirection: 'row', gap: space[10] }}>
+            <TileGrid>
               <Tile value={c!.classes} label="Classes" onPress={() => go('classes')} />
               <Tile value={c!.learners} label="Learners" onPress={() => go('classes')} />
               <Tile value={c!.approved} label="Approved" onPress={() => go('activities')} />
               <Tile value={c!.credits} label="Credits" />
-            </View>
+            </TileGrid>
 
             <H2>Waiting for you</H2>
             <View style={{ gap: space[10] }}>

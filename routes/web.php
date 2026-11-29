@@ -42,9 +42,9 @@ Route::get('/how-it-works', [\App\Http\Controllers\HowItWorksController::class, 
 
 // A child's photo (kept in the database). Not behind `auth` because a child's own sign in and a phone's token are allowed too: the
 // controller decides who may see which child, and answers "not found" to everyone else. A page of children asks once per child.
-Route::get('/photos/learner/{learner}', [LearnerPhotoController::class, 'show'])->middleware('throttle:600,1')->name('photos.learner');
+Route::get('/photos/learner/{learner}', [LearnerPhotoController::class, 'show'])->middleware('throttle:600,1,web-photos-learner')->name('photos.learner');
 // A Teacher's or Parent's own photo: only the person it belongs to can open it (a web session or their own phone token); everyone else gets "not found".
-Route::get('/photos/user/{user}', [\App\Http\Controllers\UserPhotoController::class, 'show'])->middleware('throttle:600,1')->name('photos.user');
+Route::get('/photos/user/{user}', [\App\Http\Controllers\UserPhotoController::class, 'show'])->middleware('throttle:600,1,web-photos-user')->name('photos.user');
 
 Route::get('/register/teacher', [AuthController::class, 'showTeacherRegister'])->name('register.teacher');
 Route::post('/register/teacher', [AuthController::class, 'storeTeacher'])->name('register.teacher.submit');
@@ -89,7 +89,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
     // Their own photo (the page shrinks it to a square first; only they can ever see it).
-    Route::post('/profile/photo', [ProfileController::class, 'updatePhoto'])->middleware('throttle:20,1')->name('profile.photo');
+    Route::post('/profile/photo', [ProfileController::class, 'updatePhoto'])->middleware('throttle:20,1,web-profile-photo')->name('profile.photo');
     Route::delete('/profile/photo', [ProfileController::class, 'removePhoto'])->name('profile.photo.remove');
     Route::put('/profile/grades', [ProfileController::class, 'updateGrades'])->name('profile.grades.update');
     Route::delete('/profile/grades/request', [ProfileController::class, 'cancelGradeRequest'])->name('profile.grades.cancel');
@@ -163,7 +163,7 @@ Route::middleware('learner.auth')->prefix('learner')->name('learner.')->group(fu
         // Something read aloud (a word, a row, a sentence) checked by the same service that scores readings. Practice only: nothing is saved.
         Route::post('/games/check-text', [GameController::class, 'checkText'])->middleware(['throttle:learner-game-check', 'scoring.slots'])->name('games.check-text');
         Route::post('/games/check-word', [GameController::class, 'checkWord'])->middleware(['throttle:learner-game-check', 'scoring.slots'])->name('games.check-word');
-        Route::post('/games/{game}/finish', [GameController::class, 'finish'])->middleware('throttle:30,1')->name('games.finish');
+        Route::post('/games/{game}/finish', [GameController::class, 'finish'])->middleware('throttle:30,1,web-games-finish')->name('games.finish');
 
         Route::get('/badges', [BadgeController::class, 'index'])->name('badges.index');
 
@@ -179,13 +179,13 @@ Route::middleware('learner.auth')->prefix('learner')->name('learner.')->group(fu
 
 // No `auth` here on purpose: the link must work from any browser or phone, whoever is (or is not) signed in.
 Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
-    ->middleware(['signed', 'throttle:20,1'])
+    ->middleware(['signed', 'throttle:20,1,web-email-verify'])
     ->whereNumber('id')
     ->name('verification.verify');
 
 // "Send the link again" for someone who cannot sign in yet (so has no session). Same answer for every address.
 Route::post('/email/resend', [AuthController::class, 'resendVerification'])
-    ->middleware('throttle:10,1')
+    ->middleware('throttle:10,1,web-email-resend')
     ->name('verification.resend');
 
 // Admin Dashboard — 'auth' confirms a real session, 'admin' confirms
@@ -206,9 +206,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('/teachers/{teacher}/grades/approve', [AdminController::class, 'approveGrades'])->middleware('throttle:60,1,admin-grades')->name('teachers.grades.approve');
     Route::post('/teachers/{teacher}/grades/decline', [AdminController::class, 'declineGrades'])->middleware('throttle:60,1,admin-grades')->name('teachers.grades.decline');
     Route::post('/users/{user}/toggle-status', [AdminController::class, 'toggleUserStatus'])->name('users.toggle-status');
-    Route::post('/users/{user}/resend-verification', [AdminController::class, 'resendVerification'])->middleware('throttle:20,1')->name('users.resend-verification');
+    Route::post('/users/{user}/resend-verification', [AdminController::class, 'resendVerification'])->middleware('throttle:20,1,web-users-resend-verification')->name('users.resend-verification');
     // The Admin confirms an email address themselves (reason required, written to the activity log).
-    Route::post('/users/{user}/confirm-email', [AdminController::class, 'confirmEmail'])->middleware('throttle:30,1')->name('users.confirm-email');
+    Route::post('/users/{user}/confirm-email', [AdminController::class, 'confirmEmail'])->middleware('throttle:30,1,web-users-confirm-email')->name('users.confirm-email');
     // The Admin deletes a Teacher or Parent account on request (reason required, written to the activity log without a name).
     Route::post('/users/{user}/delete', [AdminController::class, 'deleteAccount'])->middleware('throttle:30,1,erase-admin')->name('users.delete');
     // Asks the three teammate services, from this server, whether they answer (see App\Services\ServiceCheck).
@@ -269,7 +269,7 @@ Route::middleware(['auth', 'teacher'])->prefix('teacher')->name('teacher.')->gro
     // 'teacher.active' guard, same rule as Class Management's index.
     Route::get('/analytics', [AnalyticsController::class, 'teacherIndex'])->name('analytics.index');
     // The class report as a spreadsheet (CSV), for the school's own reading report. Read-only.
-    Route::get('/analytics/report', [AnalyticsController::class, 'teacherReport'])->middleware('throttle:20,1')->name('analytics.report');
+    Route::get('/analytics/report', [AnalyticsController::class, 'teacherReport'])->middleware('throttle:20,1,web-analytics-report')->name('analytics.report');
 
     // Grade Promotions — Teacher Actor Prompt Step 9. Viewable while
     // Pending, same rule as Class Management's index; only the mutating
@@ -307,7 +307,7 @@ Route::middleware(['auth', 'parent'])->prefix('parent')->name('parent.')->group(
     // The child's printable card with their QR code (only for a child the Parent is linked to).
     Route::get('/children/{learner}/card', [LearnerController::class, 'card'])->whereNumber('learner')->name('children.card');
     // A guardian makes a new PIN for a child who forgot theirs.
-    Route::post('/children/{learner}/pin', [LearnerController::class, 'resetPin'])->whereNumber('learner')->middleware('throttle:20,1')->name('children.pin');
+    Route::post('/children/{learner}/pin', [LearnerController::class, 'resetPin'])->whereNumber('learner')->middleware('throttle:20,1,web-children-pin')->name('children.pin');
     // A guardian removes a child's profile (password again; with another guardian linked it only unlinks this one).
     Route::post('/children/{learner}/remove', [LearnerController::class, 'removeChild'])->whereNumber('learner')->middleware('throttle:20,1,erase-child')->name('children.remove');
 
@@ -324,7 +324,7 @@ Route::middleware(['auth', 'parent'])->prefix('parent')->name('parent.')->group(
     Route::get('/payments', [\App\Http\Controllers\PaymentController::class, 'index'])->name('payments.index');
     Route::get('/payments/{reference}/back', [\App\Http\Controllers\PaymentController::class, 'back'])->where('reference', '[A-Za-z0-9-]+')->name('payments.back');
     Route::get('/payments/{reference}/cancelled', [\App\Http\Controllers\PaymentController::class, 'cancelled'])->where('reference', '[A-Za-z0-9-]+')->name('payments.cancelled');
-    Route::get('/payments/{reference}/status', [\App\Http\Controllers\PaymentController::class, 'status'])->where('reference', '[A-Za-z0-9-]+')->middleware('throttle:60,1')->name('payments.status');
+    Route::get('/payments/{reference}/status', [\App\Http\Controllers\PaymentController::class, 'status'])->where('reference', '[A-Za-z0-9-]+')->middleware('throttle:60,1,web-payments-status')->name('payments.status');
     // TaraBasa's own demo checkout (PAYMENTS_MODE=demo): choose, the pretend step, then the answer. Not found unless the demo is the mode that runs.
     Route::get('/payments/{reference}/demo', [\App\Http\Controllers\PaymentController::class, 'demo'])->where('reference', '[A-Za-z0-9-]+')->name('payments.demo');
     Route::get('/payments/{reference}/demo/step', [\App\Http\Controllers\PaymentController::class, 'demoStep'])->where('reference', '[A-Za-z0-9-]+')->name('payments.demo.step');

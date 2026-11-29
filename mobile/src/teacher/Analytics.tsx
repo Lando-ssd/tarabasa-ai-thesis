@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import * as api from '../api';
 import { Chips, Segmented } from '../fields';
 import { H2, P, Screen, Small } from '../ui';
-import { ListRow, Loading, TonePill, Tile, TopBar, useLoad, type Tone } from './kit';
+import { ListRow, Loading, TonePill, Tile, TileGrid, TopBar, useLoad, type Tone } from './kit';
 import { colors, fonts, space } from '../theme';
 import { s } from '../scale';
 
@@ -57,12 +57,12 @@ export function Analytics({ onBack }: { onBack: () => void }) {
           <Loading error={error} onRetry={reload} text="Working out the numbers" />
         ) : (
           <>
-            <View style={{ flexDirection: 'row', gap: space[10] }}>
+            <TileGrid>
               <Tile value={o.learners} label="Learners" />
               <Tile value={o.readings} label="Readings" />
               <Tile value={o.average === null ? 'None' : `${o.average}%`} label="Average" />
               <Tile value={o.needSupport} label="Need support" />
-            </View>
+            </TileGrid>
 
             {o.change !== null ? (
               <P>

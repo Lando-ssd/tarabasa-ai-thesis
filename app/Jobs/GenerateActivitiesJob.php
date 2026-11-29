@@ -38,6 +38,9 @@ class GenerateActivitiesJob implements ShouldQueue
     /** How long we wait for the AI service. The longest real request takes about 7 minutes. */
     private const AI_WAIT_SECONDS = 800;
 
+    /** A new try is only started this soon after the first, so a retry can never outlast the job. */
+    private const RETRY_WITHIN_SECONDS = 240;
+
     public function __construct(public int $generationId) {}
 
     public function handle(ActivityAiClient $activityAi): void
@@ -82,24 +85,26 @@ class GenerateActivitiesJob implements ShouldQueue
         // sending that request at a service that is still starting.
         $activityAi->awaitReady((int) config('services.activity_ai.ready_wait', 100));
 
+        $payload = [
+            'grade' => (int) substr($generation->grade_level, 6),
+            'competency' => $generation->competency,
+            'activity_type' => $generation->activity_type,
+            'variants_per_level' => max($wanted),
+            'topic' => $generation->topic,
+            // The notes field is the one channel the generator reads: the teacher's own words, then
+            // what the class's real readings say (when the request was written for a class), then
+            // what the teacher moved to another level before, so it can calibrate. Only the
+            // teacher's own words are saved as the activities' notes; the class basis is saved
+            // beside them as `generation_basis`, so the reasons stay visible.
+            'teacher_notes' => GenerationBasis::composeNotes([
+                $generation->teacher_notes,
+                $generation->basis['note'] ?? null,
+                Activity::calibrationNote($teacher->id, $generation->grade_level, $generation->activity_type),
+            ]),
+        ];
+
         try {
-            $data = $activityAi->generateBundle([
-                'grade' => (int) substr($generation->grade_level, 6),
-                'competency' => $generation->competency,
-                'activity_type' => $generation->activity_type,
-                'variants_per_level' => max($wanted),
-                'topic' => $generation->topic,
-                // The notes field is the one channel the generator reads: the teacher's own words, then
-                // what the class's real readings say (when the request was written for a class), then
-                // what the teacher moved to another level before, so it can calibrate. Only the
-                // teacher's own words are saved as the activities' notes; the class basis is saved
-                // beside them as `generation_basis`, so the reasons stay visible.
-                'teacher_notes' => GenerationBasis::composeNotes([
-                    $generation->teacher_notes,
-                    $generation->basis['note'] ?? null,
-                    Activity::calibrationNote($teacher->id, $generation->grade_level, $generation->activity_type),
-                ]),
-            ], self::AI_WAIT_SECONDS);
+            $data = $this->write($activityAi, $payload);
         } catch (\RuntimeException $e) {
             $this->finish($generation, ActivityGeneration::FAILED, $e->getMessage().' Nothing was charged.');
 
@@ -149,6 +154,33 @@ class GenerateActivitiesJob implements ShouldQueue
             $count.' '.Str::plural('draft', $count)." added to To review: {$generation->summary()}.",
             $count,
         );
+    }
+
+    /**
+     * Asks the activity writer, and asks again when it fails on its own side. Its 502 answers ("Gemini could not produce a valid
+     * level", "Gemini API request failed") come and go: the same request often works a moment later. Nothing is charged until
+     * activities are saved, so trying again costs the Teacher only the wait.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function write(ActivityAiClient $activityAi, array $payload): array
+    {
+        $started = time();
+        $tries = max(1, (int) config('activity_levels.write_tries', 3));
+
+        for ($try = 1; ; $try++) {
+            try {
+                return $activityAi->generateBundle($payload, self::AI_WAIT_SECONDS - (time() - $started));
+            } catch (\RuntimeException $e) {
+                if ($try >= $tries || ! str_contains($e->getMessage(), '(error 502)') || time() - $started >= self::RETRY_WITHIN_SECONDS) {
+                    throw $e;
+                }
+
+                Log::warning('The activity writer failed, asking again', ['generation' => $this->generationId, 'try' => $try, 'error' => $e->getMessage()]);
+                sleep((int) config('activity_levels.write_retry_pause', 3));
+            }
+        }
     }
 
     /** Run when the script ends: a request still marked Running at that point was cut off, so say so and stop the waiting. */

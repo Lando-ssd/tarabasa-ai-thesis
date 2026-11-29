@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Children, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import * as api from '../api';
 import { Btn, Icon, IconBtn, Notice, P, Small, H1, Busy } from '../ui';
@@ -87,10 +87,21 @@ export function ListRow({
 }
 
 /** A number with its name under it (Classes, Learners, Free credits). */
+/** Four tiles in two rows of two. In one row of four, a word such as "Approved" broke in half on a phone with large text. */
+export function TileGrid({ children }: { children: ReactNode }) {
+  return (
+    <View style={st.tileGrid}>
+      {Children.map(children, (child) => (
+        <View style={st.tileCell}>{child}</View>
+      ))}
+    </View>
+  );
+}
+
 export function Tile({ value, label, onPress }: { value: number | string; label: string; onPress?: () => void }) {
   const body = (
     <>
-      <Text maxFontSizeMultiplier={1.2} style={st.tileValue}>
+      <Text maxFontSizeMultiplier={1.2} style={st.tileValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
         {value}
       </Text>
       <Small style={{ textAlign: 'center' }}>{label}</Small>
@@ -207,7 +218,9 @@ const st = StyleSheet.create({
     paddingVertical: space[10],
   },
   rowTitle: { fontFamily: fonts.uiBold, fontSize: s(18), lineHeight: s(23), color: colors.ink },
-  // Four tiles share one row on a 360 wide phone, so a tile may shrink: no minimum width.
+  tileGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[10] },
+  tileCell: { flexGrow: 1, flexBasis: '45%', flexDirection: 'row' },
+  // Tiles that share one row may shrink: no minimum width.
   tile: { flex: 1, minWidth: 0, minHeight: size.touch + s(24), backgroundColor: colors.sky, borderRadius: s(16), alignItems: 'center', justifyContent: 'center', paddingVertical: space[10], paddingHorizontal: space[4], gap: space[2] },
   tileValue: { fontFamily: fonts.display, fontSize: s(28), lineHeight: s(34), color: colors.blueDark },
   initial: { backgroundColor: colors.sky2, alignItems: 'center', justifyContent: 'center' },

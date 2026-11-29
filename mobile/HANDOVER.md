@@ -337,6 +337,13 @@ colours, fonts and layout rules. Built as `src/ReadingPath.tsx` (replaces the pl
 - A migration (`2026_10_23_000200_reword_old_parent_alerts`) rewords old alerts addressed to parents so they stop showing the old words; teachers'
   alerts are untouched.
 
+## Version 0.6.8 (2026-11-29): the section is the class's name, and tiles that no longer cut words
+
+- **Class name removed** (owner's decision): New class and Edit class ask for the Section only; cards, delete and move show it once. The app still sends `name` too, so it also works with a server that asks for it.
+- **Reported from a real phone:** "Approve d" and "No ne" in the number tiles. Four tiles now sit two by two (`TileGrid` in `src/teacher/kit.tsx`), and a number shrinks to fit before it would break.
+- Server changes that go with it (no app change needed): activity writing is asked again by itself when the writer answers 502; every request limit has its own counter, so a few sign ins on one Wi-Fi no longer make "create account" answer 429.
+- APK: `D:\tools\apk-out\TaraBasa-AI-0.6.8-test28.apk`. **Not yet tried on a real phone.**
+
 ## Version 0.6.7 (2026-11-28): activities open, and the demo checkout in the app
 
 - **Asked by the owner for the presentation:** activities could not be opened, and the app had no payment step to show.
