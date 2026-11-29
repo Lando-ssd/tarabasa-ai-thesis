@@ -1,0 +1,373 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Activity;
+use App\Models\ActivityAssignment;
+use App\Models\Learner;
+use App\Models\OpenRepositoryListing;
+use App\Models\ReadingSession;
+use App\Models\SchoolClass;
+use App\Models\Teacher;
+use App\Models\User;
+use App\Support\ClassLevel;
+use App\Support\DiagnosticPlacement;
+use App\Support\PinRules;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+
+/**
+ * Loads (and removes) the made-up accounts, classes, children and sample readings described in config/test_data.php, so a
+ * rehearsal or a demo does not start with empty screens. Accounts and children are made through the same services a real sign up
+ * uses; the readings are invented. Loading happens in one transaction and only once; removing deletes only accounts whose email
+ * starts with the test prefix.
+ */
+class TestDataService
+{
+    public const PASSWORD_MIN = 12;
+
+    public function loaded(): bool
+    {
+        return $this->testUsers()->exists();
+    }
+
+    /** Why this password and PIN cannot be used, or null when they can. */
+    public function refusal(?string $password, ?string $pin): ?string
+    {
+        if (strlen((string) $password) < self::PASSWORD_MIN) {
+            return 'Set TEST_DATA_PASSWORD to at least '.self::PASSWORD_MIN.' characters.';
+        }
+
+        if ($why = PinRules::refusal((string) $pin)) {
+            return 'Set TEST_DATA_PIN to 4 numbers. '.$why;
+        }
+
+        return null;
+    }
+
+    public function email(string $first, string $last): string
+    {
+        return config('test_data.email_prefix').strtolower(str_replace(' ', '', "{$first}.{$last}")).'@'.config('test_data.email_domain');
+    }
+
+    /** @return bool false when the test data is already there (nothing is changed) */
+    public function load(string $password, string $pin): bool
+    {
+        if ($why = $this->refusal($password, $pin)) {
+            throw new RuntimeException($why);
+        }
+
+        if ($this->loaded()) {
+            return false;
+        }
+
+        DB::transaction(function () use ($password, $pin) {
+            $teachers = $this->makeTeachers($password);
+            $classes = $this->makeClasses($teachers);
+            $parents = $this->makeParents($password);
+            $activities = [];
+
+            foreach (config('test_data.children') as $i => [$first, $family, $grade, $classKey, $rung, $readings]) {
+                $learner = $this->makeChild($parents[$family], $first, $family, $grade, $rung, $pin);
+                $class = $classKey ? $classes[$classKey] : null;
+                // A child with no class yet still needs someone's activity for the sample reading check.
+                $teacher = $class ? $class->teacher : $teachers['rosario'];
+
+                if ($rung !== null) {
+                    $set = $activities["{$teacher->id}|{$grade}|{$rung}"] ??= $this->makeActivities($teacher, $grade, $rung);
+                    $this->recordReadings($learner, $rung, $set, $readings, $i);
+                }
+
+                if ($class) {
+                    if ($why = ClassLevel::joinRefusal($teacher, $class->load('learners.readingSessions'), $learner->fresh())) {
+                        throw new RuntimeException("Test data breaks a class rule: {$why}");
+                    }
+                    $learner->update(['class_id' => $class->id]);
+
+                    foreach (array_slice($set ?? [], 0, 2) as $activity) {
+                        $this->assign(['activity_id' => $activity->id, 'learner_id' => $learner->id, 'assigned_by_teacher_id' => $teacher->id]);
+                    }
+                }
+
+                app(BadgeService::class)->sync($learner->fresh());
+                unset($set);
+            }
+
+            // One activity for each whole class: a text of its lowest step, so nobody in the class finds it too long.
+            foreach ($classes as $class) {
+                $lowest = (int) $class->learners()->min('reading_rung');
+                $set = $activities["{$class->teacher_id}|{$class->grade_level}|{$lowest}"] ?? $this->makeActivities($class->teacher, $class->grade_level, $lowest);
+                $this->assign(['activity_id' => $set[2]->id, 'class_id' => $class->id, 'assigned_by_teacher_id' => $class->teacher_id]);
+            }
+
+            $this->share($teachers, $activities);
+        });
+
+        return true;
+    }
+
+    /**
+     * The learning path the recommendation service works out after a first reading check, for test children who have none yet.
+     * Asked outside the loading transaction: it is another server and may be asleep. The first failure stops the round, so a
+     * sleeping service is not waited for once per child; running the tool again fills in the rest.
+     *
+     * @return int test children with a check who still have no path
+     */
+    public function fillPaths(): int
+    {
+        $waiting = Learner::whereNull('subdomain_states')->whereNotNull('reading_rung')
+            ->whereHas('parents.user', fn ($q) => $this->onlyTest($q))->get();
+
+        foreach ($waiting as $i => $learner) {
+            $step = DiagnosticPlacement::ladder()[(int) $learner->reading_rung] ?? null;
+            $accuracy = (float) ReadingSession::where('learner_id', $learner->id)->where('session_type', 'Diagnostic')->value('accuracy_percent');
+
+            if ($step === null || ! app(AdaptiveLearningService::class)->initializeFromDiagnostic($learner, DiagnosticPlacement::score($step, $accuracy), $step)) {
+                return $waiting->count() - $i;
+            }
+        }
+
+        return 0;
+    }
+
+    /** Deletes every test account with the children, classes and activities that belong to it. @return int accounts deleted */
+    public function remove(): int
+    {
+        // Parents first: their children go with them, before the classes those children sit in.
+        $users = $this->testUsers()->get()->sortBy(fn (User $u) => $u->user_type === 'Parent' ? 0 : 1)->values();
+
+        // An ordinary deletion keeps a teacher's activities (reading history may point at them). Test activities that nothing
+        // points at any more are deleted too, so nothing made up is left behind.
+        $activityIds = Activity::whereIn('created_by_teacher_id', Teacher::whereIn('user_id', $users->pluck('id'))->pluck('id'))->pluck('id');
+
+        foreach ($users as $user) {
+            app(DataErasureService::class)->eraseTestAccount($user);
+        }
+
+        Activity::whereIn('id', $activityIds)
+            ->whereNotIn('id', ReadingSession::whereNotNull('activity_id')->select('activity_id'))
+            ->delete();
+
+        return $users->count();
+    }
+
+    /**
+     * The list of accounts as it stands now. The password and PIN are added only when they are passed in (a practice copy); on the
+     * live site they are never written anywhere.
+     */
+    public function sheet(?string $password = null, ?string $pin = null): string
+    {
+        $lines = ['TaraBasa test accounts. Made-up names, sample reading history. Not real people.', ''];
+
+        if ($password !== null) {
+            $lines[] = "Password for every teacher and parent below: {$password}";
+        }
+        if ($pin !== null) {
+            $lines[] = "PIN for every child below: {$pin}";
+        }
+
+        $lines[] = '';
+        $lines[] = 'TEACHERS';
+        foreach (Teacher::with(['user', 'classes.learners'])->whereHas('user', fn ($q) => $this->onlyTest($q))->get() as $teacher) {
+            $lines[] = "  {$teacher->user->first_name} {$teacher->user->last_name}  |  {$teacher->user->email}  |  {$teacher->status}";
+            foreach ($teacher->classes as $class) {
+                $lines[] = "      {$class->grade_level} {$class->name}: {$class->learners->count()} learners";
+            }
+        }
+
+        $lines[] = '';
+        $lines[] = 'PARENTS AND THEIR CHILDREN (a child signs in with the code and the PIN)';
+        foreach ($this->testUsers()->where('user_type', 'Parent')->orderBy('id')->get() as $user) {
+            $lines[] = "  {$user->first_name} {$user->last_name}  |  {$user->email}";
+            foreach ($user->parentProfile->learners()->with('schoolClass')->get() as $learner) {
+                $where = $learner->schoolClass?->name ?? 'no class yet';
+                $check = $learner->reading_rung === null ? 'no reading check yet' : \App\Support\ReadingLevel::bandLabel(\App\Support\ReadingLevel::bandForRung((int) $learner->reading_rung));
+                $lines[] = "      {$learner->learner_code}  {$learner->first_name} {$learner->last_name}, {$learner->grade_level}, {$where}, {$check}";
+            }
+        }
+
+        return implode(PHP_EOL, $lines).PHP_EOL;
+    }
+
+    private function testUsers()
+    {
+        return $this->onlyTest(User::query());
+    }
+
+    private function onlyTest($query)
+    {
+        return $query->where('email', 'like', config('test_data.email_prefix').'%@'.config('test_data.email_domain'));
+    }
+
+    /** @return array<string, Teacher> */
+    private function makeTeachers(string $password): array
+    {
+        $made = [];
+
+        foreach (config('test_data.teachers') as $key => [$first, $last, $grades, $status]) {
+            $user = app(AccountAuthService::class)->registerTeacher([
+                'first_name' => $first, 'middle_initial' => null, 'last_name' => $last, 'email' => $this->email($first, $last),
+                'password' => $password, 'school_name' => config('test_data.school_name'), 'employee_id' => 'TEST-'.strtoupper($key),
+                'contact_number' => null, 'grades_mode' => count($grades) > 1 ? 'multi' : 'single', 'grades_handled' => $grades, 'accepts_terms' => true,
+            ]);
+            $user->forceFill(['email_verified_at' => now(), 'status' => 'Active'])->save();
+
+            $teacher = $user->teacher;
+            $teacher->update(['status' => $status, 'grades_handled' => $grades]);
+            $made[$key] = $teacher;
+        }
+
+        return $made;
+    }
+
+    /** @return array<string, SchoolClass> */
+    private function makeClasses(array $teachers): array
+    {
+        return collect(config('test_data.classes'))->map(fn (array $c) => SchoolClass::create([
+            'teacher_id' => $teachers[$c[0]]->id, 'name' => $c[1], 'grade_level' => $c[2], 'section' => explode(' ', $c[1])[0],
+            'group_tag' => null, 'school_year' => SchoolClass::currentSchoolYear(),
+        ]))->all();
+    }
+
+    /** @return array<string, User> family => guardian */
+    private function makeParents(string $password): array
+    {
+        $made = [];
+        $guardians = collect(config('test_data.families'))->map(fn (string $first, string $family) => [$first, $family])->all();
+        $guardians['second'] = config('test_data.second_guardian');
+
+        foreach ($guardians as $key => [$first, $last]) {
+            $user = app(AccountAuthService::class)->registerParent([
+                'first_name' => $first, 'middle_initial' => null, 'last_name' => $last, 'email' => $this->email($first, $last),
+                'password' => $password, 'accepts_terms' => true,
+            ]);
+            $user->forceFill(['email_verified_at' => now(), 'status' => 'Active'])->save();
+            $made[$key] = $user->fresh();
+        }
+
+        return $made;
+    }
+
+    private function makeChild(User $guardian, string $first, string $family, string $grade, ?int $rung, string $pin): Learner
+    {
+        $stage = match (true) {
+            $rung === null, $rung === 0 => 'letters',
+            $rung === 1 => 'blending',
+            $rung <= 3 => 'sentences',
+            default => 'independent',
+        };
+
+        return app(ParentChildService::class)->create($guardian, [
+            'first_name' => $first, 'middle_name' => null, 'last_name' => $family, 'grade_level' => $grade,
+            'avatar_id' => \App\Http\Controllers\LearnerController::AVATARS[strlen($first.$family) % 8], 'theme_color' => 'blue',
+            'reading_stage' => $stage, 'q1' => 'unsure', 'q2' => 'unsure', 'q3' => 'unsure', 'pin' => $pin, 'parent_consent' => true,
+        ]);
+    }
+
+    /** @return list<Activity> the three texts of one step, for one teacher and grade */
+    private function makeActivities(Teacher $teacher, string $grade, int $rung): array
+    {
+        // Step 6 has no texts of its own here, because no test child sits on it.
+        [$type, $texts] = config("test_data.texts.{$rung}");
+        $competency = match ($type) {
+            'sentence_reading' => 'reading_fluency',
+            'passage_reading' => 'reading_comprehension',
+            default => 'foundational_reading',
+        };
+
+        return array_map(fn (array $t) => Activity::create([
+            'created_by_teacher_id' => $teacher->id, 'grade_level' => $grade, 'competency' => $competency,
+            'competency_label' => config("activity_competencies.competencies.{$competency}.label"), 'activity_type' => $type,
+            'difficulty_tier' => $rung === 0 ? 'Easy' : ($rung <= 3 ? 'Medium' : 'Hard'), 'title' => $t[0],
+            'instructions' => 'Read the words aloud.', 'passage_text' => $t[1], 'reference_text' => $t[1],
+            'word_count' => Activity::countWords($t[1]), 'status' => 'Approved',
+        ]), $texts);
+    }
+
+    /** Given two weeks ago, before the sample readings, so those readings count toward the assignment. */
+    private function assign(array $fields): void
+    {
+        $assignment = new ActivityAssignment($fields);
+        $assignment->assigned_at = now()->subDays(14);
+        $assignment->save();
+    }
+
+    /** The sample first reading check, then the sample readings of the last two weeks. */
+    private function recordReadings(Learner $learner, int $rung, array $set, string $kind, int $seed): void
+    {
+        $level = ReadingProgression::levelForRung($rung);
+        $checkedAt = now()->subDays(15)->setTime(9, $seed % 50);
+
+        $learner->update(['mastery_level' => $level, 'reading_rung' => $rung, 'rung_changed_at' => $checkedAt]);
+        $this->reading($learner, $set[0], $kind === 'support' ? 66 : 83, $checkedAt, 'Diagnostic', $seed);
+
+        // [which text (0 = A, 1 = B), accuracy, days ago]
+        $plan = match ($kind) {
+            'strong' => [[0, 92, 8], [1, 96, 3]],
+            'ready' => [[0, 94, 4], [0, 92, 2]],
+            'steady' => [[0, 76, 10], [0, 84, 6], [1, 87, 2]],
+            'support' => [[0, 55, 7], [1, 48, 4], [0, 60, 1]],
+            'weak' => [[0, 86, 9], [0, 78, 5], [1, 64, 1]],
+            default => [],
+        };
+
+        foreach ($plan as [$which, $accuracy, $daysAgo]) {
+            $this->reading($learner, $set[$which], $accuracy, now()->subDays($daysAgo)->setTime(10, ($seed * 3) % 60), 'Practice', $seed);
+        }
+
+        $count = count($plan);
+        $learner->update(['points' => $count * 15 + ($kind === 'strong' ? 20 : 0), 'streak' => $count > 0 ? 1 + ($seed % 3) : 0]);
+    }
+
+    private function reading(Learner $learner, Activity $activity, float $accuracy, Carbon $when, string $type, int $seed): void
+    {
+        $words = preg_split('/\s+/', strtolower(preg_replace('/[^A-Za-z\' ]+/', ' ', $activity->reference_text)), -1, PREG_SPLIT_NO_EMPTY);
+        $misses = (int) round((100 - $accuracy) / 100 * count($words));
+        $missed = [];
+        for ($k = 0; count($missed) < $misses && $k < count($words); $k++) {
+            $missed[($seed + $k * 3) % count($words)] = true;
+        }
+
+        $feedback = [];
+        foreach ($words as $n => $word) {
+            if (! isset($missed[$n])) {
+                $feedback[] = ['reference' => $word, 'spoken' => $word, 'status' => 'correct'];
+            } elseif ($n % 3 === 0 || strlen($word) < 3) {
+                $feedback[] = ['reference' => $word, 'spoken' => null, 'status' => 'deletion'];
+            } else {
+                $feedback[] = ['reference' => $word, 'spoken' => substr($word, 0, -1), 'status' => 'substitution'];
+            }
+        }
+
+        $session = new ReadingSession([
+            'learner_id' => $learner->id, 'activity_id' => $activity->id, 'accuracy_percent' => $accuracy,
+            'wcpm' => (int) round($accuracy / 2) + ($seed % 7),
+            'skipped_word_count' => count(array_filter($feedback, fn ($f) => $f['status'] === 'deletion')),
+            'substitution_count' => count(array_filter($feedback, fn ($f) => $f['status'] === 'substitution')),
+            'insertion_count' => 0, 'word_feedback' => $feedback,
+            'level_before' => $learner->mastery_level, 'level_after' => $learner->mastery_level,
+            'rung_before' => $learner->reading_rung, 'rung_after' => $learner->reading_rung,
+            'flagged_needs_attention' => $accuracy < 70, 'session_type' => $type,
+            'initiated_by' => $type === 'Diagnostic' ? 'Parent' : 'Teacher',
+        ]);
+        $session->timestamp = $when;
+        $session->save();
+
+        if ($type === 'Practice') {
+            app(WordBank::class)->record($learner, $session, $feedback);
+        }
+    }
+
+    private function share(array $teachers, array $activities): void
+    {
+        foreach (config('test_data.shared') as [$key, $grade, $rung, $price]) {
+            $teacher = $teachers[$key];
+            $set = $activities["{$teacher->id}|{$grade}|{$rung}"] ?? $this->makeActivities($teacher, $grade, $rung);
+            $activity = $set[2];
+
+            OpenRepositoryListing::create(['activity_id' => $activity->id, 'teacher_id' => $teacher->id, 'price_type' => $price > 0 ? 'Paid' : 'Free', 'price' => $price]);
+            $activity->update(['shared_to_repository' => true]);
+        }
+    }
+}

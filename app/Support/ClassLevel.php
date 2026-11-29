@@ -9,9 +9,10 @@ use App\Models\Teacher;
 /**
  * The general reading level of a class, and whether a learner may be added to it.
  *
- * Two rules stand in the way, in this order. (1) Grade: a class holds ONE grade, so a Grade 2 learner cannot join a
- * Grade 1 class, with no exception (a teacher who handles several grades opens one class for each). (2) Reading
- * level: below.
+ * Three rules stand in the way, in this order. (1) Grade: a class holds ONE grade, so a Grade 2 learner cannot join a
+ * Grade 1 class, with no exception (a teacher who handles several grades opens one class for each). (2) Non-readers
+ * and readers never share a class: a child whose reading check did not get past letters cannot join a class that has
+ * a child who can read, and the other way round. (3) Reading level: below.
  *
  * A teacher's own instruction: a class is taught at one general level, and a learner who already reads at a high level
  * cannot be added to it, even when they are in the same grade, because the class is not pitched for them. Such a child
@@ -66,6 +67,10 @@ class ClassLevel
      */
     public static function refusal(SchoolClass $class, Learner $learner): ?string
     {
+        if ($mix = self::mixRefusal($class, $learner)) {
+            return $mix;
+        }
+
         if (self::bandOf($learner) !== 'independent') {
             return null;
         }
@@ -81,6 +86,35 @@ class ClassLevel
             : "the general level of a {$class->grade_level} class ({$general['label']})";
 
         return "{$learner->first_name} reads at the Independent level, above {$where}. A learner who already reads this well cannot be added here, even in the same grade. They belong in a class taught at a higher level. Ask the school to place them in one.";
+    }
+
+    /**
+     * Non-readers and readers never share a class (the owner's rule, 2026-11-29). Only a MEASURED level counts, on both
+     * sides: a child who has not had the first reading check may join any class, and does not decide what a class is.
+     * Nobody is moved by this: when a check shows a mix inside a class, the roster flags it (ReadingLevel::levelChecks).
+     */
+    public static function mixRefusal(SchoolClass $class, Learner $learner): ?string
+    {
+        $band = self::bandOf($learner);
+
+        if ($band === null) {
+            return null;
+        }
+
+        $cannotRead = $band === 'non';
+        $clash = $class->learners
+            ->where('id', '!=', $learner->id)
+            ->map(fn (Learner $other) => self::bandOf($other))
+            ->filter()
+            ->contains(fn (string $other) => ($other === 'non') !== $cannotRead);
+
+        if (! $clash) {
+            return null;
+        }
+
+        return $cannotRead
+            ? "{$learner->first_name} cannot read yet (Non-reader), and {$class->name} has learners who can read. Non-readers and readers are kept in separate classes. Add {$learner->first_name} to a class for non-readers, or open a new class."
+            : "{$learner->first_name} can already read, and {$class->name} is a class of non-readers. Non-readers and readers are kept in separate classes. Add {$learner->first_name} to a class of readers, or open a new class.";
     }
 
     /**

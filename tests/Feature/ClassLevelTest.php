@@ -100,23 +100,110 @@ class ClassLevelTest extends TestCase
         $this->assertNull($strong->fresh()->class_id);
     }
 
-    public function test_an_independent_reader_joins_a_class_taught_at_that_level_and_others_join_any_class(): void
+    public function test_an_independent_reader_joins_a_class_taught_at_that_level_and_a_struggling_reader_joins_readers(): void
     {
         [$user, $t] = $this->teacher();
         $high = $this->klass($t, 'Grade 2', 'Higher');
         $low = $this->klass($t, 'Grade 1', 'Lower');
         $strong = $this->kid(null, 6, ['grade_level' => 'Grade 2']);
         $middle = $this->kid(null, 3);
-        $starter = $this->kid(null, 0);
+        $struggling = $this->kid(null, 1);
         $this->actingAs($user);
 
         $this->post(route('teacher.classes.join-learner', $high), ['learner_code' => $strong->learner_code])->assertRedirect();
         $this->assertSame($high->id, $strong->fresh()->class_id);
 
         $this->post(route('teacher.classes.join-learner', $low), ['learner_code' => $middle->learner_code])->assertRedirect();
-        $this->post(route('teacher.classes.join-learner', $low), ['learner_code' => $starter->learner_code])->assertRedirect();
+        $this->post(route('teacher.classes.join-learner', $low), ['learner_code' => $struggling->learner_code])->assertRedirect();
         $this->assertSame($low->id, $middle->fresh()->class_id);
-        $this->assertSame($low->id, $starter->fresh()->class_id, 'a child who needs more support is always welcome');
+        $this->assertSame($low->id, $struggling->fresh()->class_id, 'a child who reads with difficulty still reads');
+    }
+
+    public function test_a_non_reader_cannot_join_a_class_that_has_readers(): void
+    {
+        [$user, $t] = $this->teacher();
+        $class = $this->klass($t, 'Grade 1', 'Sampaguita');
+        $this->kid($class, 2);
+        $starter = $this->kid(null, 0, ['first_name' => 'Ben']);
+        $this->actingAs($user);
+
+        $this->from('/x')->post(route('teacher.classes.join-learner', $class), ['learner_code' => $starter->learner_code])
+            ->assertSessionHasErrors('learner_code');
+
+        $this->assertNull($starter->fresh()->class_id);
+        $this->assertStringContainsString('Non-readers and readers are kept in separate classes', session('errors')->first('learner_code'));
+        $this->postJson(route('teacher.classes.check-learner', $class), ['learner_code' => $starter->learner_code])->assertJson(['ok' => false]);
+    }
+
+    public function test_a_reader_cannot_join_a_class_of_non_readers(): void
+    {
+        [$user, $t] = $this->teacher();
+        $class = $this->klass($t, 'Grade 1', 'Rosal');
+        $this->kid($class, 0);
+        $reader = $this->kid(null, 1, ['first_name' => 'Lia']);
+        $this->actingAs($user);
+
+        $this->postJson(route('teacher.classes.join-learner', $class), ['learner_code' => $reader->learner_code])
+            ->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'is a class of non-readers'));
+        $this->assertNull($reader->fresh()->class_id);
+    }
+
+    public function test_non_readers_join_each_other_and_an_unchecked_child_decides_nothing(): void
+    {
+        [$user, $t] = $this->teacher();
+        $non = $this->klass($t, 'Grade 1', 'Rosal');
+        $fresh = $this->klass($t, 'Grade 1', 'Ilang');
+        $unchecked = ['reading_rung' => null, 'mastery_level' => null, 'reading_stage' => 'sentences'];
+        $this->kid($non, 0);
+        $this->kid($fresh, 0, $unchecked);
+        $second = $this->kid(null, 0);
+        $notYet = $this->kid(null, 0, $unchecked);
+        $reader = $this->kid(null, 3);
+        $this->actingAs($user);
+
+        foreach ([[$non, $second], [$non, $notYet], [$fresh, $reader]] as [$class, $kid]) {
+            $this->post(route('teacher.classes.join-learner', $class), ['learner_code' => $kid->learner_code])->assertRedirect();
+            $this->assertSame($class->id, $kid->fresh()->class_id);
+        }
+    }
+
+    public function test_moving_a_non_reader_into_a_class_of_readers_is_refused(): void
+    {
+        [$user, $t] = $this->teacher();
+        $from = $this->klass($t, 'Grade 1', 'From');
+        $to = $this->klass($t, 'Grade 1', 'To');
+        $this->kid($to, 3);
+        $starter = $this->kid($from, 0);
+        $this->actingAs($user);
+
+        $this->from('/x')->post(route('teacher.classes.move-learner', [$from, $starter]), ['to_class_id' => $to->id])
+            ->assertSessionHasErrors('to_class_id');
+        $this->assertSame($from->id, $starter->fresh()->class_id);
+    }
+
+    public function test_a_mix_found_by_a_later_check_flags_the_smaller_group_and_moves_nobody(): void
+    {
+        [, $t] = $this->teacher();
+        $class = $this->klass($t, 'Grade 1');
+        $starter = $this->kid($class, 0);
+        $this->kid($class, 2);
+        $this->kid($class, 3);
+
+        $flags = \App\Support\ReadingLevel::levelChecks($class->fresh('learners')->learners);
+
+        $this->assertSame([$starter->id], array_keys($flags));
+        $this->assertStringContainsString('class of non-readers', $flags[$starter->id]['text']);
+        $this->assertSame($class->id, $starter->fresh()->class_id);
+
+        $other = $this->klass($t, 'Grade 1', 'Mostly starters');
+        $this->kid($other, 0);
+        $this->kid($other, 0);
+        $reader = $this->kid($other, 2);
+
+        $flags = \App\Support\ReadingLevel::levelChecks($other->fresh('learners')->learners);
+
+        $this->assertSame([$reader->id], array_keys($flags));
+        $this->assertStringContainsString('class of readers', $flags[$reader->id]['text']);
     }
 
     public function test_a_child_who_has_not_been_measured_is_never_turned_away(): void

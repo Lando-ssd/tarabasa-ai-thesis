@@ -166,6 +166,17 @@ class DataErasureService
      *
      * @throws ValidationException under `account` when it cannot be done yet
      */
+    /** Removes one account made by the test data tool, the same way as any deletion. Refuses every other account. */
+    public function eraseTestAccount(User $target): void
+    {
+        $pattern = '/^'.preg_quote((string) config('test_data.email_prefix'), '/').'[^@]+@'.preg_quote((string) config('test_data.email_domain'), '/').'$/';
+        abort_unless($target->user_type !== 'Admin' && preg_match($pattern, (string) $target->email) === 1, 403);
+
+        $role = (string) $target->user_type;
+        $children = $this->erasing(fn () => $this->eraseAccount($target));
+        DataErasure::note('account', $role, 'admin', $children);
+    }
+
     public function deleteByAdmin(User $admin, User $target, string $reason, ?string $note): string
     {
         abort_if($target->user_type === 'Admin', 403);

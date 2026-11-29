@@ -144,13 +144,16 @@ class LearnerRevisionTest extends TestCase
         $this->assertSame(['Manatad'], $groups['independent']->pluck('last_name')->all());
         $this->assertTrue($groups['instructional']->isEmpty());
 
-        // Miguel reads two levels above the middle of this class; the teacher is only told.
+        // Miguel reads two levels above the middle of this class, and Maria (a non-reader) sits with readers; the teacher is
+        // only told.
         $flags = ReadingLevel::levelChecks($learners);
-        $this->assertSame([$miguel->id], array_keys($flags));
+        $this->assertEqualsCanonicalizing([$miguel->id, $maria->id], array_keys($flags));
         $this->assertSame('above', $flags[$miguel->id]['direction']);
+        $this->assertStringContainsString('class of non-readers', $flags[$maria->id]['text']);
 
-        // Fewer than three checked learners: no flag at all.
-        $this->assertSame([], ReadingLevel::levelChecks(collect([$maria, $miguel])));
+        // Fewer than three checked learners: no "well above or below" flag. A non-reader with a reader is still told.
+        $this->assertSame([], ReadingLevel::levelChecks(collect([$jun, $miguel])));
+        $this->assertSame([$maria->id], array_keys(ReadingLevel::levelChecks(collect([$maria, $miguel]))));
     }
 
     // ------------------------------------------------------------- not sure

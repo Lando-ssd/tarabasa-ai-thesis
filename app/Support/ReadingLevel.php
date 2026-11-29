@@ -268,24 +268,46 @@ class ReadingLevel
             }
         }
 
-        if (count($ordered) < 3) {
-            return [];
-        }
-
-        $sorted = array_values($ordered);
-        sort($sorted);
-        $median = $sorted[intdiv(count($sorted), 2)];
-
         $flags = [];
-        foreach ($ordered as $id => $order) {
-            if ($order - $median >= 2) {
-                $flags[$id] = ['direction' => 'above', 'text' => 'Reads well above most of this class.'];
-            } elseif ($median - $order >= 2) {
-                $flags[$id] = ['direction' => 'below', 'text' => 'Reads well below most of this class.'];
+
+        if (count($ordered) >= 3) {
+            $sorted = array_values($ordered);
+            sort($sorted);
+            $median = $sorted[intdiv(count($sorted), 2)];
+
+            foreach ($ordered as $id => $order) {
+                if ($order - $median >= 2) {
+                    $flags[$id] = ['direction' => 'above', 'text' => 'Reads well above most of this class.'];
+                } elseif ($median - $order >= 2) {
+                    $flags[$id] = ['direction' => 'below', 'text' => 'Reads well below most of this class.'];
+                }
             }
         }
 
-        return $flags;
+        return array_replace($flags, self::mixChecks($learners));
+    }
+
+    /**
+     * Non-readers and readers should not share a class (ClassLevel::mixRefusal stops it when a child is added). A first
+     * reading check taken after joining can still show a mix, so the smaller group is flagged for the Teacher to move. Only a
+     * measured level counts: a Parent's description before the first check decides nothing.
+     */
+    private static function mixChecks(iterable $learners): array
+    {
+        $measured = collect($learners)->mapWithKeys(fn (Learner $l) => [$l->id => ClassLevel::bandOf($l)])->filter();
+        $non = $measured->filter(fn (string $band) => $band === 'non')->keys()->all();
+        $readers = $measured->filter(fn (string $band) => $band !== 'non')->keys()->all();
+
+        if ($non === [] || $readers === []) {
+            return [];
+        }
+
+        $moveNonReaders = count($non) <= count($readers);
+        $flag = $moveNonReaders
+            ? ['direction' => 'below', 'text' => 'Cannot read yet, but this class has readers. Move to a class of non-readers.']
+            : ['direction' => 'above', 'text' => 'Can read, but this class is for non-readers. Move to a class of readers.'];
+
+        return array_fill_keys($moveNonReaders ? $non : $readers, $flag);
     }
 
     /** Teacher and Parent facing summary of a learner's level. */

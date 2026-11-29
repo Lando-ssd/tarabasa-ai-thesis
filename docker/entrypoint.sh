@@ -22,6 +22,10 @@ php artisan migrate --force
 # ADMIN_PASSWORD is not set). `|| true`: a wrong value must never stop the site from starting.
 php artisan admin:sync || true
 
+# Made-up test accounts for rehearsals and the demo (App\Services\TestDataService). Does nothing unless TEST_DATA is "load"
+# or "remove" in the host variables. In the background and never fatal, so it cannot hold up or stop the site's start.
+(php artisan testdata sync || true) &
+
 # Ask the three teammate services, from this server, whether they answer, and write the result to the diary on the
 # Admin dashboard ("Recent service problems"). In the background and never fatal: a sleeping free service can take a
 # minute to answer and must not delay the site starting.
