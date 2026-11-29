@@ -74,7 +74,7 @@ class TestDataTest extends TestCase
         foreach (SchoolClass::with(['learners.readingSessions', 'teacher'])->get() as $class) {
             $kinds = $class->learners->map(fn (Learner $l) => ClassLevel::bandOf($l) === 'non')->unique();
             $this->assertCount(1, $kinds, "{$class->name} holds one kind of reader");
-            $this->assertSame(str_contains($class->name, 'Non-readers'), $kinds->first(), $class->name);
+            $this->assertSame(in_array($class->name, ['Rosal', 'Gumamela'], true), $kinds->first(), $class->name);
             $this->assertSame([], ReadingLevel::levelChecks($class->learners), "{$class->name} raises no flag");
 
             foreach ($class->learners as $learner) {
@@ -97,8 +97,8 @@ class TestDataTest extends TestCase
     {
         $this->load();
         $rosario = Teacher::whereHas('user', fn ($q) => $q->where('first_name', 'Rosario'))->firstOrFail();
-        $readers = SchoolClass::where('name', 'Sampaguita (Readers)')->with('learners.readingSessions')->firstOrFail();
-        $starters = SchoolClass::where('name', 'Rosal (Non-readers)')->with('learners.readingSessions')->firstOrFail();
+        $readers = SchoolClass::where('name', 'Sampaguita')->with('learners.readingSessions')->firstOrFail();
+        $starters = SchoolClass::where('name', 'Rosal')->with('learners.readingSessions')->firstOrFail();
 
         $this->assertNull(ClassLevel::joinRefusal($rosario, $readers, $this->named('Sofia')));
         $this->assertStringContainsString('cannot read yet', ClassLevel::joinRefusal($rosario, $readers, $this->named('Liam')));

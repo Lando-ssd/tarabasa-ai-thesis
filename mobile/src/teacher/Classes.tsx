@@ -26,8 +26,6 @@ type ListProps = {
 /** "2026-2027" as "2026 to 2027", and "(this year)" on the one in progress. */
 const yearLabel = (year: string, current: string) => `${year.replace('-', ' to ')}${year === current ? ' (now)' : ''}`;
 
-/** A section is typed by the teacher: "A" or "Section A". Say "Section A" either way, never "Section Section A". */
-export const sectionText = (section: string) => (/^section\b/i.test(section.trim()) ? section.trim() : `Section ${section.trim()}`);
 
 const GROUP_TONE: Record<string, Tone> = { support: 'red', instructional: 'blue', independent: 'green' };
 const GROUP_SHORT: Record<string, string> = { support: 'Support', instructional: 'Instructional', independent: 'Independent' };
@@ -99,9 +97,7 @@ function ClassCardView({ card, onPress }: { card: api.ClassCard; onPress: () => 
           <Text maxFontSizeMultiplier={1.25} style={st.cardName}>
             {card.name}
           </Text>
-          <Small>
-            {card.grade} · {sectionText(card.section)}
-          </Small>
+          <Small>{card.grade}</Small>
         </View>
         <TonePill text={`${card.learnerCount} ${card.learnerCount === 1 ? 'learner' : 'learners'}`} tone="blue" />
       </View>
@@ -143,7 +139,6 @@ type FormProps = {
  * editable: a class is never edited into next year's class.
  */
 export function ClassForm({ mode, card, grades, schoolYear, onBack, onSaved }: FormProps) {
-  const [name, setName] = useState(card?.name ?? '');
   const [section, setSection] = useState(card?.section ?? '');
   const [grade, setGrade] = useState<string>(card?.grade ?? (grades.length === 1 ? grades[0] : ''));
   const [tag, setTag] = useState(card?.groupTag ?? '');
@@ -156,7 +151,6 @@ export function ClassForm({ mode, card, grades, schoolYear, onBack, onSaved }: F
   async function save() {
     if (busy) return;
     const found: Record<string, string> = {};
-    if (!name.trim()) found.name = 'Please type a name for the class.';
     if (!section.trim()) found.section = 'Please type the section.';
     if (!grade) found.grade_level = 'Pick the grade of this class.';
     if (Object.keys(found).length) {
@@ -165,7 +159,8 @@ export function ClassForm({ mode, card, grades, schoolYear, onBack, onSaved }: F
     }
     setBusy(true);
     setError(null);
-    const body: api.ClassBody = { name: name.trim(), section: section.trim(), grade_level: grade, group_tag: tag.trim() };
+    // A class is known by its section. `name` is sent too, so this build also works with a server that still asks for it.
+    const body: api.ClassBody = { name: section.trim(), section: section.trim(), grade_level: grade, group_tag: tag.trim() };
     try {
       const saved = mode === 'new' ? await api.createClass({ ...body, school_year: schoolYear }) : await api.updateClass(card!.id, body);
       onSaved(saved.class);
@@ -188,8 +183,7 @@ export function ClassForm({ mode, card, grades, schoolYear, onBack, onSaved }: F
       >
         <View style={{ gap: space[10], paddingVertical: space[8] }}>
           <TopBar title={mode === 'new' ? 'New class' : 'Edit class'} sub={`School year ${schoolYear.replace('-', ' to ')}`} />
-          <Field label="Class name" value={name} onChangeText={(t) => (clear('name'), setName(t))} error={errors.name} placeholder="e.g. Sampaguita" />
-          <Field label="Section" value={section} onChangeText={(t) => (clear('section'), setSection(t))} error={errors.section} placeholder="e.g. A" />
+          <Field label="Section" value={section} onChangeText={(t) => (clear('section'), setSection(t))} error={errors.section} placeholder="e.g. Sampaguita" />
           <View style={{ gap: space[6] }}>
             <Text maxFontSizeMultiplier={1.25} style={st.label}>
               Grade

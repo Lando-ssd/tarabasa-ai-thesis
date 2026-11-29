@@ -57,9 +57,9 @@ class DemoAccountsSeeder extends Seeder
         $class = SchoolClass::where('teacher_id', $teacher->id)->where('school_year', SchoolClass::currentSchoolYear())->first()
             ?? SchoolClass::create([
                 'teacher_id' => $teacher->id,
-                'name' => 'Demo Class',
+                'name' => 'Sampaguita',
                 'grade_level' => 'Grade 1',
-                'section' => 'A',
+                'section' => 'Sampaguita',
                 'school_year' => SchoolClass::currentSchoolYear(),
             ]);
 

@@ -126,7 +126,7 @@ class ClassGradeAndMovesTest extends TestCase
     {
         [$single, $ts] = $this->teacher(['Grade 1']);
         $year = SchoolClass::currentSchoolYear();
-        $this->actingAs($single)->post(route('teacher.classes.store'), ['name' => 'Solo', 'grade_level' => 'Grade 1', 'section' => 'A', 'school_year' => $year, 'multigrade' => '1'])->assertRedirect();
+        $this->actingAs($single)->post(route('teacher.classes.store'), ['grade_level' => 'Grade 1', 'section' => 'Solo', 'school_year' => $year, 'multigrade' => '1'])->assertRedirect();
         $this->assertFalse(array_key_exists('multigrade', SchoolClass::firstWhere('name', 'Solo')->getAttributes()), 'there is no multigrade setting any more');
         $html = $this->get(route('teacher.classes.index'))->getContent();
         $this->assertStringNotContainsString('name="multigrade"', $html);
@@ -161,8 +161,8 @@ class ClassGradeAndMovesTest extends TestCase
         $edit($empty, ['grade_level' => 'Grade 2'])->assertSessionHasNoErrors();
         $this->assertSame('Grade 2', $empty->fresh()->grade_level, 'an empty class can change grade');
 
-        $edit($class, ['name' => 'Renamed'])->assertSessionHasNoErrors();
-        $this->assertSame('Renamed', $class->fresh()->name, 'renaming is always fine');
+        $edit($class, ['section' => 'Renamed'])->assertSessionHasNoErrors();
+        $this->assertSame('Renamed', $class->fresh()->name, 'changing the section is always fine, and it is the name shown');
     }
 
     public function test_a_learner_can_only_be_moved_to_a_class_that_takes_their_grade(): void

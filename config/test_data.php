@@ -30,13 +30,13 @@ return [
         'carmela' => ['Carmela', 'Aquino', ['Grade 1'], 'Pending'], // left waiting, so the Admin can approve live
     ],
 
-    // key => [teacher, class name, grade]. A class of non-readers and a class of readers are always separate classes.
+    // key => [teacher, section, grade]. A class of non-readers (Rosal, Gumamela) and a class of readers are always separate.
     'classes' => [
-        'rosal' => ['rosario', 'Rosal (Non-readers)', 'Grade 1'],
-        'sampaguita' => ['rosario', 'Sampaguita (Readers)', 'Grade 1'],
-        'ilang' => ['rosario', 'Ilang-Ilang (Readers)', 'Grade 2'],
-        'gumamela' => ['jose', 'Gumamela (Non-readers)', 'Grade 2'],
-        'narra' => ['jose', 'Narra (Readers)', 'Grade 3'],
+        'rosal' => ['rosario', 'Rosal', 'Grade 1'],
+        'sampaguita' => ['rosario', 'Sampaguita', 'Grade 1'],
+        'ilang' => ['rosario', 'Ilang-Ilang', 'Grade 2'],
+        'gumamela' => ['jose', 'Gumamela', 'Grade 2'],
+        'narra' => ['jose', 'Narra', 'Grade 3'],
     ],
 
     // family key (also the children's last name) => the guardian's first name

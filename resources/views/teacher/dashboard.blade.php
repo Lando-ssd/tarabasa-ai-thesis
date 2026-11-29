@@ -69,7 +69,7 @@
     <div class="list">
       @forelse ($classes->take(4) as $class)
         <a class="item" href="{{ route('teacher.classes.index', ['school_year' => $class->school_year, 'open' => $class->id]) }}">
-          <span class="item-body"><span class="item-title">{{ $class->name }}</span><span class="item-sub">{{ $class->grade_level }} · {{ $class->section }}</span></span>
+          <span class="item-body"><span class="item-title">{{ $class->name }}</span><span class="item-sub">{{ $class->grade_level }}</span></span>
           <span class="pill">{{ $class->learners_count }} {{ $class->learners_count === 1 ? 'learner' : 'learners' }}</span>
         </a>
       @empty

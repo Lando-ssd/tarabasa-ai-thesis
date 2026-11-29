@@ -106,7 +106,7 @@
             @if ($isPastYear)<span class="pill amber">Read only</span>@endif
           </span>
           <span class="ctile-name">{{ $c->name }}</span>
-          <span class="ctile-meta">{{ $c->section }} · SY {{ $c->school_year }}</span>
+          <span class="ctile-meta">SY {{ $c->school_year }}</span>
           <span class="ctile-acts {{ $na ? '' : 'none' }}">@include('learner._badge-icon', ['icon' => 'books', 'class' => 'ico']){{ $na ? $na.' '.($na === 1 ? 'activity' : 'activities').' assigned' : 'No activities yet' }}</span>
           @php $mix = $insights[$c->id]['mix']; $mixSum = array_sum($mix); @endphp
           @if ($mixSum)

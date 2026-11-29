@@ -225,7 +225,7 @@ class TestDataService
     private function makeClasses(array $teachers): array
     {
         return collect(config('test_data.classes'))->map(fn (array $c) => SchoolClass::create([
-            'teacher_id' => $teachers[$c[0]]->id, 'name' => $c[1], 'grade_level' => $c[2], 'section' => explode(' ', $c[1])[0],
+            'teacher_id' => $teachers[$c[0]]->id, 'name' => $c[1], 'grade_level' => $c[2], 'section' => $c[1],
             'group_tag' => null, 'school_year' => SchoolClass::currentSchoolYear(),
         ]))->all();
     }

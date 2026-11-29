@@ -330,6 +330,6 @@ class TeacherClassDeleteTest extends TestCase
             ->assertOk()->getContent();
 
         $this->assertStringContainsString('data-autoview="delete"', $html);
-        $this->assertStringContainsString('Type the class name exactly as it is written, Sampaguita', $html);
+        $this->assertStringContainsString('Type the section exactly as it is written, Sampaguita', $html);
     }
 }

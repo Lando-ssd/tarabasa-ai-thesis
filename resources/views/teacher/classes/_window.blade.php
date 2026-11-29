@@ -5,7 +5,7 @@
     acts      what the class has been given, with Assign activity
     assign    pick an approved activity from a dropdown, see it, assign it to the class
     add       add a learner by the last 5 characters of their Learner Code
-    edit      the class's name, section, grade and group tag
+    edit      the class's section, grade and group tag
     learner-N one learner's grade history and reading level over time
   Expects: $class (with learners), $classActivities, $insights, $classes, $openClassId, $openTab, $levelInfo.
   A form that failed validation reopens its own view (old('target_class_id') and old('view')).
@@ -19,7 +19,7 @@
     $isTarget = (string) old('target_class_id') === (string) $c->id;
     if ($isTarget) { $auto = true; $startView = old('view', 'learners'); }
     $nLearners = $c->learners->count();
-    $meta = $c->section.' · SY '.$c->school_year.' · '.$nLearners.' '.($nLearners === 1 ? 'learner' : 'learners');
+    $meta = 'SY '.$c->school_year.' · '.$nLearners.' '.($nLearners === 1 ? 'learner' : 'learners');
     $ins = $insights[$c->id];
     $others = $classes->where('id', '!=', $c->id);
     $tch = auth()->user()->teacher;
@@ -314,7 +314,6 @@
             @csrf @method('PUT')
             <input type="hidden" name="form" value="class"><input type="hidden" name="target_class_id" value="{{ $c->id }}"><input type="hidden" name="view" value="edit">
             <div class="grid2">
-              <div class="field"><label for="en-{{ $c->id }}">Class name</label><input type="text" id="en-{{ $c->id }}" name="name" value="{{ $editing ? old('name') : $c->name }}" required>@if ($editing) @error('name')<span class="field-error">{{ $message }}</span>@enderror @endif</div>
               <div class="field"><label for="es-{{ $c->id }}">Section</label><input type="text" id="es-{{ $c->id }}" name="section" value="{{ $editing ? old('section') : $c->section }}" required>@if ($editing) @error('section')<span class="field-error">{{ $message }}</span>@enderror @endif</div>
               @php $lockGrade = $nLearners > 0; @endphp
               <div class="field"><label for="eg-{{ $c->id }}">Grade level</label><select id="eg-{{ $c->id }}" name="grade_level" required @disabled($lockGrade)>@foreach (array_unique([...$tch->gradesAllowed(), $c->grade_level]) as $g)<option @selected(($editing ? old('grade_level') : $c->grade_level) === $g)>{{ $g }}</option>@endforeach</select>
@@ -364,7 +363,7 @@
             <input type="hidden" name="form" value="class"><input type="hidden" name="target_class_id" value="{{ $c->id }}"><input type="hidden" name="view" value="delete">
             @if ($delLearners > 0)
               <div class="field">
-                <label for="dn-{{ $c->id }}">To confirm, type the class name: <b>{{ $c->name }}</b></label>
+                <label for="dn-{{ $c->id }}">To confirm, type the section: <b>{{ $c->name }}</b></label>
                 <input type="text" id="dn-{{ $c->id }}" name="confirm_name" placeholder="{{ $c->name }}" data-confirm-name="{{ $c->name }}" data-confirm-btn="#dbtn-{{ $c->id }}" autocomplete="off" autocapitalize="off" spellcheck="false" required>
                 @if ($deleting) @error('confirm_name')<span class="field-error">{{ $message }}</span>@enderror @endif
               </div>
@@ -496,7 +495,7 @@
                   @csrf
                   <input type="hidden" name="form" value="class"><input type="hidden" name="target_class_id" value="{{ $c->id }}"><input type="hidden" name="view" value="learner-{{ $l->id }}">
                   <select name="to_class_id" class="mini wide" aria-label="Class to move to">
-                    @foreach ($moveTo as $o)<option value="{{ $o->id }}">{{ $o->name }} ({{ $o->grade_level }}, {{ $o->section }})</option>@endforeach
+                    @foreach ($moveTo as $o)<option value="{{ $o->id }}">{{ $o->name }} ({{ $o->grade_level }})</option>@endforeach
                   </select>
                   <button type="submit" class="btn small ghost">Move</button>
                 </form>

@@ -245,9 +245,9 @@ class AccessRevisionTest extends TestCase
         $this->put(route('profile.grades.update'), ['grades_mode' => 'single', 'grades_handled' => ['Grade 1']])->assertSessionHas('status');
         $this->assertSame(['Grade 1'], $teacher->fresh()->grades_handled);
 
-        $this->put(route('teacher.classes.update', $class), ['name' => 'Renamed', 'section' => 'A', 'grade_level' => 'Grade 2', 'group_tag' => ''])->assertRedirect();
+        $this->put(route('teacher.classes.update', $class), ['section' => 'Renamed', 'grade_level' => 'Grade 2', 'group_tag' => ''])->assertRedirect();
         $this->assertSame('Renamed', $class->fresh()->name);
-        $this->from('/x')->put(route('teacher.classes.update', $class), ['name' => 'Renamed', 'section' => 'A', 'grade_level' => 'Grade 3', 'group_tag' => ''])->assertSessionHasErrors('grade_level');
+        $this->from('/x')->put(route('teacher.classes.update', $class), ['section' => 'Renamed', 'grade_level' => 'Grade 3', 'group_tag' => ''])->assertSessionHasErrors('grade_level');
 
         $this->from('/x')->put(route('profile.grades.update'), ['grades_mode' => 'single', 'grades_handled' => ['Grade 1', 'Grade 2']])->assertSessionHasErrors('grades_handled');
     }

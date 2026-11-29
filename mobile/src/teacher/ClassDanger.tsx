@@ -173,7 +173,7 @@ export function DeleteClassSheet({ visible, card, deletion, onClose, onDeleted }
     <Sheet
       visible={visible}
       title="Delete this class?"
-      sub={`${card.name} · ${card.grade} · ${card.section}`}
+      sub={`${card.name} · ${card.grade}`}
       onClose={onClose}
       footer={
         <>
@@ -181,7 +181,7 @@ export function DeleteClassSheet({ visible, card, deletion, onClose, onDeleted }
               keyboard) however long the words above are. A short phone would otherwise hide the box under the buttons. */}
           {needsName ? (
             <Field
-              label={`Type the class name: ${card.name}`}
+              label={`Type the section: ${card.name}`}
               value={typed}
               onChangeText={(t) => {
                 setTyped(t);
@@ -194,7 +194,7 @@ export function DeleteClassSheet({ visible, card, deletion, onClose, onDeleted }
             />
           ) : null}
           {error ? <Notice text={error} /> : null}
-          <Btn label="Delete class" tone="danger" icon="trash" onPress={remove} loading={busy} disabled={!ready} accessibilityHint={ready ? undefined : 'Turns on when the class name is typed'} />
+          <Btn label="Delete class" tone="danger" icon="trash" onPress={remove} loading={busy} disabled={!ready} accessibilityHint={ready ? undefined : 'Turns on when the section is typed'} />
           <Btn label="Cancel" tone="ghost" onPress={onClose} />
         </>
       }

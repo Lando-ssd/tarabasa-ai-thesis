@@ -27,6 +27,8 @@ use Illuminate\Validation\ValidationException;
 class TeacherClassService
 {
     /**
+     * A class has no name of its own: it is known by its Section (the `name` column always holds the section).
+     *
      * What a new class needs. The grade must be one the Teacher says they handle (Profile), so a forged request cannot open a
      * class for another grade. A class is never edited into "becoming" next year's class (SchoolYear_Addition.txt): every
      * school year is a brand new row, so the school year is only given here, at creation.
@@ -34,7 +36,6 @@ class TeacherClassService
     public function createRules(Teacher $teacher): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
             'grade_level' => ['required', Rule::in($teacher->gradesAllowed())],
             'section' => ['required', 'string', 'max:255'],
             'group_tag' => ['nullable', 'string', 'max:255'],
@@ -49,11 +50,10 @@ class TeacherClassService
         ];
     }
 
-    /** What changing a class needs. The class's own grade stays allowed even if the Teacher later narrowed the grades they handle, so an old class can still be renamed. */
+    /** What changing a class needs. The class's own grade stays allowed even if the Teacher later narrowed the grades they handle, so an old class can still be edited. */
     public function updateRules(Teacher $teacher, SchoolClass $class): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
             'grade_level' => ['required', Rule::in(array_unique([...$teacher->gradesAllowed(), $class->grade_level]))],
             'section' => ['required', 'string', 'max:255'],
             'group_tag' => ['nullable', 'string', 'max:255'],
@@ -70,7 +70,7 @@ class TeacherClassService
     /** @param  array<string, mixed>  $validated  already checked with createRules() */
     public function create(Teacher $teacher, array $validated): SchoolClass
     {
-        return SchoolClass::create(['teacher_id' => $teacher->id, ...$validated]);
+        return SchoolClass::create(['teacher_id' => $teacher->id, ...$validated, 'name' => $validated['section']]);
     }
 
     /**
@@ -92,7 +92,7 @@ class TeacherClassService
             ]);
         }
 
-        $class->update($validated);
+        $class->update([...$validated, 'name' => $validated['section']]);
 
         return $class;
     }
@@ -309,7 +309,7 @@ class TeacherClassService
             $n = $learners->count();
 
             throw ValidationException::withMessages([
-                'confirm_name' => "Type the class name exactly as it is written, {$class->name}, to delete it and release {$n} ".($n === 1 ? 'learner' : 'learners').'.',
+                'confirm_name' => "Type the section exactly as it is written, {$class->name}, to delete the class and release {$n} ".($n === 1 ? 'learner' : 'learners').'.',
             ]);
         }
 

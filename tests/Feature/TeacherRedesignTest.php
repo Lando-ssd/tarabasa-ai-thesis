@@ -373,13 +373,13 @@ class TeacherRedesignTest extends TestCase
         $this->actingAs($user);
         $year = SchoolClass::currentSchoolYear();
 
-        $this->post(route('teacher.classes.store'), ['name' => 'Sampaguita', 'section' => 'Section A', 'grade_level' => 'Grade 1', 'school_year' => $year, 'group_tag' => 'phonics-focus'])
+        $this->post(route('teacher.classes.store'), ['section' => 'Sampaguita', 'grade_level' => 'Grade 1', 'school_year' => $year, 'group_tag' => 'phonics-focus'])
             ->assertRedirect(route('teacher.classes.index', ['school_year' => $year]));
         $class = SchoolClass::firstWhere('name', 'Sampaguita');
         $this->assertSame('phonics-focus', $class->group_tag);
 
-        $this->from('/x')->post(route('teacher.classes.store'), ['name' => '', 'section' => 'x', 'grade_level' => 'Grade 1', 'school_year' => $year])->assertSessionHasErrors('name');
-        $this->put(route('teacher.classes.update', $class), ['name' => 'Sampaguita 2', 'section' => 'Section A', 'grade_level' => 'Grade 1', 'group_tag' => ''])->assertRedirect();
+        $this->from('/x')->post(route('teacher.classes.store'), ['section' => '', 'grade_level' => 'Grade 1', 'school_year' => $year])->assertSessionHasErrors('section');
+        $this->put(route('teacher.classes.update', $class), ['section' => 'Sampaguita 2', 'grade_level' => 'Grade 1', 'group_tag' => ''])->assertRedirect();
         $this->assertSame('Sampaguita 2', $class->fresh()->name);
 
         $past = $this->klass($teacher, ['school_year' => '2019-2020']);

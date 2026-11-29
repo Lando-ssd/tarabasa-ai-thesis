@@ -155,7 +155,8 @@ function Move({ classId, learner, targets, onMoved }: { classId: number; learner
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const chosen = targets.find((t) => t.id === picked) ?? null;
-  const label = (t: api.MoveTarget) => `${t.name} (${t.section})`;
+  // A class is known by its section. If two share one, a number keeps the choices apart.
+  const label = (t: api.MoveTarget) => (targets.filter((o) => o.name === t.name).length > 1 ? `${t.name} (${targets.indexOf(t) + 1})` : t.name);
 
   async function move() {
     if (busy || !chosen) return;

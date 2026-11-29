@@ -190,7 +190,7 @@ class TeacherApiTest extends TestCase
         [, $t, $token] = $this->teacher('Active', ['Grade 1']);
         $year = SchoolClass::currentSchoolYear();
 
-        $this->api($token)->postJson('/api/teacher/classes', ['name' => 'Dahlia', 'grade_level' => 'Grade 1', 'section' => 'B', 'school_year' => $year])
+        $this->api($token)->postJson('/api/teacher/classes', ['grade_level' => 'Grade 1', 'section' => 'Dahlia', 'school_year' => $year])
             ->assertCreated()->assertJsonPath('class.name', 'Dahlia')->assertJsonPath('class.grade', 'Grade 1')->assertJsonPath('class.learnerCount', 0);
         $this->assertSame(1, SchoolClass::where('teacher_id', $t->id)->count());
 
@@ -200,7 +200,7 @@ class TeacherApiTest extends TestCase
             ->assertJsonPath('errors.grade_level.0', 'You handle Grade 1. Change the grades you handle in Profile to open a class for another grade.');
         $this->assertSame(1, SchoolClass::where('teacher_id', $t->id)->count());
 
-        $this->api($token)->postJson('/api/teacher/classes', [])->assertStatus(422)->assertJsonValidationErrors(['name', 'grade_level', 'section', 'school_year']);
+        $this->api($token)->postJson('/api/teacher/classes', [])->assertStatus(422)->assertJsonValidationErrors(['grade_level', 'section', 'school_year']);
     }
 
     public function test_a_pending_teacher_can_look_but_not_change_anything(): void
@@ -226,7 +226,7 @@ class TeacherApiTest extends TestCase
         $this->child($class, 'Mia', 'Grade 1');
         $old = $this->schoolClass($t, 'Grade 1', '2019-2020', 'Old');
 
-        $this->api($token)->putJson("/api/teacher/classes/{$class->id}", ['name' => 'Sampaguita 2', 'grade_level' => 'Grade 1', 'section' => 'B', 'group_tag' => 'phonics'])
+        $this->api($token)->putJson("/api/teacher/classes/{$class->id}", ['grade_level' => 'Grade 1', 'section' => 'Sampaguita 2', 'group_tag' => 'phonics'])
             ->assertOk()->assertJsonPath('class.name', 'Sampaguita 2')->assertJsonPath('class.groupTag', 'phonics');
 
         // Mia is in Grade 1, so the class cannot become a Grade 2 class under her.
