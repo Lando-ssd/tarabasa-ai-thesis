@@ -4,6 +4,10 @@ React Native with Expo, Learner side only (Teacher, Parent and Admin stay on the
 The phone app talks to the same Laravel server and database as the website through a small JSON API
 (`routes/api.php`, Sanctum bearer tokens). It holds no secret keys: only a sign in token after login.
 
+## 0.6.9 (versionCode 29), 1 December 2026
+
+Sound Hunt shows a picture on every card (SVG from the live server, `react-native-svg`) and the words after answering, and fits the screen. "Books for you" on the Shelf (six stories, Read to me, nothing saved, `LibraryBook.tsx`). Teachers see "Shared activities" in Alerts and on Home; parents see the new shared activity notice. The other four games are unchanged. Gradle build only, no new dependency. Checked in the browser version and by type check; not yet tried on a real phone.
+
 ## Where things are
 | What | Where |
 |---|---|
