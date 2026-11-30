@@ -270,10 +270,10 @@ class TeacherActivityService
         $shared = DB::transaction(function () use ($activity, $teacher, $validated) {
             $fresh = Activity::whereKey($activity->id)->lockForUpdate()->first();
             if ($fresh === null || $fresh->shared_to_repository) {
-                return false;
+                return null;
             }
 
-            OpenRepositoryListing::create([
+            $listing = OpenRepositoryListing::create([
                 'activity_id' => $activity->id,
                 'teacher_id' => $teacher->id,
                 'price_type' => $validated['price_type'],
@@ -283,10 +283,13 @@ class TeacherActivityService
             $fresh->update(['shared_to_repository' => true]);
             $teacher->increment('free_generation_credits_remaining', 2);
 
-            return true;
+            return $listing;
         });
 
         abort_unless($shared, 403, 'This activity has already been shared.');
+
+        // After the share is saved: a message that cannot be written must never undo or hide the share itself.
+        rescue(fn () => app(RepositoryNotices::class)->shared($activity, $shared));
 
         return "\"{$activity->title}\" shared to the Repository. You earned 2 free credits.";
     }

@@ -32,6 +32,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/learner/login', [LearnerApiController::class, 'login'])->name('api.learner.login');
 
+// Sound Hunt's pictures for the phone app. No sign in: they are the same public files the website shows.
+Route::get('/pictures/sound-hunt/{word}', [LearnerGamesApiController::class, 'picture'])->where('word', '[a-z]+')->name('api.pictures.sound-hunt');
+
 // The payment provider's signed message for a test payment (config/payments.php). No sign in: the signature is the proof.
 Route::post('/webhooks/paymongo', \App\Http\Controllers\Api\PaymongoWebhookController::class)->middleware('throttle:120,1,api-webhooks-paymongo')->name('api.webhooks.paymongo');
 
@@ -75,6 +78,8 @@ Route::middleware(['auth:sanctum', 'token.actor:teacher'])->prefix('teacher')->n
     // Alerts (who needs support, who is ready to move up), the Analytics overview, and Promotions: looking is open to a Pending Teacher.
     Route::get('/alerts', [TeacherMoreApiController::class, 'alerts'])->name('alerts.index');
     Route::post('/alerts/{learner}/handled', [TeacherMoreApiController::class, 'handled'])->whereNumber('learner')->name('alerts.handled');
+    Route::post('/news/read-all', [TeacherMoreApiController::class, 'readAllNews'])->name('news.read-all');
+    Route::post('/news/{notification}/read', [TeacherMoreApiController::class, 'readNews'])->whereNumber('notification')->name('news.read');
     Route::get('/analytics', [TeacherMoreApiController::class, 'analytics'])->name('analytics');
     Route::get('/promotions', [TeacherMoreApiController::class, 'promotions'])->name('promotions.index');
 

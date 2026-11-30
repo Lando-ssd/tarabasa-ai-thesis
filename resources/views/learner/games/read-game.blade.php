@@ -59,6 +59,7 @@
   }
 </style>
 @yield('css')
+@include('learner.games._game-fit')
 </head>
 <body>
 <div class="wrap">

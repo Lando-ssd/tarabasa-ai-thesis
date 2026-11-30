@@ -17,7 +17,7 @@
     use App\Models\Notification;
     use App\Support\ReadingLevel;
 
-    $chips = ['all' => 'All', 'support' => 'Needs support', 'start' => 'Starting to read', 'up' => 'Moving up', 'quiet' => 'Quiet'];
+    $chips = ['all' => 'All', 'support' => 'Needs support', 'start' => 'Starting to read', 'up' => 'Moving up', 'quiet' => 'Quiet', 'shared' => 'Shared activities'];
     $sections = ['support' => 'Needs support now', 'start' => 'Starting to read', 'up' => 'Moving up', 'quiet' => 'Quiet'];
     $style = ['support' => ['need', 'attention', 'warning-circle'], 'start' => ['start', 'begin', 'book-open-text'], 'up' => ['up', 'summary', 'trend-up'], 'quiet' => ['quiet', 'level', 'moon']];
     $pillFor = ['support' => 'warn', 'start' => 'blue', 'up' => 'ok', 'quiet' => 'amber'];
@@ -37,6 +37,45 @@
     <a class="chip plain" href="{{ route('teacher.notifications.index', $key === 'all' ? [] : ['filter' => $key]) }}" aria-pressed="{{ $filter === $key ? 'true' : 'false' }}">{{ $label }}<span class="n">{{ $counts[$key] }}</span></a>
   @endforeach
 </div>
+
+@if ($filter === 'shared')
+  {{-- Messages about the teacher's own shared activities. The number on the chip counts the unread ones. --}}
+  @if ($news->isEmpty())
+    <div class="card empty-hero" style="margin-top:12px">
+      <div class="empty-ico">@include('learner._badge-icon', ['icon' => 'share-network', 'class' => 'ico'])</div>
+      <h2>Nothing here yet</h2>
+      <p>When you share an activity to the Repository, or a parent rates one, it shows here.</p>
+    </div>
+  @else
+    @if ($counts['shared'] > 0)
+      <form method="POST" action="{{ route('notifications.mark-all-read') }}" style="margin:0 0 10px">@csrf<input type="hidden" name="only" value="shared"><button type="submit" class="btn small ghost">Mark all as read</button></form>
+    @endif
+    <div class="list">
+      @foreach ($news as $n)
+        @php $rating = $n->type === Notification::TYPE_ACTIVITY_RATED; @endphp
+        <div class="notif {{ ! $n->is_read ? 'unread' : '' }}" style="margin-bottom:8px">
+          <span class="notif-ico {{ $rating ? 'level' : 'summary' }}">@include('learner._badge-icon', ['icon' => $rating ? 'star' : 'share-network', 'class' => 'ico'])</span>
+          <span class="notif-text"><b>{{ $rating ? 'New rating' : 'Activity shared' }}</b><span class="d">{{ $n->message }}</span></span>
+          <span class="notif-side">
+            <span>@unless ($n->is_read)<span class="new">New</span> @endunless{{ ($when = \App\Support\LearnerClock::local($n->timestamp))->format($when->isSameDay(\App\Support\LearnerClock::now()) || $when->isSameDay(\App\Support\LearnerClock::now()->subDay()) ? 'g:i A' : 'M j, g:i A') }}</span>
+            <span class="acts">
+              @unless ($n->is_read)
+                <form method="POST" action="{{ route('notifications.read', $n) }}">@csrf<button type="submit" class="btn small ghost">Mark read</button></form>
+              @endunless
+            </span>
+          </span>
+        </div>
+      @endforeach
+    </div>
+  @endif
+@else
+@if ($filter === 'all' && $counts['shared'] > 0)
+  <div class="notif unread" style="margin:0 0 10px">
+    <span class="notif-ico summary">@include('learner._badge-icon', ['icon' => 'share-network', 'class' => 'ico'])</span>
+    <span class="notif-text"><b>Shared activities</b><span class="d">{{ $counts['shared'] }} new {{ $counts['shared'] === 1 ? 'message' : 'messages' }} about activities you shared.</span></span>
+    <span class="notif-side"><span class="acts"><a class="btn small" href="{{ route('teacher.notifications.index', ['filter' => 'shared']) }}">View</a></span></span>
+  </div>
+@endif
 
 @if ($alerts->isEmpty())
   <div class="card empty-hero" style="margin-top:12px">
@@ -113,12 +152,14 @@
   @endforeach
 @endif
 
+@endif
+
 {{-- The routine messages: a summary of each reading, a confirmed level. Folded away. --}}
-@if ($routine->isNotEmpty())
+@if ($filter !== 'shared' && $routine->isNotEmpty())
   <details class="rtn" @if (request()->boolean('summaries')) open @endif>
     <summary>{{ $routine->count() }} routine {{ $routine->count() === 1 ? 'message' : 'messages' }}@if ($unreadRoutine > 0) · {{ $unreadRoutine }} unread @endif · Show</summary>
-    @if ($unreadCount > 0)
-      <form method="POST" action="{{ route('notifications.mark-all-read') }}" style="margin:0 0 10px">@csrf<button type="submit" class="btn small ghost">Mark all as read</button></form>
+    @if ($unreadRoutine > 0)
+      <form method="POST" action="{{ route('notifications.mark-all-read') }}" style="margin:0 0 10px">@csrf<input type="hidden" name="only" value="routine"><button type="submit" class="btn small ghost">Mark all as read</button></form>
     @endif
     <div class="list">
       @foreach ($routine as $n)

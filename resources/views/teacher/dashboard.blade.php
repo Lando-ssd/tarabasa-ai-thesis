@@ -55,6 +55,13 @@
           @include('learner._badge-icon', ['icon' => 'caret-right', 'class' => 'ico go'])
         </a>
       @endunless
+      @if ($newsCount > 0)
+        <a class="item" href="{{ route('teacher.notifications.index', ['filter' => 'shared']) }}">
+          <span class="item-ico o">@include('learner._badge-icon', ['icon' => 'share-network', 'class' => 'ico'])</span>
+          <span class="item-body"><span class="item-title">{{ $newsCount }} new {{ $newsCount === 1 ? 'message' : 'messages' }} about shared activities</span><span class="item-sub">Sharing and ratings in the Repository.</span></span>
+          @include('learner._badge-icon', ['icon' => 'caret-right', 'class' => 'ico go'])
+        </a>
+      @endif
       <a class="item" href="{{ route('teacher.activities.index', ['generate' => 1]) }}">
         <span class="item-ico">@include('learner._badge-icon', ['icon' => 'sparkle', 'class' => 'ico'])</span>
         <span class="item-body"><span class="item-title">Generate activities</span><span class="item-sub">{{ $teacher->free_generation_credits_remaining }} free {{ $teacher->free_generation_credits_remaining === 1 ? 'credit' : 'credits' }} left.</span></span>

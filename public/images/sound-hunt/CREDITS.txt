@@ -1,0 +1,47 @@
+Pictures for the Sound Hunt game
+
+Mulberry Symbols, Copyright 2018-2026 Steve Lee
+Licensed under Creative Commons Attribution-ShareAlike 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+Source: https://github.com/mulberrysymbols/mulberry-symbols (commit fa94a93ca1b5357c0b6e0d9f8a81c426a1dfefdf, folder EN)
+
+The only change: each file was renamed to the word the game uses. File here = file in the source.
+cat.svg = cat.svg
+bat.svg = bat.svg
+rat.svg = rat.svg
+hat.svg = hat_-_mans.svg
+can.svg = tin_can.svg
+pan.svg = frying_pan.svg
+van.svg = van.svg
+cap.svg = cap.svg
+wig.svg = wig_1.svg
+fig.svg = fig.svg
+dog.svg = dog.svg
+log.svg = log.svg
+frog.svg = frog.svg
+mop.svg = mop.svg
+sun.svg = sun.svg
+bun.svg = bun_currant.svg
+jet.svg = jet_plane.svg
+pen.svg = pen.svg
+ten.svg = ten.svg
+hen.svg = chicken_live.svg
+mug.svg = mug_2.svg
+jug.svg = measuring_jug.svg
+rug.svg = rug.svg
+pot.svg = pot.svg
+cot.svg = cot.svg
+jam.svg = jam.svg
+ham.svg = ham.svg
+ram.svg = ram.svg
+six.svg = six.svg
+sock.svg = socks.svg
+bed.svg = double_bed.svg
+bus.svg = bus.svg
+tub.svg = bath.svg
+fox.svg = fox.svg
+nut.svg = nuts.svg
+web.svg = spiders_web.svg
+leg.svg = leg.svg
+lid.svg = lid.svg
+gum.svg = gum.svg
+red.svg = red.svg

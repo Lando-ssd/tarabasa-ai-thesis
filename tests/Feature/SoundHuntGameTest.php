@@ -46,19 +46,19 @@ class SoundHuntGameTest extends TestCase
     public function test_every_group_holds_what_it_says_it_holds(): void
     {
         foreach (config('sound_hunt.rhymes') as $family => $words) {
-            $this->assertGreaterThanOrEqual(3, count($words), "family $family is too small");
+            $this->assertGreaterThanOrEqual(2, count($words), "family $family is too small");
             foreach ($words as $word) {
                 $this->assertStringEndsWith($family, $word, "$word is not in the -$family family");
             }
         }
         foreach (config('sound_hunt.first') as $letter => $words) {
-            $this->assertGreaterThanOrEqual(4, count($words), "first sound group $letter is too small");
+            $this->assertGreaterThanOrEqual(2, count($words), "first sound group $letter is too small");
             foreach ($words as $word) {
                 $this->assertStringStartsWith($letter, $word, "$word does not start with $letter");
             }
         }
         foreach (config('sound_hunt.last') as $letter => $words) {
-            $this->assertGreaterThanOrEqual(3, count($words), "last sound group $letter is too small");
+            $this->assertGreaterThanOrEqual(2, count($words), "last sound group $letter is too small");
             foreach ($words as $word) {
                 $this->assertStringEndsWith($letter, $word, "$word does not end with $letter");
             }
@@ -89,7 +89,7 @@ class SoundHuntGameTest extends TestCase
         foreach (config('sound_hunt.first.c') as $word) {
             $this->assertDoesNotMatchRegularExpression('/^c[ei]/', $word, "$word has a soft c");
         }
-        foreach (config('sound_hunt.first.g') as $word) {
+        foreach (config('sound_hunt.first.g', []) as $word) {
             $this->assertDoesNotMatchRegularExpression('/^g[ei]n/', $word, "$word may have a soft g");
         }
     }
@@ -99,6 +99,41 @@ class SoundHuntGameTest extends TestCase
         $text = json_encode(config('sound_hunt.phrases'), JSON_UNESCAPED_UNICODE).json_encode(config('sound_hunt.levels'), JSON_UNESCAPED_UNICODE);
         $this->assertDoesNotMatchRegularExpression('/[\x{2013}\x{2014}]/u', $text);
         $this->assertDoesNotMatchRegularExpression('/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]/u', $text);
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------- the pictures
+
+    public function test_every_word_has_a_safe_picture_and_the_credit_is_kept(): void
+    {
+        $words = SoundHunt::words();
+        $this->assertCount(40, $words);
+
+        foreach ($words as $word) {
+            $path = SoundHunt::picturePath($word);
+            $this->assertFileExists($path, "no picture for $word");
+            // A picture is drawing shapes only: nothing that runs or fetches.
+            $this->assertDoesNotMatchRegularExpression('/<script|\son[a-z]+\s*=|<foreignObject|<!ENTITY|href\s*=\s*["\'](?!#|data:)/i', file_get_contents($path), $word);
+        }
+        $this->assertCount(count($words), glob(public_path(config('sound_hunt.pictures.directory').'/*.svg')), 'a picture no word uses');
+
+        $credits = file_get_contents(public_path(config('sound_hunt.pictures.directory').'/CREDITS.txt'));
+        $this->assertStringContainsString('Steve Lee', $credits);
+        $this->assertStringContainsString('creativecommons.org/licenses/by-sa/4.0', $credits);
+        $this->get('/how-it-works')->assertOk()->assertSee('Steve Lee')->assertSee('CC BY-SA 4.0');
+    }
+
+    public function test_the_phone_gets_its_own_picture_addresses_and_only_game_words_are_served(): void
+    {
+        $this->get('/api/pictures/sound-hunt/cat')->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
+        $this->get('/api/pictures/sound-hunt/zebra')->assertNotFound();
+        $this->get('/api/pictures/sound-hunt/CREDITS')->assertNotFound();
+
+        $kid = $this->child(0);
+        auth('learner')->logout();
+        $token = $kid->createToken('mobile')->plainTextToken;
+        $pictures = $this->withToken($token)->getJson('/api/learner/games/sounds')->assertOk()->json('pictures');
+        $this->assertStringEndsWith('/api/pictures/sound-hunt/cat', $pictures['cat']);
+        $this->assertCount(count(SoundHunt::words()), $pictures);
     }
 
     // ------------------------------------------------------------------------------------------------------------------- the questions
@@ -156,7 +191,7 @@ class SoundHuntGameTest extends TestCase
     public function test_the_childs_own_missed_words_are_asked_about_first(): void
     {
         mt_srand(7);
-        $this->assertSame('pig', SoundHunt::questions(1, ['pig'])[0]['target']);
+        $this->assertSame('wig', SoundHunt::questions(1, ['wig'])[0]['target']);
         $this->assertSame('hen', SoundHunt::questions(2, ['Hen', 'zzz'])[0]['target']);
         $this->assertSame('dog', SoundHunt::questions(3, ['dog'])[0]['target']);
 
@@ -238,7 +273,9 @@ class SoundHuntGameTest extends TestCase
         $html = $this->get(route('learner.games.sound-hunt'))->assertOk()->getContent();
 
         $this->assertStringContainsString('Sound Hunt', $html);
-        $this->assertStringContainsString('var READS = false;', $html);
+        // Pictures are there for every card; the written words are not shown until the child has answered.
+        $this->assertStringContainsString('images\/sound-hunt\/cat.svg', $html);
+        $this->assertStringNotContainsString('var READS', $html);
         $this->assertStringContainsString('var CLIPS = [];', $html);
         // Nothing records or sends anything: it is a listening game.
         $this->assertStringNotContainsString('getUserMedia', $html);
@@ -249,7 +286,7 @@ class SoundHuntGameTest extends TestCase
         $this->assertStringContainsString('"kind":"last"', $html);
 
         $this->child(3);
-        $this->get(route('learner.games.sound-hunt'))->assertOk()->assertSee('var READS = true;', false);
+        $this->get(route('learner.games.sound-hunt'))->assertOk()->assertViewHas('pictures', fn (array $p) => count($p) === count(SoundHunt::words()));
     }
 
     public function test_the_page_starts_at_the_level_the_step_gives(): void

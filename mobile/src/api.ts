@@ -229,6 +229,8 @@ export type SoundHuntData = {
   readsWords: boolean;
   levels: Record<string, SoundQuestion[]>;
   levelNames: Record<string, string>;
+  /** word => the address of its picture. Missing on a server older than this app, and then the cards behave as before. */
+  pictures?: Record<string, string>;
   /** Tara's recorded clips that exist, key => address. Empty until the clips have been made: the phone's own voice reads every line then. */
   clips: Record<string, string>;
 };
@@ -560,7 +562,7 @@ export function accountLogout() {
 
 export type TeacherHome = {
   schoolYear: string;
-  counts: { classes: number; learners: number; activities: number; approved: number; drafts: number; alerts: number; claim: number; credits: number };
+  counts: { classes: number; learners: number; activities: number; approved: number; drafts: number; alerts: number; news?: number; claim: number; credits: number };
   needsSupport: { name: string; title: string; why: string }[];
   needsSupportCount: number;
 };
@@ -832,7 +834,11 @@ export type AlertItem = {
   } | null;
 };
 
-export type AlertList = { filter: 'all' | AlertKind; counts: Record<'all' | AlertKind, number>; alerts: AlertItem[] };
+/** A message about one of the teacher's own shared activities: it was shared, or a parent gave it stars. */
+export type TeacherNews = { id: number; rating: boolean; message: string; read: boolean; day: string; at: string };
+
+/** `news` is missing from a server that is older than this app. */
+export type AlertList = { filter: 'all' | AlertKind; counts: Record<'all' | AlertKind, number>; alerts: AlertItem[]; news?: TeacherNews[]; newsUnread?: number };
 
 export type AnalyticsOverview = {
   period: 'week' | 'month' | 'all';
@@ -1173,6 +1179,10 @@ export const assignToClass = (classId: number, activityId: number, readingBand?:
   request<{ message: string }>(`/api/teacher/classes/${classId}/assign`, json({ activity_id: activityId, reading_band: readingBand ?? null }));
 
 export const teacherAlerts = (filter: 'all' | AlertKind = 'all') => request<AlertList>(`/api/teacher/alerts${filter === 'all' ? '' : `?filter=${filter}`}`);
+
+export const markTeacherNewsRead = (id: number) => request<{ newsUnread: number }>(`/api/teacher/news/${id}/read`, json({}));
+
+export const markAllTeacherNewsRead = () => request<{ newsUnread: number }>('/api/teacher/news/read-all', json({}));
 
 export const markAlertHandled = (learnerId: number, kind: AlertKind) => request<{ message: string }>(`/api/teacher/alerts/${learnerId}/handled`, json({ kind }));
 

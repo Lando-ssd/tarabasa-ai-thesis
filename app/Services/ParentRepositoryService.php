@@ -153,9 +153,16 @@ class ParentRepositoryService
             ->exists();
         abort_unless($hasUnlock, 403, 'You can only rate content you\'ve unlocked.');
 
+        $before = RepositoryRating::where('listing_id', $listing->id)->where('parent_id', $parent->id)->value('rating');
+
         RepositoryRating::updateOrCreate(
             ['listing_id' => $listing->id, 'parent_id' => $parent->id],
             ['learner_id' => $learner->id, 'rating' => $rating, 'comment' => $comment]
         );
+
+        // The teacher hears of a first rating and of a changed one, not of the same stars saved again.
+        if ($before === null || (int) $before !== $rating) {
+            rescue(fn () => app(RepositoryNotices::class)->rated($listing, $rating, $before !== null));
+        }
     }
 }

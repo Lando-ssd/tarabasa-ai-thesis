@@ -237,7 +237,7 @@ class PracticeGameService
      * The child's own missed words (from their real readings) are used as targets first, and the starting level follows their step on the
      * reading path, or their usual kind of mistake when it is about first sounds, last sounds or the middle sound.
      *
-     * @return array{startLevel: int, readsWords: bool, levels: array<int, list<array<string, mixed>>>}
+     * @return array{startLevel: int, readsWords: bool, pictures: array<string, string>, levels: array<int, list<array<string, mixed>>>}
      */
     public function soundHunt(Learner $learner): array
     {
@@ -252,7 +252,10 @@ class PracticeGameService
 
         return [
             'startLevel' => SoundHunt::startLevel($rung, $pattern),
+            // Older phone builds still use this to decide whether cards show words. The website and newer builds show pictures, and the
+            // words after the answer.
             'readsWords' => SoundHunt::readsWords($rung),
+            'pictures' => SoundHunt::pictures(),
             'levels' => $levels,
         ];
     }

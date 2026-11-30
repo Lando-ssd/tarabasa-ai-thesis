@@ -130,7 +130,7 @@ function TeacherApp({ account: initial, onSignOut, onDeleted }: Props) {
         account={account}
         go={goTab}
         onLoaded={(h) => {
-          setAlertCount(h.counts.alerts);
+          setAlertCount(h.counts.alerts + (h.counts.news ?? 0));
           setClaimable(h.counts.claim);
         }}
       />

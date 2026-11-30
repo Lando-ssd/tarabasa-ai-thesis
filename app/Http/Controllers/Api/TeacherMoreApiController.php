@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Activity;
 use App\Models\Learner;
+use App\Models\Notification;
 use App\Models\PromotionRecord;
 use App\Models\SchoolClass;
 use App\Models\Teacher;
+use App\Services\RepositoryNotices;
 use App\Services\TeacherAlerts;
 use App\Services\TeacherInsights;
 use App\Services\TeacherPromotionService;
@@ -39,6 +41,7 @@ class TeacherMoreApiController extends Controller
     public function alerts(Request $request): JsonResponse
     {
         $all = $this->alerts->forTeacher($request->user()->teacher);
+        $notices = app(RepositoryNotices::class);
         $filter = in_array($request->query('filter'), ['support', 'start', 'up', 'quiet'], true) ? $request->query('filter') : 'all';
 
         return response()->json([
@@ -51,7 +54,33 @@ class TeacherMoreApiController extends Controller
                 'quiet' => $all->where('kind', 'quiet')->count(),
             ],
             'alerts' => ($filter === 'all' ? $all : $all->where('kind', $filter))->map(fn (array $a) => $this->alertRow($a))->values(),
+            // Messages about the teacher's own shared activities, shown under "Shared activities".
+            'newsUnread' => $notices->unreadFor($request->user()),
+            'news' => $notices->recentFor($request->user())->map(fn (Notification $n) => [
+                'id' => $n->id,
+                'rating' => $n->type === Notification::TYPE_ACTIVITY_RATED,
+                'message' => $n->message,
+                'read' => (bool) $n->is_read,
+                'day' => LearnerClock::dayLabel($n->timestamp),
+                'at' => $n->timestamp->toIso8601String(),
+            ])->values(),
         ]);
+    }
+
+    public function readNews(Request $request, Notification $notification): JsonResponse
+    {
+        abort_unless($notification->recipient_user_id === $request->user()->id && in_array($notification->type, Notification::REPOSITORY_TYPES, true), 404);
+
+        $notification->update(['is_read' => true]);
+
+        return response()->json(['newsUnread' => app(RepositoryNotices::class)->unreadFor($request->user())]);
+    }
+
+    public function readAllNews(Request $request): JsonResponse
+    {
+        Notification::where('recipient_user_id', $request->user()->id)->whereIn('type', Notification::REPOSITORY_TYPES)->where('is_read', false)->update(['is_read' => true]);
+
+        return response()->json(['newsUnread' => 0]);
     }
 
     /** "Mark handled": hides the alert until the learner's readings change. */

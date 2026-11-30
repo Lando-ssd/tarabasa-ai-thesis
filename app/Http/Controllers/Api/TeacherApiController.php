@@ -48,6 +48,7 @@ class TeacherApiController extends Controller
                 'approved' => $activities->where('status', 'Approved')->count(),
                 'drafts' => $activities->where('status', 'Draft')->count(),
                 'alerts' => $counts['unread'],
+                'news' => $counts['news'],
                 'claim' => $counts['claim'],
                 'credits' => (int) $teacher->free_generation_credits_remaining,
             ],

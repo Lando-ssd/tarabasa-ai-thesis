@@ -65,6 +65,7 @@
   }
   @media (prefers-reduced-motion:reduce){ .bl{ animation:none !important; } }
 </style>
+@include('learner.games._game-fit')
 </head>
 <body>
 <div class="wrap">

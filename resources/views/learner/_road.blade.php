@@ -16,12 +16,15 @@
     $started = $row['proficiency'] !== null;
     $current = $started ? min(7, (int) floor($row['proficiency'] / 12.5)) : null;
 
-    // The owl hangs beside its step, on the outer side, level with the puck.
+    // The owl hangs beside its step, on the outer side, level with the puck. It must never cover a word or another step, so on
+    // the first step (in the middle of the road, with "Just Started" on its right) it hangs on the left, and on the fifth and
+    // eighth steps it hangs a little higher or lower than level.
     $owl = null;
     if ($current !== null) {
         [$cx, $cy] = $steps[$current];
-        $left = $cx < 300 ? $cx - 193.3 : $cx + 41.6;
-        $owl = ['left' => round($left / 600 * 100, 3), 'top' => round(($cy - 73.3) / 875 * 100, 3)];
+        $left = $cx < 300 || $current === 0 ? $cx - 193.3 : $cx + 41.6;
+        $lift = [4 => -24, 7 => 11][$current] ?? 0;
+        $owl = ['left' => round($left / 600 * 100, 3), 'top' => round(($cy - 73.3 + $lift) / 875 * 100, 3)];
     }
 @endphp
 

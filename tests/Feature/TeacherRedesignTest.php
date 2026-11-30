@@ -449,7 +449,7 @@ class TeacherRedesignTest extends TestCase
         $html = $this->get(route('teacher.dashboard'))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/Promotions<\/span>\s*<span class="nav-count">1</', $html);
         $this->assertMatchesRegularExpression('/Alerts<\/span>\s*<span class="nav-count">1</', $html);
-        $this->assertSame(['unread' => 1, 'claim' => 1], \App\Support\TeacherNav::counts($user));
+        $this->assertSame(['unread' => 1, 'news' => 0, 'claim' => 1], \App\Support\TeacherNav::counts($user));
     }
 
     public function test_a_class_page_stays_small_and_never_prints_a_record_into_a_class_attribute(): void

@@ -6,6 +6,7 @@ use App\Models\Activity;
 use App\Models\Learner;
 use App\Models\Notification;
 use App\Models\SchoolClass;
+use App\Services\RepositoryNotices;
 use App\Services\TeacherAlerts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,10 +34,15 @@ class NotificationController extends Controller
             'quiet' => $all->where('kind', 'quiet')->count(),
         ];
 
-        $filter = in_array($request->query('filter'), ['support', 'start', 'up', 'quiet'], true) ? $request->query('filter') : 'all';
+        $filter = in_array($request->query('filter'), ['support', 'start', 'up', 'quiet', 'shared'], true) ? $request->query('filter') : 'all';
+
+        // Messages about shared activities have their own list.
+        $notices = app(RepositoryNotices::class);
+        $counts['shared'] = $notices->unreadFor($user);
 
         // The routine messages (a summary of each reading, a confirmed level) stay, folded away.
         $routine = Notification::where('recipient_user_id', $user->id)
+            ->whereNotIn('type', Notification::REPOSITORY_TYPES)
             ->with('learner')
             ->orderByDesc('timestamp')->orderByDesc('id')
             ->limit(60)
@@ -46,6 +52,7 @@ class NotificationController extends Controller
             'user' => $user,
             'teacher' => $teacher,
             'alerts' => $filter === 'all' ? $all : $all->where('kind', $filter)->values(),
+            'news' => $filter === 'shared' ? $notices->recentFor($user) : collect(),
             'counts' => $counts,
             'filter' => $filter,
             'routine' => $routine,
@@ -108,7 +115,7 @@ class NotificationController extends Controller
 
         $notifications = Notification::where('recipient_user_id', $userId)
             ->when($filter === 'attention', fn ($q) => $q->whereIn('type', [Notification::TYPE_NEEDS_ATTENTION, Notification::TYPE_PIN_LOCKED]))
-            ->when($filter === 'routine', fn ($q) => $q->whereIn('type', [Notification::TYPE_SESSION_SUMMARY, Notification::TYPE_LEVEL_CONFIRMED, Notification::TYPE_GUARDIAN_LINKED, Notification::TYPE_CLASS_JOINED, Notification::TYPE_CLASS_LEFT, Notification::TYPE_PIN_CHANGED, Notification::TYPE_GUARDIAN_REMOVED, Notification::TYPE_LEARNER_REMOVED]))
+            ->when($filter === 'routine', fn ($q) => $q->whereIn('type', [Notification::TYPE_SESSION_SUMMARY, Notification::TYPE_LEVEL_CONFIRMED, Notification::TYPE_GUARDIAN_LINKED, Notification::TYPE_CLASS_JOINED, Notification::TYPE_CLASS_LEFT, Notification::TYPE_PIN_CHANGED, Notification::TYPE_GUARDIAN_REMOVED, Notification::TYPE_LEARNER_REMOVED, Notification::TYPE_NEW_SHARED_ACTIVITY]))
             ->with('learner')
             ->orderByDesc('timestamp')
             ->get();
@@ -135,7 +142,12 @@ class NotificationController extends Controller
 
     public function markAllRead(Request $request): RedirectResponse
     {
+        // A teacher's page marks one of its two lists at a time, so clearing one never hides new messages in the other.
+        $only = $request->input('only');
+
         Notification::where('recipient_user_id', $request->user()->id)
+            ->when($only === 'shared', fn ($q) => $q->whereIn('type', Notification::REPOSITORY_TYPES))
+            ->when($only === 'routine', fn ($q) => $q->whereNotIn('type', Notification::REPOSITORY_TYPES))
             ->where('is_read', false)
             ->update(['is_read' => true]);
 

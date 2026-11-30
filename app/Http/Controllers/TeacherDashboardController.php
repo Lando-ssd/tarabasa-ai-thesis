@@ -47,6 +47,7 @@ class TeacherDashboardController extends Controller
             'draftCount' => $activities->where('status', 'Draft')->count(),
             'claimCount' => $counts['claim'],
             'unreadNotifications' => $counts['unread'],
+            'newsCount' => $counts['news'],
             'needsAttentionCount' => $needsAttention->count(),
             'latestNeedsAttention' => $needsAttention->first(),
             'needsAttentionText' => $needsAttention->first() ? $needsAttention->first()['title'].'. '.$needsAttention->first()['why'] : null,

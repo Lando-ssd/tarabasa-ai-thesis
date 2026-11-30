@@ -76,6 +76,7 @@ export function TeacherHome({ account, go, onLoaded }: Props) {
             <View style={{ gap: space[10] }}>
               <Waiting icon="note-pencil" title={count(c!.drafts, 'draft')} sub={c!.drafts ? 'to review. Place each one in the level it belongs to.' : 'Nothing to review right now.'} onPress={() => go('activities')} />
               <Waiting icon="bell" title={count(c!.alerts, 'open alert')} sub={c!.alerts ? 'Who needs support, who is ready to move up.' : 'Nobody needs you right now.'} onPress={() => go('alerts')} />
+              {(c!.news ?? 0) > 0 ? <Waiting icon="share-network" title={count(c!.news ?? 0, 'new message')} sub="About activities you shared. Open Alerts, then Shared activities." onPress={() => go('alerts')} /> : null}
               {c!.claim > 0 ? <Waiting icon="graduation-cap" title={count(c!.claim, 'learner')} sub="Released by another teacher. You can claim them." onPress={() => go('more')} /> : null}
               <Waiting icon="sparkle" title="Generate activities" sub={`${count(c!.credits, 'free credit')} left.`} onPress={() => go('activities')} />
             </View>

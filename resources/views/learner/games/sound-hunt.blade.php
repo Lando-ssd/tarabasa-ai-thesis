@@ -2,12 +2,16 @@
   Sound Hunt: a Practice Game where the child listens and taps. No microphone (config/sound_hunt.php, App\Support\SoundHunt). Free play like
   the other games: no points, no streak, no level, and nothing the child taps is graded or kept.
 
-  A turn: Tara asks "Which one rhymes with cat?" (level 1), "starts like" (level 2) or "ends like" (level 3). Three cards each say their
+  A turn: Tara asks "Which one rhymes with cat?" (level 1), "starts like" (level 2) or "ends like" (level 3). Three picture cards each say their
   word when tapped; the child picks one and confirms with "That one!". A right answer turns the card green and shows what the words share.
   A first miss is never "wrong": Tara says "Let's listen again". After a second miss she says the answer and moves on.
 
-  A child on the Letters step (no written word yet) only HEARS the cards, which have a colour each; every other child hears and reads them.
-  After an answer the written words always appear, with the part that matches picked out, so the sound is linked to the letters.
+  The child answers by LISTENING: every word has a picture (public/images/sound-hunt, credit in CREDITS.txt there), and the written words
+  appear only after the answer, with the matching part picked out, so the sound is then linked to the letters. This is the same for every child.
+  A picture that cannot be loaded shows its word instead, so a card is never empty.
+
+  The screen is made to fit without scrolling: pictures and spacing follow the height of the window, three cards in a row on a wide screen and
+  one under another on a phone.
 
   Rounds work as in the other games (config/practice_games.php): three questions a round, two or more right the first time climb a level, up to
   three rounds or one round at level 3.
@@ -17,7 +21,7 @@
   own read-aloud voice reads the whole line, so a line never mixes two voices. The browser only lets a page make a sound after the child has tapped
   something, so the very first question waits for the glowing Listen button.
 
-  Expects $levels (PracticeGameService::soundHunt: three lists of questions), $startLevel (1 to 3), $readsWords (show the written words),
+  Expects $levels (PracticeGameService::soundHunt: three lists of questions), $startLevel (1 to 3), $pictures (word => address),
   $clips (clip key => address, may be empty) and $levelNames.
 --}}
 <!DOCTYPE html>
@@ -30,21 +34,46 @@
 <link rel="stylesheet" href="{{ asset('css/fonts.css') }}?v={{ substr(md5_file(public_path('css/fonts.css')), 0, 10) }}">
 @include('learner.games._game-look')
 <style>
-  .progress-wrap{ margin-bottom:10px; }
-  .owl-lottie{ width:132px; margin-bottom:0; }
-  h1{ font-size:29px; margin:2px 0 10px; text-wrap:balance; }
+  body{ padding:12px 14px 16px; }
+  .wrap{ max-width:480px; }
+  @media (min-width:700px){ .wrap{ max-width:min(1180px, 96vw, 178vh); } }
 
-  /* the word Tara asks about: a pill that says it again */
-  .target{ display:inline-flex; align-items:center; gap:10px; margin:0 auto 14px; padding:8px 20px 8px 10px; border-radius:999px; background:#fff; border:2px solid var(--panel-line);
-    box-shadow:0 4px 0 var(--lip); cursor:pointer; font:700 32px/1 var(--font-game); color:#0f4f8f; transition:transform .08s ease, box-shadow .08s ease; }
+  /* one line at the top: the way back, the level, the round */
+  .top-bar{ position:relative; min-height:44px; gap:12px; margin-bottom:6px; padding:0 52px; }
+  .level-badge{ padding:7px 14px 6px; font-size:18px; box-shadow:0 3px 0 var(--lv-lip, #a7dcc0); }
+  .level-badge .badge-svg{ width:20px; height:20px; }
+  .attempt-label{ font-size:17px; }
+  .back-link{ position:absolute; left:0; top:0; margin:0; width:44px; height:44px; padding:0; display:grid; place-items:center; border-radius:50%; font-size:0; }
+  .back-link svg{ width:22px; height:22px; }
+  .progress-wrap{ display:flex; align-items:center; justify-content:center; gap:14px; margin-bottom:8px; }
+  .progress-label{ margin:0; font-size:15px; }
+
+  .card{ padding:clamp(10px,2.2vh,22px) 14px clamp(12px,2.2vh,20px); border-radius:26px; }
+
+  /* Tara, the question and the picture asked about, side by side */
+  .ask-row{ display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px 18px; margin-bottom:clamp(8px,1.8vh,16px); }
+  .owl-lottie{ width:clamp(96px,19vh,190px); margin:0; }
+  h1{ font-size:clamp(22px,3.8vh,32px); margin:0; text-wrap:balance; }
+  @media (min-width:700px){ h1{ font-size:clamp(24px,4.6vh,46px); } }
+
+  .target{ display:flex; flex-direction:column; align-items:center; gap:2px; min-width:132px; padding:8px 16px 10px; border-radius:22px; background:#fff; border:2px solid var(--panel-line);
+    box-shadow:0 5px 0 var(--lip); cursor:pointer; color:#0f4f8f; transition:transform .08s ease, box-shadow .08s ease; }
   .target:active{ transform:translateY(3px); box-shadow:0 1px 0 var(--lip); }
-  .target.only-ear{ font-size:22px; letter-spacing:.06em; text-transform:uppercase; }
-  .target.only-ear.show{ font-size:32px; letter-spacing:0; text-transform:none; }   /* once the word is shown, it is a word again, not a label */
+  .target .pic{ height:clamp(62px,15vh,150px); width:clamp(80px,18vh,180px); }
+  .target .w.show ~ .hear{ margin-top:2px; }
+  .target:has(.w.show) .pic{ height:clamp(50px,10vh,104px); }
+  .hear{ display:inline-flex; align-items:center; gap:7px; font:700 15px/1 var(--font-game); letter-spacing:.06em; text-transform:uppercase; }
   .target:focus-visible, .opt:focus-visible{ outline:4px solid var(--blue-500); outline-offset:4px; }
-  .spk{ width:40px; height:40px; border-radius:50%; background:linear-gradient(180deg,#f9a544,#ee8a26); display:grid; place-items:center; box-shadow:0 3px 0 #b4560b, inset 0 2px 0 rgba(255,255,255,.45); flex:none; color:#fff; }
-  .spk .badge-svg{ width:23px; height:23px; display:block; }
+  .spk{ width:30px; height:30px; border-radius:50%; background:linear-gradient(180deg,#f9a544,#ee8a26); display:grid; place-items:center; box-shadow:0 3px 0 #b4560b, inset 0 2px 0 rgba(255,255,255,.45); flex:none; color:#fff; }
+  .spk .badge-svg{ width:18px; height:18px; display:block; }
+
+  .pic{ display:block; object-fit:contain; max-width:100%; -webkit-user-drag:none; user-select:none; }
+  /* a hidden word takes no room: the picture is larger until the word appears */
+  .w{ display:none; flex:none; font:700 clamp(26px,5vh,48px)/1.05 var(--font-game); letter-spacing:.02em; }
+  .w.show{ display:block; }
+  .target .w{ font-size:clamp(24px,4.2vh,40px); }
   .target .hl, .opt.ok .hl{ color:#d2561f; }
-  .target.show .hl{ text-decoration:underline; text-decoration-thickness:4px; text-underline-offset:5px; }
+  .target .w.show .hl{ text-decoration:underline; text-decoration-thickness:4px; text-underline-offset:5px; }
 
   /* the glow on whatever the child should tap next (with reduced motion it is a still outline instead) */
   .cue{ animation:cueGlow 1.5s ease-in-out infinite; }
@@ -52,55 +81,68 @@
   @media (prefers-reduced-motion:reduce){ .cue{ outline:4px solid #f6b867; outline-offset:4px; } }
 
   /* the three cards */
-  .opts{ display:grid; grid-template-columns:1fr; gap:12px; margin:2px 0 14px; }
-  .opt{ appearance:none; width:100%; min-height:86px; border:none; border-radius:22px; cursor:pointer; display:flex; align-items:center; gap:14px; padding:12px 18px; text-align:left;
+  .opts{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:0 0 clamp(6px,1.4vh,12px); }
+  .opt{ position:relative; appearance:none; width:100%; height:clamp(150px,38vh,390px); border:none; border-radius:24px; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:12px 12px 10px;
     background:linear-gradient(180deg,var(--t),var(--b)); box-shadow:0 7px 0 var(--lp), inset 0 2px 0 rgba(255,255,255,.65); color:var(--ink2); transition:transform .08s ease, box-shadow .08s ease, opacity .2s; }
   .opt:hover{ transform:translateY(-1px); }
   .opt:active{ transform:translateY(4px); box-shadow:0 3px 0 var(--lp), inset 0 2px 0 rgba(255,255,255,.65); }
   .opt.c1{ --t:#fff3c8; --b:#ffdf8a; --lp:#d9a93f; --ink2:#6b4700; }
   .opt.c2{ --t:#d6f6ea; --b:#a6e3c9; --lp:#48a983; --ink2:#0d5a45; }
   .opt.c3{ --t:#efe6ff; --b:#d2c0f5; --lp:#a98cdc; --ink2:#42237b; }
-  .opt .spk{ width:48px; height:48px; } .opt .spk .badge-svg{ width:28px; height:28px; }
-  .opt .w{ font:700 40px/1 var(--font-game); letter-spacing:.02em; }
-  .opt .ear{ font:700 23px/1 var(--font-game); letter-spacing:.06em; text-transform:uppercase; }
-  .opt.sel{ outline:4px solid var(--blue-500); outline-offset:3px; }
+  .opt .frame{ display:flex; flex:1 1 0; min-height:0; align-items:center; justify-content:center; width:100%; padding:8px; border-radius:18px; background:#fff; box-shadow:inset 0 -3px 0 rgba(0,0,0,.06); }
+  .opt .pic{ height:100%; width:100%; min-height:0; }
+  .opt .spk{ position:absolute; top:10px; right:10px; }
+  .opt.sel{ outline:5px solid var(--blue-500); outline-offset:2px; }
   .opt.ok{ --t:#d9f6e6; --b:#8fdcb4; --lp:#2f9a6b; --ink2:#0b5a3a; outline:none; }
   .opt.ok .hl{ color:#0a6a3f; text-decoration:underline; text-decoration-thickness:4px; text-underline-offset:5px; }
-  .opt.dim{ opacity:.42; pointer-events:none; }
-  .opt.miss{ opacity:.45; pointer-events:none; filter:saturate(.5); }
+  .opt.dim{ opacity:.45; pointer-events:none; }
+  .opt.miss{ opacity:.4; pointer-events:none; filter:saturate(.4); }
 
-  .say{ min-height:58px; margin:0 0 12px; font:600 23px/1.25 var(--font-game); color:#3f5568; text-wrap:balance; }
+  .say{ min-height:30px; margin:0 0 clamp(4px,1vh,10px); font:600 clamp(19px,2.8vh,23px)/1.25 var(--font-game); color:#3f5568; text-wrap:balance; }
   .say b{ color:var(--success); }
+  #playArea .big-btn{ margin-top:0; max-width:340px; padding:clamp(11px,1.8vh,16px) 24px; }
   .big-btn:disabled{ background:#d9e3ee; color:#8a9aaa; text-shadow:none; box-shadow:0 6px 0 #bccbdb; cursor:default; transform:none; }
   .big-btn[hidden]{ display:none; }
   #stage{ min-height:0; }
   .nosound{ display:none; }
   .nosound.show{ display:block; }
+  .nosound .owl-lottie{ margin:0 auto; }
   .h2{ font:700 30px/1.15 var(--font-game); color:#2f455b; margin:6px 0 8px; }
 
-  @media (max-width:520px){
-    .owl-lottie{ width:112px; }
-    .star-lottie{ width:120px; height:120px; }
-    h1{ font-size:26px; }
-    .opt{ min-height:80px; padding:10px 14px; } .opt .w{ font-size:36px; }
+  /* A phone: one card under another, the picture filling the card until its word appears beside it. */
+  @media (max-width:560px){
+    .wrap{ max-width:480px; }
+    .attempt-label{ font-size:15px; }
+    .owl-lottie{ width:clamp(78px,11vh,120px); }
+    .opts{ grid-template-columns:1fr; gap:11px; }
+    .opt{ flex-direction:row; height:clamp(70px,12vh,118px); gap:12px; padding:6px 12px 6px 8px; border-radius:20px; box-shadow:0 5px 0 var(--lp), inset 0 2px 0 rgba(255,255,255,.65); }
+    .opt .frame{ height:100%; width:auto; padding:4px; }
+    .opt .spk{ position:static; order:3; width:38px; height:38px; }
+    .opt .w{ min-width:84px; font-size:clamp(28px,4.6vh,36px); text-align:left; }
+    .target{ flex-direction:row; gap:12px; min-width:0; padding:5px 16px 5px 10px; }
+    .target .pic, .target:has(.w.show) .pic{ height:clamp(50px,9vh,84px); width:clamp(66px,12vh,108px); }
+    h1{ flex-basis:100%; }
   }
-  /* A short phone: the cards and the confirm button have to stay on the screen, so Tara's picture steps aside. */
-  @media (max-height:700px){
-    body{ padding-top:12px; padding-bottom:24px; }
-    .top-bar{ margin-bottom:8px; } .progress-label{ margin-bottom:6px; }
-    .card{ padding-top:14px; padding-bottom:16px; }
-    .owl-lottie{ display:none; }
-    h1{ font-size:24px; margin-bottom:6px; }
-    .target{ margin-bottom:8px; padding:6px 16px 6px 8px; }
-    .opts{ gap:9px; margin-bottom:8px; } .opt{ min-height:66px; padding:8px 14px; box-shadow:0 5px 0 var(--lp), inset 0 2px 0 rgba(255,255,255,.65); }
-    .say{ min-height:44px; margin-bottom:8px; font-size:20px; }
-    .big-btn{ padding:14px 20px 12px; }
+  /* A short phone or a short window: Tara steps aside so the cards and the button stay on the screen. */
+  @media (max-width:560px) and (max-height:719px){ .ask-row .owl-lottie{ display:none; } }
+  @media (max-height:620px){
+    body{ padding-top:8px; padding-bottom:10px; }
+    .ask-row .owl-lottie{ display:none; }
+    .top-bar{ margin-bottom:2px; } .progress-wrap{ margin-bottom:5px; }
+    .card{ padding-top:8px; padding-bottom:10px; }
+    .opts{ gap:9px; }
+    .opt{ height:clamp(66px,11.6vh,200px); }
+    @media (min-width:561px){ .opt{ height:clamp(130px,34vh,220px); } }
+    .say{ min-height:24px; font-size:17px; }
+    #playArea .big-btn{ padding:9px 20px; font-size:20px; }
   }
+  @media (max-width:520px){ .star-lottie{ width:120px; height:120px; } }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top-bar" id="topBar">
+    <a href="{{ route('learner.games.index') }}" class="back-link" id="backLink" aria-label="Back to Games">Back to Games<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     <span class="level-badge" id="levelBadge"></span>
     <span class="attempt-label" id="attemptLabel">Round 1 of {{ (int) config('practice_games.rounds') }}</span>
   </div>
@@ -111,11 +153,13 @@
 
   <div class="card">
     <div id="playArea">
-      <div class="owl-lottie" id="gameOwl" role="img" aria-label="Tara the owl, listening"></div>
-      <h1 id="askText"></h1>
-      <div id="targetBox"></div>
+      <div class="ask-row">
+        <div class="owl-lottie" id="gameOwl" role="img" aria-label="Tara the owl, listening"></div>
+        <h1 id="askText"></h1>
+        <div id="targetBox"></div>
+      </div>
 
-      <div id="stage"><div class="opts" id="opts" role="group" aria-label="The three words"></div></div>
+      <div id="stage"><div class="opts" id="opts" role="group" aria-label="The three pictures"></div></div>
 
       <p class="say" id="sayNote" aria-live="polite"></p>
       <button type="button" class="big-btn" id="confirmBtn" disabled>That one!</button>
@@ -141,8 +185,6 @@
       <div class="gm-newbadges" id="newBadges"></div>
       <a href="{{ url()->current() }}" class="big-btn">Play Again</a>
     </div>
-
-    <a href="{{ route('learner.games.index') }}" class="back-link" id="backLink">Back to Games</a>
   </div>
 </div>
 
@@ -156,7 +198,7 @@
     var LEVELS = @json($levels);
     var NAMES = @json($levelNames);
     var CLIPS = @json($clips);
-    var READS = @json((bool) $readsWords);
+    var PICTURES = @json((object) $pictures);
     var MAX_ATTEMPTS = {{ (int) config('practice_games.rounds') }};     // rounds in one sitting (config/practice_games.php)
     var QUESTIONS = {{ (int) config('practice_games.per_round') }};        // questions in a round
     var CLEAN_HITS = {{ (int) config('practice_games.clean_hits') }};     // questions right the first time that make a round clean and move up a level
@@ -172,10 +214,10 @@
     var userActive = false;                  // the child has tapped something, so the browser lets Tara speak on her own
     var queueToken = 0, audio = null;
     var haveClips = Object.keys(CLIPS).length > 0;
+    var broken = {};                         // words whose picture could not be loaded: their card shows the word instead
 
     function $(id) { return document.getElementById(id); }
     function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-    function cap(w) { return w.charAt(0).toUpperCase() + w.slice(1); }
     function current() { return round[pos]; }
 
     // ----- Tara's voice: the clips when every one a line needs exists, otherwise the device's own voice for the whole line
@@ -236,8 +278,14 @@
       for (var i = 0; i < QUESTIONS && list.length; i++) { out.push(list[taken[level] % list.length]); taken[level]++; }
       return out;
     }
+    function preload(questions) {
+      questions.forEach(function (q) {
+        [q.target].concat(q.choices).forEach(function (w) { if (PICTURES[w]) { new Image().src = PICTURES[w]; } });
+      });
+    }
     function startRound() {
       round = takeRound(); pos = 0; firstTryHits = 0;
+      preload(round);
       updateTopBar();
       if (!round.length) { finishSession(); return; }
       startQuestion();
@@ -259,19 +307,23 @@
       if (q.kind === 'first') return '<span class="hl">' + w.charAt(0) + '</span>' + w.slice(1);
       return w.slice(0, -1) + '<span class="hl">' + w.slice(-1) + '</span>';
     }
+    // A picture; when there is none for a word (or it will not load) the word is written in its place.
+    function picture(word) {
+      return PICTURES[word] && !broken[word] ? '<img class="pic" src="' + esc(PICTURES[word]) + '" data-pic="' + esc(word) + '" alt="">' : '';
+    }
+    function written(word, q, plain, done) {
+      var show = done || !PICTURES[word] || broken[word];
+      return '<span class="w' + (show ? ' show' : '') + '">' + marked(word, q, plain) + '</span>';
+    }
 
     function render(note) {
-      var q = current(), done = phase === 'done', words = READS || done;
-      // A child who reads sees the word Tara asks about; a child on the Letters step hears it (the Listen pill) and sees a short question.
-      var askRead = { rhyme: 'Which one rhymes with', first: 'Which one starts like', last: 'Which one ends like' }[q.kind];
-      var askHear = { rhyme: 'Which word rhymes?', first: 'Which word starts the same?', last: 'Which word ends the same?' }[q.kind];
-      $('askText').textContent = READS ? askRead + ' ' + q.target + '?' : askHear;
+      var q = current(), done = phase === 'done';
+      $('askText').textContent = { rhyme: 'Which one rhymes with', first: 'Which one starts like', last: 'Which one ends like' }[q.kind];
 
       var cue = !userActive ? ' cue' : '';
-      var tgt = READS
-        ? '<div class="target' + (done ? ' show' : '') + cue + '" id="targetPill" role="button" tabindex="0" aria-label="Hear the question again"><span class="spk">' + window.tarabasaBadgeSvg('speaker-high') + '</span>' + marked(q.target, q, !done) + '</div>'
-        : '<div class="target only-ear' + (done ? ' show' : '') + cue + '" id="targetPill" role="button" tabindex="0" aria-label="Hear the question again"><span class="spk">' + window.tarabasaBadgeSvg('speaker-high') + '</span>' + (done ? marked(q.target, q, false) : 'Listen') + '</div>';
-      $('targetBox').innerHTML = tgt;
+      $('targetBox').innerHTML = '<div class="target' + cue + '" id="targetPill" role="button" tabindex="0" aria-label="Hear the question again: ' + esc(q.target) + '">' +
+        picture(q.target) + written(q.target, q, !done, done) +
+        '<span class="hear"><span class="spk">' + window.tarabasaBadgeSvg('speaker-high') + '</span>' + (userActive ? 'Hear it' : 'Listen') + '</span></div>';
 
       var h = '';
       q.choices.forEach(function (w, i) {
@@ -279,18 +331,22 @@
         if (done) cls += (w === q.answer ? ' ok' : ' dim');
         else if (missed.indexOf(w) > -1) cls += ' miss';
         else if (sel === w) cls += ' sel';
-        var inner = '<span class="spk">' + window.tarabasaBadgeSvg('speaker-high') + '</span>' +
-          (words ? '<span class="w">' + marked(w, q, !(done && w === q.answer)) + '</span>' : '<span class="ear">Word ' + (i + 1) + '</span>');
-        h += '<button type="button" class="' + cls + '" data-w="' + esc(w) + '" aria-pressed="' + (sel === w ? 'true' : 'false') + '" aria-label="' + (words ? esc(w) : 'Word ' + (i + 1)) + '">' + inner + '</button>';
+        h += '<button type="button" class="' + cls + '" data-w="' + esc(w) + '" aria-pressed="' + (sel === w ? 'true' : 'false') + '" aria-label="' + esc(w) + '">' +
+          (picture(w) ? '<span class="frame">' + picture(w) + '</span>' : '') +
+          written(w, q, !(done && w === q.answer), done) +
+          '<span class="spk">' + window.tarabasaBadgeSvg('speaker-high') + '</span></button>';
       });
       $('opts').innerHTML = h;
+      document.querySelectorAll('img[data-pic]').forEach(function (img) {
+        img.addEventListener('error', function () { broken[img.getAttribute('data-pic')] = true; render($('sayNote').innerHTML); });
+      });
 
-      $('sayNote').innerHTML = note || (phase === 'ask' ? 'Tap a card to hear it.' : '');
+      $('sayNote').innerHTML = note || (phase === 'ask' ? 'Tap a picture to hear it.' : '');
       var confirmBtn = $('confirmBtn'), nextBtn = $('nextBtn');
       confirmBtn.hidden = done; nextBtn.hidden = !done;
       confirmBtn.disabled = !sel;
       nextBtn.textContent = pos >= QUESTIONS - 1 ? 'Finish round' : 'Next';
-      // The glow: the Listen pill until the child has tapped something, then the button that comes next.
+      // The glow: the picture asked about until the child has tapped something, then the button that comes next.
       confirmBtn.classList.remove('cue'); nextBtn.classList.remove('cue');
       if (userActive) { if (done) nextBtn.classList.add('cue'); else if (sel) confirmBtn.classList.add('cue'); }
     }
@@ -381,7 +437,6 @@
       window.tarabasaAnimate($('doneStar'), 'star-happy');
       $('roundCompleteSummary').textContent = 'You finished at Level ' + level + (leveledUpDuringSession ? '. Great climbing!' : '. Nice work!');
       $('roundComplete').classList.add('show');
-      $('backLink').style.display = 'none';
 
       window.tarabasaReportGame({
         level_reached: level,
@@ -398,7 +453,6 @@
     if (!haveClips && !window.tbCanSpeak) {
       $('playArea').style.display = 'none';
       $('progressWrap').style.display = 'none';
-      $('topBar').style.display = 'none';
       $('noSound').classList.add('show');
       window.tarabasaAnimate($('noSoundOwl'), 'tara-owl-head');
     } else {

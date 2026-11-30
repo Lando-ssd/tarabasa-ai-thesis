@@ -48,8 +48,9 @@
               $isPin = in_array($notification->type, [\App\Models\Notification::TYPE_PIN_LOCKED, \App\Models\Notification::TYPE_PIN_CHANGED], true);
               $isAttention = in_array($notification->type, [\App\Models\Notification::TYPE_NEEDS_ATTENTION, \App\Models\Notification::TYPE_PIN_LOCKED], true);
               $kind = $isAttention ? 'attention' : ($notification->type === \App\Models\Notification::TYPE_LEVEL_CONFIRMED ? 'level' : 'summary');
-              $icon = $isPin ? 'key' : ($isAttention ? 'warning-circle' : ($kind === 'level' ? 'trend-up' : 'check-circle'));
-              $title = $notification->type === \App\Models\Notification::TYPE_NEEDS_ATTENTION ? 'Needs a look' : $notification->type;
+              $isShared = $notification->type === \App\Models\Notification::TYPE_NEW_SHARED_ACTIVITY;
+              $icon = $isPin ? 'key' : ($isAttention ? 'warning-circle' : ($kind === 'level' ? 'trend-up' : ($isShared ? 'book-open-text' : 'check-circle')));
+              $title = $notification->type === \App\Models\Notification::TYPE_NEEDS_ATTENTION ? 'Needs a look' : ($isShared ? 'New shared activity' : $notification->type);
             @endphp
             @if (! $notification->is_read)
               <form method="POST" action="{{ route('notifications.read', $notification) }}" class="notif-form">

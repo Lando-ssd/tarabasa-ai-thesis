@@ -151,6 +151,7 @@
     .part .reps{ margin-top:8px; }
   }
 </style>
+@include('learner.games._game-fit')
 </head>
 <body>
 <div class="wrap">

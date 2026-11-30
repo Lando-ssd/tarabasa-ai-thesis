@@ -11,6 +11,7 @@ use App\Support\ReadingLevel;
 use App\Support\SoundHunt;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Mobile Learner API: Practice Games. Thin JSON wrappers over PracticeGameService, the same rules the website's
@@ -51,10 +52,20 @@ class LearnerGamesApiController extends Controller
      */
     public function sounds(Request $request, PracticeGameService $games): JsonResponse
     {
-        return response()->json($games->soundHunt($request->user()) + [
+        // array_merge, not +: the phone's picture addresses replace the website's.
+        return response()->json(array_merge($games->soundHunt($request->user()), [
+            'pictures' => (object) SoundHunt::pictures(forApp: true),
             'levelNames' => collect(SoundHunt::levels())->map(fn ($l) => $l['name'])->all(),
             'clips' => (object) SoundHunt::clips(),
-        ]);
+        ]));
+    }
+
+    /** One Sound Hunt picture. Public like the website's own copy; only a word of the game can be asked for. */
+    public function picture(string $word): BinaryFileResponse
+    {
+        abort_unless(in_array($word, SoundHunt::words(), true) && is_file(SoundHunt::picturePath($word)), 404);
+
+        return response()->file(SoundHunt::picturePath($word), ['Content-Type' => 'image/svg+xml', 'Cache-Control' => 'public, max-age=86400']);
     }
 
     /**

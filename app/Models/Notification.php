@@ -37,6 +37,17 @@ class Notification extends Model
 
     public const TYPE_GRADES_DECLINED = 'Grades Declined';
 
+    /** The Repository (App\Services\RepositoryNotices): a teacher is told their activity is shared and when a parent gives it stars. */
+    public const TYPE_ACTIVITY_SHARED = 'Activity Shared';
+
+    public const TYPE_ACTIVITY_RATED = 'Activity Rated';
+
+    /** Told to parents: a teacher shared a new activity for their child's grade. */
+    public const TYPE_NEW_SHARED_ACTIVITY = 'New Shared Activity';
+
+    /** The two a teacher reads under "Shared activities", apart from the messages about learners. */
+    public const REPOSITORY_TYPES = [self::TYPE_ACTIVITY_SHARED, self::TYPE_ACTIVITY_RATED];
+
     protected $fillable = [
         'recipient_user_id',
         'learner_id',

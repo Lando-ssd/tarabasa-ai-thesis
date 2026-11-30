@@ -16,12 +16,15 @@ type Props = {
   onCount: (n: number) => void;
 };
 
-const FILTERS: { key: 'all' | api.AlertKind; label: string }[] = [
+type Filter = 'all' | api.AlertKind | 'shared';
+
+const FILTERS: { key: Filter; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'support', label: 'Needs support' },
   { key: 'start', label: 'Just starting' },
   { key: 'up', label: 'Moving up' },
   { key: 'quiet', label: 'Gone quiet' },
+  { key: 'shared', label: 'Shared activities' },
 ];
 
 const KIND: Record<api.AlertKind, { label: string; tone: Tone }> = {
@@ -36,14 +39,14 @@ const KIND: Record<api.AlertKind, { label: string; tone: Tone }> = {
  * the app saw, why that is flagged, and one step taken from your own approved activities, which you can give with one tap.
  */
 export function Alerts({ active, refreshKey, onLearner, onCount }: Props) {
-  const [filter, setFilter] = useState<'all' | api.AlertKind>('all');
-  const { data, error, reload } = useLoad(() => api.teacherAlerts(filter), [filter, refreshKey]);
+  const [filter, setFilter] = useState<Filter>('all');
+  const { data, error, reload } = useLoad(() => api.teacherAlerts(filter === 'shared' ? 'all' : filter), [filter, refreshKey]);
   const [message, setMessage] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
-    if (data) onCount(data.counts.all);
+    if (data) onCount(data.counts.all + (data.newsUnread ?? 0));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
 
@@ -63,7 +66,24 @@ export function Alerts({ active, refreshKey, onLearner, onCount }: Props) {
     }
   }
 
-  const labelOf = (f: { key: string; label: string }) => (data ? `${f.label} (${f.key === 'all' ? data.counts.all : data.counts[f.key as api.AlertKind]})` : f.label);
+  const labelOf = (f: { key: Filter; label: string }) => (data ? `${f.label} (${f.key === 'shared' ? (data.newsUnread ?? 0) : data.counts[f.key]})` : f.label);
+
+  /** Reading one message, or all of them. The list is fetched again so the numbers are the server's own. */
+  async function markNews(work: () => Promise<unknown>) {
+    if (busy) return;
+    setBusy('news');
+    setProblem(null);
+    try {
+      await work();
+      reload();
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const unreadNews = data?.newsUnread ?? 0;
 
   return (
     <Screen withTabBar>
@@ -76,7 +96,7 @@ export function Alerts({ active, refreshKey, onLearner, onCount }: Props) {
           <>
             {/* One row that slides sideways, so five filters never take three rows of the screen. */}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" style={st.filterScroll} contentContainerStyle={st.filterRow}>
-              {FILTERS.map((f) => {
+              {FILTERS.filter((f) => f.key !== 'shared' || data.news !== undefined).map((f) => {
                 const on = f.key === filter;
                 return (
                   <Pressable key={f.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setFilter(f.key)} style={[st.chip, on && st.chipOn]}>
@@ -91,7 +111,40 @@ export function Alerts({ active, refreshKey, onLearner, onCount }: Props) {
             {message ? <Notice tone="info" text={message} /> : null}
             {problem ? <Notice text={problem} /> : null}
 
-            {data.alerts.length === 0 ? (
+            {filter === 'all' && unreadNews > 0 ? (
+              <Btn label={unreadNews === 1 ? '1 new message about shared activities' : `${unreadNews} new messages about shared activities`} icon="share-network" tone="ghost" compact onPress={() => setFilter('shared')} />
+            ) : null}
+
+            {filter === 'shared' ? (
+              (data.news ?? []).length === 0 ? (
+                <View style={{ alignItems: 'center', gap: space[8], paddingVertical: space[24] }}>
+                  <Icon name="share-network" size={s(48)} color={colors.line} />
+                  <P style={{ textAlign: 'center' }}>When you share an activity, or a parent rates one, it shows here.</P>
+                </View>
+              ) : (
+                <>
+                  {unreadNews > 0 ? <Btn label="Mark all as read" tone="ghost" compact loading={busy === 'news'} onPress={() => markNews(api.markAllTeacherNewsRead)} /> : null}
+                  {(data.news ?? []).map((n) => (
+                    <Pressable
+                      key={n.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${n.read ? '' : 'Unread. '}${n.message}`}
+                      accessibilityHint={n.read ? undefined : 'Marks it as read'}
+                      onPress={() => (n.read ? undefined : markNews(() => api.markTeacherNewsRead(n.id)))}
+                      style={[st.news, !n.read && st.newsUnread]}
+                    >
+                      <Icon name={n.rating ? 'star' : 'share-network'} size={s(28)} color={n.rating ? colors.orange : colors.blueDark} />
+                      <View style={{ flex: 1, gap: space[2] }}>
+                        <Small>{`${n.rating ? 'New rating' : 'Activity shared'} · ${n.day}`}</Small>
+                        <Text maxFontSizeMultiplier={1.25} style={[st.newsText, !n.read && { fontFamily: fonts.uiBold }]}>
+                          {n.message}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  ))}
+                </>
+              )
+            ) : data.alerts.length === 0 ? (
               <View style={{ alignItems: 'center', gap: space[8], paddingVertical: space[24] }}>
                 <Icon name="check-circle" size={s(48)} color={colors.ok} />
                 <P style={{ textAlign: 'center' }}>{filter === 'all' ? 'Nothing needs your attention. Every learner who has read is doing fine.' : 'Nothing here right now.'}</P>
@@ -195,6 +248,9 @@ const st = StyleSheet.create({
   chip: { minHeight: size.touch, paddingHorizontal: space[16], borderRadius: s(24), backgroundColor: colors.sky, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: colors.ink },
   chipText: { fontFamily: fonts.uiBold, fontSize: s(16), color: colors.blueDark },
+  news: { flexDirection: 'row', alignItems: 'center', gap: space[10], minHeight: size.button + s(8), backgroundColor: colors.white, borderRadius: s(16), borderWidth: 2, borderColor: colors.line, padding: space[12] },
+  newsUnread: { backgroundColor: colors.sky, borderColor: colors.sky2 },
+  newsText: { fontFamily: fonts.ui, fontSize: s(16), lineHeight: s(21), color: colors.ink },
   card: { backgroundColor: colors.white, borderRadius: s(18), borderWidth: 2, borderColor: colors.line, borderBottomWidth: s(5), padding: space[14], gap: space[8] },
   head: { flexDirection: 'row', alignItems: 'center', gap: space[10], minHeight: s(48) },
   name: { fontFamily: fonts.uiBold, fontSize: s(18), lineHeight: s(23), color: colors.ink },

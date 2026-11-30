@@ -42,8 +42,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Same for the Teacher menu bar: unread alerts and learners waiting to be claimed.
         View::composer('layouts.teacher-shell', function ($view) {
-            $counts = auth()->check() ? TeacherNav::counts(auth()->user()) : ['unread' => 0, 'claim' => 0];
-            $view->with('navUnread', $counts['unread'])->with('navClaim', $counts['claim']);
+            $counts = auth()->check() ? TeacherNav::counts(auth()->user()) : ['unread' => 0, 'claim' => 0, 'news' => 0];
+            $view->with('navUnread', $counts['unread'] + $counts['news'])->with('navClaim', $counts['claim']);
         });
 
         // And the Admin menu: teachers waiting for approval and services with a real problem.

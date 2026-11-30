@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { SvgUri } from 'react-native-svg';
 import * as api from './api';
 import { Dots, GameDone, GameHeader, playSfx, prepareSounds } from './gameKit';
 import { GameLoader } from './ReadGame';
@@ -8,16 +9,16 @@ import { useSession } from './session';
 import { Cue, Overlay } from './SyllableSteps';
 import { playLine, prepareVoice, stopAll } from './speech';
 import { Btn, Icon, Screen, Small } from './ui';
-import { colors, fonts, space } from './theme';
+import { colors, fonts, size, space } from './theme';
 
 // Sound Hunt, the same questions and the same words as the website: a listen and tap game for the sounds in words. No microphone. Tara asks
-// "Which one rhymes with cat?" (level 1, RL1PA-I-3), "starts like" (level 2, RL1PA-I-5) or "ends like" (level 3, RL1PWS-I-3). Three cards each
-// say their word when tapped; the child picks one and confirms with "That one!". Free play like the other games: no points, no streak, no level,
+// "Which one rhymes with cat?" (level 1, RL1PA-I-3), "starts like" (level 2, RL1PA-I-5) or "ends like" (level 3, RL1PWS-I-3). Three picture cards
+// each say their word when tapped; the child picks one and confirms with "That one!". Free play like the other games: no points, no streak, no level,
 // and nothing tapped is graded or kept.
 //
-// A first miss is never "wrong": Tara says "Let's listen again". After a second miss she says the answer and moves on. A child on the Letters
-// step (no written word yet) only HEARS the cards, which have a colour each; every other child hears and reads them. After an answer the written
-// words always appear, with the part that matches picked out, so the sound is linked to the letters.
+// A first miss is never "wrong": Tara says "Let's listen again". After a second miss she says the answer and moves on. The child answers by
+// listening: every word has a picture (from the server), and the written words appear only after the answer, with the part that matches picked
+// out, so the sound is then linked to the letters. With a server that sends no pictures the cards behave as before.
 //
 // Every question and every line Tara says is built by the server (App\Support\SoundHunt), so the phone and the website cannot ask different
 // things. Every word is a whole word: a voice can say "sun" but not the single sound /s/. Tara's voice is recorded clips when every clip a line
@@ -98,6 +99,7 @@ function SoundGame({ data, firstName, onExit }: { data: api.SoundHuntData; first
   const [message, setMessage] = useState<string | null>(null);
   const [finished, setFinished] = useState<Finished | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const { height: screenHeight } = useWindowDimensions();
   const later = (ms: number, work: () => void) => {
     timers.current.push(setTimeout(work, ms));
   };
@@ -242,9 +244,14 @@ function SoundGame({ data, firstName, onExit }: { data: api.SoundHuntData; first
   }
   if (!q) return null;
 
-  const showWords = reads || done;
-  const title = reads ? `${ASK_READ[q.kind]} ${q.target}?` : ASK_HEAR[q.kind];
+  const pictures = data.pictures ?? {};
+  const pictured = !!pictures[q.target] && q.choices.every((w) => !!pictures[w]);
+  const showWords = pictured ? done : reads || done;
+  const title = pictured ? ASK_READ[q.kind] : reads ? `${ASK_READ[q.kind]} ${q.target}?` : ASK_HEAR[q.kind];
   const lastQuestion = pos >= QUESTIONS - 1;
+  // The pictures take whatever height is left once the header, the question, the line of text and the button have theirs, so the
+  // three cards fit the screen without scrolling on a short phone and are large on a tall one.
+  const picH = Math.max(s(38), Math.min(s(86), Math.floor((screenHeight - s(414)) / 3)));
   const levelName = data.levelNames?.[String(level)];
 
   return (
@@ -264,7 +271,7 @@ function SoundGame({ data, firstName, onExit }: { data: api.SoundHuntData; first
       <GameHeader onBack={onExit} level={level} label={`Round ${attempt + 1} of ${MAX_ATTEMPTS}${levelName ? ` · ${levelName}` : ''}`} icons={LEVEL_ICON} />
       <View style={{ marginTop: space[4], gap: space[4] }}>
         {/* On the smallest phones the dots (which say "Set 1 of 3" to a screen reader) are enough: the cards and the button have to stay on screen. */}
-        {SHORT_HEIGHT ? null : (
+        {SHORT_HEIGHT || pictured ? null : (
           <Small style={{ textAlign: 'center' }}>
             Question {Math.min(pos + 1, QUESTIONS)} of {QUESTIONS}
           </Small>
@@ -272,8 +279,8 @@ function SoundGame({ data, firstName, onExit }: { data: api.SoundHuntData; first
         <Dots done={pos} total={QUESTIONS} />
       </View>
 
-      <View style={[styles.stage, SHORT_HEIGHT && styles.stageShort]}>
-        <Text maxFontSizeMultiplier={1.2} style={[styles.title, SHORT_HEIGHT && styles.titleShort]} accessibilityRole="header">
+      <View style={[styles.stage, (SHORT_HEIGHT || pictured) && styles.stageShort]}>
+        <Text maxFontSizeMultiplier={1.2} style={[styles.title, (SHORT_HEIGHT || pictured) && styles.titleShort]} accessibilityRole="header">
           {title}
         </Text>
 
@@ -281,16 +288,17 @@ function SoundGame({ data, firstName, onExit }: { data: api.SoundHuntData; first
         <View style={{ alignItems: 'center' }}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Hear the question again"
+            accessibilityLabel={pictured ? `Hear the question again: ${q.target}` : 'Hear the question again'}
             onPress={() => playLine(q.say.ask, clips)}
-            style={({ pressed }) => [styles.target, SHORT_HEIGHT && styles.targetShort, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.target, SHORT_HEIGHT && styles.targetShort, pictured && styles.targetPictured, pressed && styles.pressed]}
           >
+            {pictured ? <Picture key={q.target} uri={pictures[q.target]} word={q.target} width={Math.round(picH * 1.3)} height={picH} /> : null}
             <View style={[styles.spk, SHORT_HEIGHT && styles.spkShort]}>
               <Icon name="speaker-high" size={s(SHORT_HEIGHT ? 18 : 22)} color={colors.white} />
             </View>
-            {reads || done ? (
+            {showWords ? (
               <Marked word={q.target} q={q} plain={!done} style={[styles.targetWord, SHORT_HEIGHT && styles.targetWordShort]} hl={styles.targetHl} underline={done} />
-            ) : (
+            ) : pictured ? null : (
               <Text maxFontSizeMultiplier={1.15} style={styles.listen}>
                 Listen
               </Text>
@@ -298,7 +306,7 @@ function SoundGame({ data, firstName, onExit }: { data: api.SoundHuntData; first
           </Pressable>
         </View>
 
-        <View style={{ gap: SHORT_HEIGHT ? space[6] : space[10] }} accessibilityRole="radiogroup">
+        <View style={{ gap: SHORT_HEIGHT || pictured ? space[6] : space[10] }} accessibilityRole="radiogroup">
           {q.choices.map((w, i) => {
             const isAnswer = done && w === q.answer;
             const look = isAnswer ? OK_LOOK : CARD_LOOK[i % CARD_LOOK.length];
@@ -307,7 +315,7 @@ function SoundGame({ data, firstName, onExit }: { data: api.SoundHuntData; first
               <Pressable
                 key={w}
                 accessibilityRole="button"
-                accessibilityLabel={showWords ? w : `Word ${i + 1}`}
+                accessibilityLabel={pictured || showWords ? w : `Word ${i + 1}`}
                 accessibilityHint="Tap to hear it."
                 accessibilityState={{ selected: sel === w, disabled: isMissed }}
                 disabled={isMissed}
@@ -315,6 +323,7 @@ function SoundGame({ data, firstName, onExit }: { data: api.SoundHuntData; first
                 style={({ pressed }) => [
                   styles.card,
                   SHORT_HEIGHT && styles.cardShort,
+                  pictured && { minHeight: Math.max(size.touch, picH + s(14)), paddingVertical: space[2] },
                   { backgroundColor: look.bg, borderBottomColor: look.lip },
                   sel === w && !done && styles.cardSel,
                   done && !isAnswer && styles.dim,
@@ -322,23 +331,34 @@ function SoundGame({ data, firstName, onExit }: { data: api.SoundHuntData; first
                   pressed && styles.pressed,
                 ]}
               >
-                <View style={[styles.spk, SHORT_HEIGHT && styles.spkShort]}>
-                  <Icon name="speaker-high" size={s(SHORT_HEIGHT ? 20 : 24)} color={colors.white} />
-                </View>
+                {pictured ? (
+                  <View style={styles.frame}>
+                    <Picture uri={pictures[w]} word={w} width={Math.round(picH * 1.3)} height={picH} />
+                  </View>
+                ) : (
+                  <View style={[styles.spk, SHORT_HEIGHT && styles.spkShort]}>
+                    <Icon name="speaker-high" size={s(SHORT_HEIGHT ? 20 : 24)} color={colors.white} />
+                  </View>
+                )}
                 {showWords ? (
                   <Marked word={w} q={q} plain={!isAnswer} style={[styles.word, SHORT_HEIGHT && styles.wordShort, { color: look.ink }]} hl={isAnswer ? styles.wordHlOk : styles.wordHl} underline={isAnswer} />
-                ) : (
+                ) : pictured ? null : (
                   <Text maxFontSizeMultiplier={1.15} style={[styles.ear, SHORT_HEIGHT && styles.earShort, { color: look.ink }]}>
                     Word {i + 1}
                   </Text>
                 )}
+                {pictured ? (
+                  <View style={[styles.spk, styles.spkEnd, SHORT_HEIGHT && styles.spkShort]}>
+                    <Icon name="speaker-high" size={s(SHORT_HEIGHT ? 18 : 22)} color={colors.white} />
+                  </View>
+                ) : null}
               </Pressable>
             );
           })}
         </View>
 
-        <Text maxFontSizeMultiplier={1.2} style={[styles.note, SHORT_HEIGHT && styles.noteShort]} accessibilityLiveRegion="polite">
-          {note || (done ? '' : 'Tap a card to hear it.')}
+        <Text maxFontSizeMultiplier={1.2} style={[styles.note, SHORT_HEIGHT && styles.noteShort, pictured && styles.notePictured]} accessibilityLiveRegion="polite">
+          {note || (done ? '' : pictured ? 'Tap a picture to hear it.' : 'Tap a card to hear it.')}
         </Text>
         {message ? <Overlay text={message} big={message === 'Level up!'} /> : null}
       </View>
@@ -347,6 +367,19 @@ function SoundGame({ data, firstName, onExit }: { data: api.SoundHuntData; first
 }
 
 // ------------------------------------------------------------------ pieces
+
+/** A word's picture. When it cannot be loaded the word is written instead, so a card is never empty. */
+function Picture({ uri, word, width, height }: { uri: string; word: string; width: number; height: number }) {
+  const [broken, setBroken] = useState(false);
+  if (broken) {
+    return (
+      <Text maxFontSizeMultiplier={1.1} style={[styles.word, { width, textAlign: 'center' }]}>
+        {word}
+      </Text>
+    );
+  }
+  return <SvgUri uri={uri} width={width} height={height} onError={() => setBroken(true)} />;
+}
 
 /** A word with the part the question is about picked out (the rhyming end, the first letter or the last letter). */
 function Marked({ word, q, plain, style, hl, underline }: { word: string; q: api.SoundQuestion; plain: boolean; style: object | object[]; hl: object; underline?: boolean }) {
@@ -397,6 +430,10 @@ const styles = StyleSheet.create({
   targetHl: { color: '#d2561f' },
   listen: { fontFamily: fonts.displayMedium, fontSize: s(22), lineHeight: s(30), color: colors.blueDark, textTransform: 'uppercase', letterSpacing: 1 },
 
+  targetPictured: { borderRadius: s(20), paddingLeft: space[10], minHeight: size.touch, paddingVertical: space[4] },
+  frame: { backgroundColor: colors.white, borderRadius: s(14), padding: space[2] },
+  notePictured: { minHeight: s(22) },
+  spkEnd: { marginLeft: 'auto' },
   card: { minHeight: s(78), flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[8], paddingHorizontal: space[14], borderRadius: s(20), borderBottomWidth: s(6), borderWidth: 0 },
   cardShort: { minHeight: s(56), paddingVertical: space[4] },
   cardSel: { borderWidth: 3, borderColor: colors.blue },

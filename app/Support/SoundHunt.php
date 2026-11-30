@@ -259,6 +259,31 @@ class SoundHunt
         return ['right' => $right, 'again' => config('sound_hunt.phrases.again'), 'reveal' => $reveal.' '.config('sound_hunt.phrases.next-one')];
     }
 
+    // ------------------------------------------------------------------------------------------------------------------------- the pictures
+
+    /**
+     * word => the address of its picture, for every word that has one on disk. The phone app is given addresses under /api, which it
+     * may also read from its browser preview (another address than the website's).
+     *
+     * @return array<string, string>
+     */
+    public static function pictures(bool $forApp = false): array
+    {
+        $found = [];
+        foreach (self::words() as $word) {
+            if (is_file(self::picturePath($word))) {
+                $found[$word] = $forApp ? url("api/pictures/sound-hunt/$word") : asset(config('sound_hunt.pictures.directory')."/$word.svg");
+            }
+        }
+
+        return $found;
+    }
+
+    public static function picturePath(string $word): string
+    {
+        return public_path(config('sound_hunt.pictures.directory')."/$word.svg");
+    }
+
     // ------------------------------------------------------------------------------------------------------------------------- the voice clips
 
     /** Every word the game can say, once. @return list<string> */

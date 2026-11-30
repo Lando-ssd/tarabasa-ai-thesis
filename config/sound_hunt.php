@@ -20,7 +20,9 @@
  * adding a vowel ("suh"), so EVERY question and every answer here is a whole word. Pulling a word apart into every sound, or blending sounds,
  * would need sounds recorded by a person and is not in this version.
  *
- * THE WORDS. Short words (consonant, vowel, consonant) with plain spelling, so the first letter is the first sound and the last letter is the
+ * THE PICTURES. Every card shows a picture and says its word; the written words appear after the answer, so the child answers by listening.
+ *
+ * THE WORDS. Short words with plain spelling that a picture can show, so the first letter is the first sound and the last letter is the
  * last sound, and a rhyme is the same ending. The lists were written by the team: a Grade 1 teacher should read them before the thesis relies on
  * them (tests/Feature/SoundHuntGameTest.php checks the structure, not the teaching). Words that look like they should work but do not (knee,
  * city, ghost, "ck", "x", "ar" words) are left out on purpose.
@@ -42,53 +44,55 @@ return [
     // How many cards a question has (the answer and the rest).
     'choices' => 3,
 
-    // Words that end the same: a rhyme. Each family has at least three words.
+    // Words that end the same: a rhyme. Only words that have a picture are used, so some families are small (two words).
     'rhymes' => [
-        'at' => ['cat', 'hat', 'mat', 'sat', 'bat', 'rat'],
-        'an' => ['can', 'fan', 'man', 'pan', 'van', 'ran'],
-        'ap' => ['cap', 'map', 'nap', 'tap', 'lap'],
-        'ig' => ['pig', 'big', 'dig', 'wig', 'fig'],
-        'og' => ['dog', 'log', 'fog', 'hog', 'jog'],
-        'op' => ['top', 'hop', 'mop', 'pop'],
-        'un' => ['sun', 'bun', 'fun', 'run'],
-        'et' => ['pet', 'net', 'wet', 'jet', 'set'],
-        'en' => ['hen', 'pen', 'ten', 'men', 'den'],
-        'ug' => ['bug', 'hug', 'mug', 'rug', 'jug'],
-        'it' => ['sit', 'hit', 'bit', 'fit', 'kit'],
-        'ot' => ['pot', 'hot', 'dot', 'cot', 'lot'],
-        'ip' => ['lip', 'sip', 'tip', 'hip', 'zip', 'dip'],
+        'at' => ['cat', 'bat', 'rat', 'hat'],
+        'an' => ['can', 'pan', 'van'],
+        'ig' => ['wig', 'fig'],
+        'og' => ['dog', 'log', 'frog'],
+        'un' => ['sun', 'bun'],
+        'en' => ['pen', 'ten', 'hen'],
+        'ug' => ['mug', 'jug', 'rug'],
+        'ot' => ['pot', 'cot'],
         'am' => ['jam', 'ham', 'ram'],
+        'ed' => ['bed', 'red'],
     ],
 
     // Words that start with the same sound, by the letter that makes it. (c is always the hard sound in these words and there is no k group, so
     // two different groups never share a sound.)
     'first' => [
-        's' => ['sun', 'sit', 'sad', 'sock', 'sip', 'six', 'set'],
-        'm' => ['map', 'man', 'mop', 'mud', 'mat', 'men', 'mug'],
-        'b' => ['bed', 'bus', 'bat', 'big', 'bug', 'box', 'bun'],
-        'c' => ['cat', 'cup', 'can', 'cap', 'cot', 'cut'],
-        'd' => ['dog', 'dig', 'dad', 'dot', 'den', 'dip'],
-        'p' => ['pig', 'pen', 'pan', 'pot', 'pop', 'pet'],
-        'h' => ['hen', 'hat', 'hot', 'hop', 'hug', 'hit', 'hut'],
-        't' => ['top', 'ten', 'tap', 'tip', 'tub'],
-        'r' => ['red', 'run', 'rat', 'rug', 'ram', 'rub'],
-        'l' => ['log', 'lip', 'lap', 'leg', 'lid', 'lot'],
-        'f' => ['fan', 'fox', 'fit', 'fed', 'fig', 'fun'],
-        'j' => ['jam', 'jet', 'jug', 'jog'],
-        'n' => ['net', 'nap', 'nut', 'nod'],
-        'w' => ['wet', 'wig', 'web', 'win'],
-        'g' => ['gum', 'gap', 'get', 'got', 'gas'],
+        's' => ['sun', 'six', 'sock'],
+        'm' => ['mop', 'mug'],
+        'b' => ['bat', 'bed', 'bus', 'bun'],
+        'c' => ['cat', 'can', 'cap', 'cot'],
+        'p' => ['pan', 'pen', 'pot'],
+        'h' => ['hat', 'hen', 'ham'],
+        'r' => ['rat', 'rug', 'ram', 'red'],
+        'l' => ['log', 'leg', 'lid'],
+        'f' => ['fig', 'fox', 'frog'],
+        'j' => ['jam', 'jet', 'jug'],
+        'w' => ['wig', 'web'],
+        't' => ['ten', 'tub'],
     ],
 
-    // Words that end with the same sound, by the letter that makes it.
+    // Words that end with the same sound, by the letter that makes it. (Words ending in x are left out: x is two sounds.)
     'last' => [
-        't' => ['cat', 'pet', 'hat', 'net', 'pot', 'sit', 'bat', 'cut', 'hit', 'nut', 'jet', 'wet'],
-        'n' => ['sun', 'hen', 'pan', 'ten', 'man', 'can', 'run', 'bun', 'fan', 'men', 'den', 'pen'],
-        'g' => ['dog', 'pig', 'big', 'bug', 'log', 'rug', 'wig', 'hug', 'jug', 'mug', 'fog', 'hog', 'dig'],
-        'p' => ['cup', 'top', 'map', 'pop', 'tip', 'hop', 'cap', 'nap', 'lip', 'sip', 'tap', 'mop', 'zip'],
-        'd' => ['bed', 'red', 'dad', 'mud', 'sad', 'fed'],
-        's' => ['bus', 'gas', 'yes'],
+        't' => ['cat', 'bat', 'rat', 'hat', 'jet', 'pot', 'cot', 'nut'],
+        'n' => ['can', 'pan', 'van', 'sun', 'bun', 'pen', 'ten', 'hen'],
+        'g' => ['wig', 'fig', 'dog', 'log', 'frog', 'mug', 'jug', 'rug', 'leg'],
+        'p' => ['cap', 'mop'],
+        'd' => ['bed', 'lid', 'red'],
         'm' => ['jam', 'ham', 'ram', 'gum'],
+        'b' => ['web', 'tub'],
+    ],
+
+    // One picture for every word, inside public/ (the file is <word>.svg). Mulberry Symbols, Copyright 2018-2026 Steve Lee, Creative Commons
+    // Attribution-ShareAlike 4.0 (see CREDITS.txt in that folder). The credit is also shown on the page "How TaraBasa decides".
+    'pictures' => [
+        'directory' => 'images/sound-hunt',
+        'credit' => 'Mulberry Symbols, Copyright 2018-2026 Steve Lee, licensed CC BY-SA 4.0',
+        'credit_url' => 'https://creativecommons.org/licenses/by-sa/4.0/',
+        'source_url' => 'https://mulberrysymbols.org/',
     ],
 
     // What Tara says besides the words (the text of each short clip). A line is built from these and word clips (see App\Support\SoundHunt::lines).
