@@ -16,6 +16,27 @@
 
 @section('content')
 <div class="subpage" id="page-bookshelf">
+  @if ($library !== [])
+    {{-- Stories to read for fun (config/library.php). The child's own finished books follow. --}}
+    <div class="pg-head">
+      <h1 class="pg-title">Books for you</h1>
+      <span class="pg-count">{{ count($library) }} {{ count($library) === 1 ? 'story' : 'stories' }}</span>
+    </div>
+    <p class="pg-sub">Open one and read it for fun. Tara can read it to you.</p>
+    <div class="bs-shelf">
+      <div class="bs-books">
+        @foreach ($library as $i => $story)
+          <div class="bs-book {{ ['bs-green', 'bs-blue'][$i % 2] }}">
+            <div class="bs-cover"><span class="bs-emoji">@include('learner._badge-icon', ['icon' => 'book-open', 'class' => 'badge-svg'])</span><span class="bs-times">{{ $story['grade'] }}</span></div>
+            <h3>{{ $story['title'] }}</h3>
+            <a class="clay-btn orange bs-btn" href="{{ route('learner.library.show', $story['slug']) }}">Open</a>
+          </div>
+        @endforeach
+      </div>
+      <div class="bs-plank"></div>
+    </div>
+  @endif
+
   <div class="pg-head">
     <h1 class="pg-title">My Bookshelf</h1>
     <span class="pg-count">{{ $books->count() }} {{ $books->count() === 1 ? 'book' : 'books' }}</span>

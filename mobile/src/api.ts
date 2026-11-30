@@ -143,6 +143,9 @@ export type ReadingOutcome =
 /** A story on the shelf: one the child really read. Times read and the last day, never a percentage. */
 export type Book = { id: number; title: string; wordCount: number | null; timesRead: number; lastRead: string | null };
 
+/** A story of "Books for you": read for fun, nothing saved. */
+export type LibraryBook = { slug: string; grade: string; title: string; lines: string[] };
+
 export type BookDetail = { id: number; title: string; instructions: string | null; passageText: string; wordCount: number | null };
 
 /** A free re-read: feedback only. Nothing is saved, so there are no points and no level here. */
@@ -1299,7 +1302,8 @@ export function realReading(id: number, uri: string, answers?: string[]) {
 }
 
 export function bookshelf() {
-  return request<{ books: Book[] }>('/api/learner/bookshelf');
+  // `library` is missing from a server that is older than this app.
+  return request<{ books: Book[]; library?: LibraryBook[] }>('/api/learner/bookshelf');
 }
 
 export function bookDetail(id: number) {

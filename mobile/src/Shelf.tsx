@@ -24,14 +24,17 @@ function when(iso: string | null) {
  * My Shelf: every story the child has really read, newest first, with how many times and when. Tap one to read it again
  * for fun. A re-read is free: nothing is saved, so it never changes points, streak or level.
  */
-export function Shelf({ onOpen, onFindStory }: { onOpen: (id: number) => void; onFindStory: () => void }) {
+export function Shelf({ onOpen, onStory, onFindStory }: { onOpen: (id: number) => void; onStory: (story: api.LibraryBook) => void; onFindStory: () => void }) {
   const [books, setBooks] = useState<api.Book[] | null>(null);
+  const [library, setLibrary] = useState<api.LibraryBook[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
     try {
-      setBooks((await api.bookshelf()).books);
+      const shelf = await api.bookshelf();
+      setBooks(shelf.books);
+      setLibrary(shelf.library ?? []);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
     }
@@ -66,6 +69,29 @@ export function Shelf({ onOpen, onFindStory }: { onOpen: (id: number) => void; o
           ))}
         </View>
       )}
+
+      {library.length > 0 ? (
+        <View style={{ gap: space[12], marginTop: space[20] }}>
+          <H1>Books for you</H1>
+          <Small>Open one and read it for fun.</Small>
+          {library.map((story, i) => {
+            const cover = COVERS[(i + 1) % COVERS.length];
+            return (
+              <Pressable key={story.slug} accessibilityRole="button" accessibilityLabel={`${story.title}, ${story.grade}. Tap to read it.`} onPress={() => onStory(story)} style={({ pressed }) => [styles.card, pressed && { transform: [{ translateY: 2 }] }]}>
+                <View style={[styles.cover, { backgroundColor: cover.bg }]}>
+                  <Icon name="book-open" size={s(30)} color={cover.fg} />
+                </View>
+                <View style={{ flex: 1, gap: space[2] }}>
+                  <Text maxFontSizeMultiplier={1.2} style={styles.title}>
+                    {story.title}
+                  </Text>
+                  <Small>{story.grade}</Small>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
     </Screen>
   );
 }

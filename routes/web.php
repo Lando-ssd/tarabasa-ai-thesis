@@ -170,6 +170,7 @@ Route::middleware('learner.auth')->prefix('learner')->name('learner.')->group(fu
         // My Bookshelf: the list is its own page again; re-reading is a real
         // task-flow screen (free practice, never scored).
         Route::get('/bookshelf', [BookshelfController::class, 'index'])->name('bookshelf.index');
+        Route::get('/books/{slug}', [BookshelfController::class, 'library'])->name('library.show');
         Route::get('/bookshelf/{activity}/reread', [BookshelfController::class, 'reread'])->name('bookshelf.reread');
         Route::post('/bookshelf/{activity}/reread', [BookshelfController::class, 'submitReread'])->name('bookshelf.reread.submit');
     });

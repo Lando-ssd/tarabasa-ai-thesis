@@ -7,6 +7,7 @@ use App\Models\ScoringJob;
 use App\Services\BackgroundScoring;
 use App\Services\LearnerReadingService;
 use App\Services\ReadingAiClient;
+use App\Support\Library;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -22,7 +23,16 @@ class BookshelfController extends Controller
     {
         $learner = $request->user('learner');
 
-        return view('learner.bookshelf', ['learner' => $learner, 'books' => $learner->bookshelfBooks()]);
+        return view('learner.bookshelf', ['learner' => $learner, 'books' => $learner->bookshelfBooks(), 'library' => Library::forLearner($learner)]);
+    }
+
+    /** One story of "Books for you": free reading, nothing saved. A story of a higher grade, or an unknown one, is not found. */
+    public function library(Request $request, string $slug): View
+    {
+        $book = Library::find($request->user('learner'), $slug);
+        abort_if($book === null, 404);
+
+        return view('learner.library-book', ['learner' => $request->user('learner'), 'book' => $book]);
     }
 
     /**

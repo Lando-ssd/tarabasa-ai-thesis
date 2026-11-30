@@ -15,6 +15,8 @@ import { SyllableSteps } from './SyllableSteps';
 import { WordTrain } from './WordTrain';
 import { useSession } from './session';
 import { Shelf } from './Shelf';
+import { LibraryBook } from './LibraryBook';
+import type { LibraryBook as LibraryStory } from './api';
 import { Story } from './Story';
 import { TabBar, type TabItem } from './TabBar';
 import { colors } from './theme';
@@ -27,7 +29,7 @@ type ReadRoute =
   | { name: 'results'; title: string; outcome: Extract<ReadingOutcome, { status: 'scored' }> };
 
 type GamesRoute = { name: 'hub' } | { name: 'play'; game: GameKey };
-type ShelfRoute = { name: 'list' } | { name: 'reread'; id: number };
+type ShelfRoute = { name: 'list' } | { name: 'reread'; id: number } | { name: 'story'; story: LibraryStory };
 
 const TABS: TabItem<Tab>[] = [
   { key: 'home', label: 'Home', icon: 'house' },
@@ -127,8 +129,10 @@ export function Main() {
     screen = <Badges />;
   } else if (shelfRoute.name === 'reread') {
     screen = <Reread id={shelfRoute.id} onExit={() => setShelfRoute({ name: 'list' })} />;
+  } else if (shelfRoute.name === 'story') {
+    screen = <LibraryBook book={shelfRoute.story} onExit={() => setShelfRoute({ name: 'list' })} />;
   } else {
-    screen = <Shelf onOpen={(id) => setShelfRoute({ name: 'reread', id })} onFindStory={() => goTab('read')} />;
+    screen = <Shelf onOpen={(id) => setShelfRoute({ name: 'reread', id })} onStory={(story) => setShelfRoute({ name: 'story', story })} onFindStory={() => goTab('read')} />;
   }
 
   return (

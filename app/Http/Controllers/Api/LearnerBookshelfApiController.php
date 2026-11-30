@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Activity;
 use App\Services\LearnerReadingService;
 use App\Services\ReadingAiClient;
+use App\Support\Library;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,7 +32,7 @@ class LearnerBookshelfApiController extends Controller
             'lastRead' => $book['mostRecentDate'] ? Carbon::parse($book['mostRecentDate'])->toIso8601String() : null,
         ])->values();
 
-        return response()->json(['books' => $books]);
+        return response()->json(['books' => $books, 'library' => Library::forLearner($request->user())]);
     }
 
     public function show(Request $request, Activity $activity): JsonResponse
