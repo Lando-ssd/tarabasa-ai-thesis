@@ -70,7 +70,7 @@ php artisan serve --port=8123                      # website (launch.json: larav
 php artisan migrate                                # also needed after pulling new migrations
 php artisan queue:work --queue=scoring,default     # background scoring and activity writing (without it the waiting page does the work after a delay)
 php artisan db:seed --class=DemoAccountsSeeder     # local demo Teacher, Parent, child (password is in the seeder header; refuses on production)
-php artisan testdata load                          # many made-up teachers, parents, 33 children and sample readings (config/test_data.php); accounts land in storage/app/private/test-accounts.txt; `testdata remove` deletes them. On the live site only if TEST_DATA=load with TEST_DATA_PASSWORD and TEST_DATA_PIN are set in the host
+php artisan testdata load                          # made-up data (config/test_data.php): 13 teachers, 21 classes, about 145 parents, 225 children with sample readings. The larger set ("more") is added on top, only for teachers not there yet. Accounts land in storage/app/private/test-accounts.txt; `testdata remove` deletes them. On the live site only if TEST_DATA=load with TEST_DATA_PASSWORD and TEST_DATA_PIN are set in the host
 php -d memory_limit=1G artisan test                # full suite, 883 tests on 2026-11-20, takes about 190 s
 cd mobile && npx tsc --noEmit                      # phone type check
 cd mobile && npx expo start --web --port 8081      # phone app in the browser (needs mobile/.env.local with EXPO_PUBLIC_API_URL)

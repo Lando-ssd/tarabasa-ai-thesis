@@ -142,4 +142,69 @@ return [
         ['rosario', 'Grade 2', 3, 0],
         ['jose', 'Grade 3', 4, 50],
     ],
+
+    /*
+     * A second, larger set, so the screens look like a whole school: more teachers, each with whole classes. Built from the lists
+     * below, always the same way (App\Services\TestDataService::morePlan), and added ON TOP of the accounts above. A teacher who
+     * is already there is left exactly as they are, so nothing changed during a rehearsal is undone. Every name is made up.
+     */
+    'more' => [
+        'children_per_class' => 12,
+
+        // key => [first, last, status, [[section, grade, 'starters' (non-readers only) or 'readers']], grades when there is no class]
+        'teachers' => [
+            'pascual' => ['Elena', 'Pascual', 'Active', [['Rosas', 'Grade 1', 'starters'], ['Orchid', 'Grade 1', 'readers']]],
+            'manalang' => ['Roberto', 'Manalang', 'Active', [['Camia', 'Grade 1', 'readers'], ['Santan', 'Grade 1', 'readers']]],
+            'evangelista' => ['Grace', 'Evangelista', 'Active', [['Daisy', 'Grade 1', 'starters'], ['Lily', 'Grade 2', 'readers']]],
+            'buenaventura' => ['Antonio', 'Buenaventura', 'Active', [['Adelfa', 'Grade 2', 'readers'], ['Waling-Waling', 'Grade 2', 'readers']]],
+            'bacani' => ['Lourdes', 'Bacani', 'Active', [['Mabolo', 'Grade 2', 'starters'], ['Molave', 'Grade 2', 'readers']]],
+            'tuazon' => ['Benjie', 'Tuazon', 'Active', [['Acacia', 'Grade 3', 'readers'], ['Yakal', 'Grade 3', 'readers']]],
+            'concepcion' => ['Maribel', 'Concepcion', 'Active', [['Kamagong', 'Grade 3', 'readers'], ['Ipil', 'Grade 3', 'readers']]],
+            'katigbak' => ['Noel', 'Katigbak', 'Active', [['Mahogany', 'Grade 3', 'readers'], ['Bamboo', 'Grade 2', 'readers']]],
+            'lumibao' => ['Teresa', 'Lumibao', 'Pending', [], ['Grade 2']], // left waiting, so the Admin can approve live
+            'santiago' => ['Ramil', 'Santiago', 'Pending', [], ['Grade 1', 'Grade 2']],
+        ],
+
+        // The steps (0 letters to 6) of a class of readers, by grade. Nobody sits two Phil-IRI levels from the middle of the
+        // class, and where a class has Independent readers they are most of it (ClassLevel).
+        'steps' => [
+            'Grade 1' => [3, 2, 2, 1, 3, 2, 1, 3, 2, 2, 1, 3],
+            'Grade 2' => [4, 3, 3, 2, 4, 3, 2, 3, 4, 2, 3, 3],
+            'Grade 3' => [5, 5, 4, 5, 5, 3, 5, 4, 5, 3, 5, 4],
+        ],
+        'readings' => [
+            'readers' => ['strong', 'steady', 'steady', 'weak', 'strong', 'new', 'steady', 'strong', 'steady', 'ready', 'steady', 'new'],
+            'starters' => ['support', 'steady', 'strong', 'steady', 'new', 'support', 'steady', 'steady', 'strong', 'new', 'steady', 'support'],
+        ],
+
+        // [teacher, grade, rung, price in pesos or 0 for free]
+        'shared' => [
+            ['pascual', 'Grade 1', 0, 0],
+            ['manalang', 'Grade 1', 1, 25],
+            ['concepcion', 'Grade 3', 5, 40],
+        ],
+
+        'guardian_names' => [
+            'Ana', 'Ben', 'Carla', 'Dante', 'Elsa', 'Felix', 'Gina', 'Hector', 'Irma', 'Jun',
+            'Karen', 'Leo', 'Mila', 'Nestor', 'Olive', 'Pia', 'Queenie', 'Rene', 'Susan', 'Tony',
+            'Ursula', 'Vic', 'Wilma', 'Xander', 'Yolanda', 'Zaldy', 'Divina', 'Efren', 'Fe', 'Gerry',
+            'Helen',
+        ],
+        'family_names' => [
+            'Aguilar', 'Alvarez', 'Andrade', 'Bacalso', 'Cabrera', 'Cortez', 'Dizon', 'Enriquez', 'Espinosa', 'Gallardo',
+            'Herrera', 'Ibarra', 'Jimenez', 'Labrador', 'Lacson', 'Lim', 'Manalo', 'Marquez', 'Medina', 'Miranda',
+            'Morales', 'Ocampo', 'Ortega', 'Padilla', 'Pangilinan', 'Perez', 'Quiambao', 'Robles', 'Rosales', 'Sandoval',
+            'Sarmiento', 'Suarez', 'Tolentino', 'Valdez', 'Valencia', 'Vergara', 'Villareal', 'Yap', 'Zamora', 'Abad',
+            'Barrios', 'Carpio', 'Delgado', 'Fajardo', 'Galang', 'Hidalgo', 'Javier',
+        ],
+        'child_names' => [
+            'Aaliyah', 'Adrian', 'Aiden', 'Alexis', 'Alyssa', 'Amara', 'Andres', 'Anika', 'Arjay', 'Bianca',
+            'Brylle', 'Caleb', 'Cedric', 'Chloe', 'Christian', 'Czarina', 'Dave', 'Denise', 'Dominic', 'Elijah',
+            'Ella', 'Erica', 'Ezekiel', 'Faith', 'Franz', 'Gwen', 'Hannah', 'Ian', 'Isabel', 'Ivan',
+            'Jairus', 'Janelle', 'Jasper', 'Jericho', 'Joaquin', 'Julia', 'Kaye', 'Kenji', 'Kian', 'Lance',
+            'Lea', 'Liana', 'Lorenz', 'Louise', 'Lucas', 'Maxine', 'Mika', 'Nash', 'Neil', 'Nina',
+            'Oliver', 'Paula', 'Quinn', 'Rafael', 'Raine', 'Rhian', 'Rico', 'Sean', 'Shane', 'Sophia',
+            'Tristan', 'Vince', 'Xian', 'Yana', 'Zion', 'Zoe',
+        ],
+    ],
 ];

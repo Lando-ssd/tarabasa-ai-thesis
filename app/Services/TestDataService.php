@@ -15,12 +15,16 @@ use App\Support\DiagnosticPlacement;
 use App\Support\PinRules;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Random\Engine\Mt19937;
+use Random\Randomizer;
 use RuntimeException;
 
 /**
  * Loads (and removes) the made-up accounts, classes, children and sample readings described in config/test_data.php, so a
  * rehearsal or a demo does not start with empty screens. Accounts and children are made through the same services a real sign up
- * uses; the readings are invented. Loading happens in one transaction and only once; removing deletes only accounts whose email
+ * uses; the readings are invented. The first set is loaded in one transaction and only once. The larger set (config "more") is
+ * added on top, one teacher at a time, and only for teachers who are not there yet. Removing deletes only accounts whose email
  * starts with the test prefix.
  */
 class TestDataService
@@ -51,17 +55,24 @@ class TestDataService
         return config('test_data.email_prefix').strtolower(str_replace(' ', '', "{$first}.{$last}")).'@'.config('test_data.email_domain');
     }
 
-    /** @return bool false when the test data is already there (nothing is changed) */
+    /** @return bool false when everything is already there (nothing is changed) */
     public function load(string $password, string $pin): bool
     {
         if ($why = $this->refusal($password, $pin)) {
             throw new RuntimeException($why);
         }
 
-        if ($this->loaded()) {
-            return false;
+        $first = ! $this->loaded();
+
+        if ($first) {
+            $this->loadFirstSet($password, $pin);
         }
 
+        return $this->addMore($password, $pin) > 0 || $first;
+    }
+
+    private function loadFirstSet(string $password, string $pin): void
+    {
         DB::transaction(function () use ($password, $pin) {
             $teachers = $this->makeTeachers($password);
             $classes = $this->makeClasses($teachers);
@@ -80,31 +91,183 @@ class TestDataService
                 }
 
                 if ($class) {
-                    if ($why = ClassLevel::joinRefusal($teacher, $class->load('learners.readingSessions'), $learner->fresh())) {
-                        throw new RuntimeException("Test data breaks a class rule: {$why}");
-                    }
-                    $learner->update(['class_id' => $class->id]);
-
-                    foreach (array_slice($set ?? [], 0, 2) as $activity) {
-                        $this->assign(['activity_id' => $activity->id, 'learner_id' => $learner->id, 'assigned_by_teacher_id' => $teacher->id]);
-                    }
+                    $this->enroll($class, $learner, $set ?? []);
                 }
 
                 app(BadgeService::class)->sync($learner->fresh());
                 unset($set);
             }
 
-            // One activity for each whole class: a text of its lowest step, so nobody in the class finds it too long.
             foreach ($classes as $class) {
-                $lowest = (int) $class->learners()->min('reading_rung');
-                $set = $activities["{$class->teacher_id}|{$class->grade_level}|{$lowest}"] ?? $this->makeActivities($class->teacher, $class->grade_level, $lowest);
-                $this->assign(['activity_id' => $set[2]->id, 'class_id' => $class->id, 'assigned_by_teacher_id' => $class->teacher_id]);
+                $this->assignToClass($class, $activities);
             }
 
-            $this->share($teachers, $activities);
+            $this->share($teachers, config('test_data.shared'), $activities);
         });
+    }
 
-        return true;
+    /**
+     * The larger set, worked out from the lists in config/test_data.php. The same lists always give the same people.
+     *
+     * @return array<string, array{first:string, last:string, status:string, grades:list<string>, classes:list<array>}>
+     */
+    public function morePlan(): array
+    {
+        $more = config('test_data.more');
+        if (! $more) {
+            return [];
+        }
+
+        $total = $more['children_per_class'] * array_sum(array_map(fn (array $t) => count($t[3]), $more['teachers']));
+
+        // Guardians have one, two or three children. Their places are mixed, so brothers and sisters are not all in one class.
+        $places = [];
+        for ($g = 0; count($places) < $total; $g++) {
+            $guardian = [$more['guardian_names'][$g % count($more['guardian_names'])], $more['family_names'][$g % count($more['family_names'])]];
+            $size = min([1, 2, 1, 1, 3, 1][$g % 6], $total - count($places));
+            array_push($places, ...array_fill(0, $size, $guardian));
+        }
+        $places = (new Randomizer(new Mt19937(2026)))->shuffleArray($places);
+
+        $plan = [];
+        $taken = [];
+        $child = 0;
+        $classNumber = 0;
+        $names = $more['child_names'];
+
+        foreach ($more['teachers'] as $key => $row) {
+            [$first, $last, $status, $classes] = $row;
+            $plan[$key] = [
+                'first' => $first, 'last' => $last, 'status' => $status,
+                'grades' => $row[4] ?? array_values(array_unique(array_column($classes, 1))), 'classes' => [],
+            ];
+
+            foreach ($classes as [$section, $grade, $kind]) {
+                $steps = [];
+                for ($n = 0; $n < $more['children_per_class']; $n++) {
+                    $steps[] = $kind === 'starters' ? 0 : $more['steps'][$grade][$n % count($more['steps'][$grade])];
+                }
+                rsort($steps); // Independent readers join first: they set the general level of the class (ClassLevel).
+                $children = [];
+
+                foreach ($steps as $n => $rung) {
+                    [$guardian, $family] = $places[$child];
+                    $try = $child * 7;
+                    while (isset($taken[$names[$try % count($names)].' '.$family])) {
+                        $try++;
+                    }
+                    $name = $names[$try % count($names)];
+                    $taken["{$name} {$family}"] = true;
+                    $readings = $more['readings'][$kind];
+                    $children[] = [
+                        'first' => $name, 'family' => $family, 'guardian' => $guardian, 'rung' => $rung,
+                        'readings' => $readings[($n + $classNumber) % count($readings)], 'seed' => 40 + $child,
+                    ];
+                    $child++;
+                }
+
+                $plan[$key]['classes'][] = ['section' => $section, 'grade' => $grade, 'children' => $children];
+                $classNumber++;
+            }
+        }
+
+        return $plan;
+    }
+
+    /** @return array the teachers of the larger set who are not there yet */
+    public function missingMore(): array
+    {
+        $plan = $this->morePlan();
+        $there = User::whereIn('email', array_values(array_map(fn (array $t) => $this->email($t['first'], $t['last']), $plan)))->pluck('email')->all();
+
+        return array_filter($plan, fn (array $t) => ! in_array($this->email($t['first'], $t['last']), $there, true));
+    }
+
+    /**
+     * Adds every teacher of the larger set who is not there yet, each with their classes, children and guardians. One teacher is
+     * one transaction: a start that is cut short leaves whole teachers only, and the next start adds the rest.
+     *
+     * @return int teachers added
+     */
+    private function addMore(string $password, string $pin): int
+    {
+        $missing = $this->missingMore();
+        if ($missing === []) {
+            return 0;
+        }
+
+        // Hashing a password is slow on purpose and the free server is small, so hundreds of them would keep it busy for many
+        // minutes. The shared password and PIN are hashed once, at full strength, and put on every new account.
+        $strength = (int) config('hashing.bcrypt.rounds', 12);
+        $hashes = ['password' => Hash::make($password), 'pin' => Hash::make($pin)];
+        Hash::setRounds(4);
+
+        try {
+            foreach ($missing as $key => $plan) {
+                DB::transaction(fn () => $this->addTeacher($key, $plan, $password, $pin, $hashes));
+            }
+        } finally {
+            Hash::setRounds($strength);
+        }
+
+        return count($missing);
+    }
+
+    private function addTeacher(string $key, array $plan, string $password, string $pin, array $hashes): void
+    {
+        $teacher = $this->makeTeacher($key, $plan['first'], $plan['last'], $plan['grades'], $plan['status'], $password);
+        $users = [$teacher->user_id];
+        $learners = [];
+        $activities = [];
+
+        foreach ($plan['classes'] as $row) {
+            $class = $this->makeClass($teacher, $row['section'], $row['grade']);
+
+            foreach ($row['children'] as $child) {
+                $guardian = User::where('email', $this->email($child['guardian'], $child['family']))->first();
+                if ($guardian === null) {
+                    $guardian = $this->makeParent($child['guardian'], $child['family'], $password);
+                    $users[] = $guardian->id;
+                }
+
+                $learner = $this->makeChild($guardian, $child['first'], $child['family'], $row['grade'], $child['rung'], $pin);
+                $set = $activities["{$teacher->id}|{$row['grade']}|{$child['rung']}"] ??= $this->makeActivities($teacher, $row['grade'], $child['rung']);
+                $this->recordReadings($learner, $child['rung'], $set, $child['readings'], $child['seed']);
+                $this->enroll($class, $learner, $set);
+                app(BadgeService::class)->sync($learner->fresh());
+                $learners[] = $learner->id;
+            }
+
+            $this->assignToClass($class, $activities);
+        }
+
+        $shares = array_values(array_filter(config('test_data.more.shared'), fn (array $s) => $s[0] === $key));
+        $this->share([$key => $teacher], $shares, $activities);
+
+        // Straight to the table: the model would treat a ready made hash as a new password.
+        User::whereIn('id', $users)->update(['password' => $hashes['password']]);
+        Learner::whereIn('id', $learners)->update(['pin' => $hashes['pin']]);
+    }
+
+    /** Puts a child in a class by the app's own rules and gives them the first two texts of their step. */
+    private function enroll(SchoolClass $class, Learner $learner, array $set): void
+    {
+        if ($why = ClassLevel::joinRefusal($class->teacher, $class->load('learners.readingSessions'), $learner->fresh())) {
+            throw new RuntimeException("Test data breaks a class rule: {$why}");
+        }
+        $learner->update(['class_id' => $class->id]);
+
+        foreach (array_slice($set, 0, 2) as $activity) {
+            $this->assign(['activity_id' => $activity->id, 'learner_id' => $learner->id, 'assigned_by_teacher_id' => $class->teacher_id]);
+        }
+    }
+
+    /** One activity for the whole class: a text of its lowest step, so nobody in the class finds it too long. */
+    private function assignToClass(SchoolClass $class, array $activities): void
+    {
+        $lowest = (int) $class->learners()->min('reading_rung');
+        $set = $activities["{$class->teacher_id}|{$class->grade_level}|{$lowest}"] ?? $this->makeActivities($class->teacher, $class->grade_level, $lowest);
+        $this->assign(['activity_id' => $set[2]->id, 'class_id' => $class->id, 'assigned_by_teacher_id' => $class->teacher_id]);
     }
 
     /**
@@ -206,28 +369,39 @@ class TestDataService
         $made = [];
 
         foreach (config('test_data.teachers') as $key => [$first, $last, $grades, $status]) {
-            $user = app(AccountAuthService::class)->registerTeacher([
-                'first_name' => $first, 'middle_initial' => null, 'last_name' => $last, 'email' => $this->email($first, $last),
-                'password' => $password, 'school_name' => config('test_data.school_name'), 'employee_id' => 'TEST-'.strtoupper($key),
-                'contact_number' => null, 'grades_mode' => count($grades) > 1 ? 'multi' : 'single', 'grades_handled' => $grades, 'accepts_terms' => true,
-            ]);
-            $user->forceFill(['email_verified_at' => now(), 'status' => 'Active'])->save();
-
-            $teacher = $user->teacher;
-            $teacher->update(['status' => $status, 'grades_handled' => $grades]);
-            $made[$key] = $teacher;
+            $made[$key] = $this->makeTeacher($key, $first, $last, $grades, $status, $password);
         }
 
         return $made;
     }
 
+    private function makeTeacher(string $key, string $first, string $last, array $grades, string $status, string $password): Teacher
+    {
+        $user = app(AccountAuthService::class)->registerTeacher([
+            'first_name' => $first, 'middle_initial' => null, 'last_name' => $last, 'email' => $this->email($first, $last),
+            'password' => $password, 'school_name' => config('test_data.school_name'), 'employee_id' => 'TEST-'.strtoupper($key),
+            'contact_number' => null, 'grades_mode' => count($grades) > 1 ? 'multi' : 'single', 'grades_handled' => $grades, 'accepts_terms' => true,
+        ]);
+        $user->forceFill(['email_verified_at' => now(), 'status' => 'Active'])->save();
+
+        $teacher = $user->teacher;
+        $teacher->update(['status' => $status, 'grades_handled' => $grades]);
+
+        return $teacher;
+    }
+
     /** @return array<string, SchoolClass> */
     private function makeClasses(array $teachers): array
     {
-        return collect(config('test_data.classes'))->map(fn (array $c) => SchoolClass::create([
-            'teacher_id' => $teachers[$c[0]]->id, 'name' => $c[1], 'grade_level' => $c[2], 'section' => $c[1],
+        return collect(config('test_data.classes'))->map(fn (array $c) => $this->makeClass($teachers[$c[0]], $c[1], $c[2]))->all();
+    }
+
+    private function makeClass(Teacher $teacher, string $section, string $grade): SchoolClass
+    {
+        return SchoolClass::create([
+            'teacher_id' => $teacher->id, 'name' => $section, 'grade_level' => $grade, 'section' => $section,
             'group_tag' => null, 'school_year' => SchoolClass::currentSchoolYear(),
-        ]))->all();
+        ]);
     }
 
     /** @return array<string, User> family => guardian */
@@ -238,15 +412,21 @@ class TestDataService
         $guardians['second'] = config('test_data.second_guardian');
 
         foreach ($guardians as $key => [$first, $last]) {
-            $user = app(AccountAuthService::class)->registerParent([
-                'first_name' => $first, 'middle_initial' => null, 'last_name' => $last, 'email' => $this->email($first, $last),
-                'password' => $password, 'accepts_terms' => true,
-            ]);
-            $user->forceFill(['email_verified_at' => now(), 'status' => 'Active'])->save();
-            $made[$key] = $user->fresh();
+            $made[$key] = $this->makeParent($first, $last, $password);
         }
 
         return $made;
+    }
+
+    private function makeParent(string $first, string $last, string $password): User
+    {
+        $user = app(AccountAuthService::class)->registerParent([
+            'first_name' => $first, 'middle_initial' => null, 'last_name' => $last, 'email' => $this->email($first, $last),
+            'password' => $password, 'accepts_terms' => true,
+        ]);
+        $user->forceFill(['email_verified_at' => now(), 'status' => 'Active'])->save();
+
+        return $user->fresh();
     }
 
     private function makeChild(User $guardian, string $first, string $family, string $grade, ?int $rung, string $pin): Learner
@@ -359,9 +539,9 @@ class TestDataService
         }
     }
 
-    private function share(array $teachers, array $activities): void
+    private function share(array $teachers, array $listings, array $activities): void
     {
-        foreach (config('test_data.shared') as [$key, $grade, $rung, $price]) {
+        foreach ($listings as [$key, $grade, $rung, $price]) {
             $teacher = $teachers[$key];
             $set = $activities["{$teacher->id}|{$grade}|{$rung}"] ?? $this->makeActivities($teacher, $grade, $rung);
             $activity = $set[2];

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ActivityAssignment;
 use App\Models\Learner;
 use App\Models\OpenRepositoryListing;
+use App\Models\ParentAccount;
 use App\Models\ReadingSession;
 use App\Models\SchoolClass;
 use App\Models\Teacher;
@@ -32,9 +33,13 @@ class TestDataTest extends TestCase
 
     private const PIN = '2759';
 
+    private array $more;
+
     protected function setUp(): void
     {
         parent::setUp();
+        $this->more = config('test_data.more');
+        config(['test_data.more' => null]); // the first set on its own; the larger set has its own tests below
         Http::fake(['*' => Http::response([], 503)]); // the recommendation service is another server: never called from tests
     }
 
@@ -162,5 +167,80 @@ class TestDataTest extends TestCase
         $this->assertStringNotContainsString(self::PASSWORD, $printed);
         $this->assertStringNotContainsString('PIN for every child', $printed);
         Storage::disk('local')->assertMissing('test-accounts.txt');
+    }
+
+    public function test_the_larger_set_is_added_on_top_and_leaves_what_is_there_alone(): void
+    {
+        $this->load();
+        $this->named('Nathaniel')->update(['points' => 999]); // something changed during a rehearsal
+
+        config(['test_data.more' => $this->more]);
+        $this->load();
+
+        $this->assertSame(13, Teacher::count());
+        $this->assertSame(3, Teacher::where('status', 'Pending')->count());
+        $this->assertSame(21, SchoolClass::count());
+        $this->assertSame(33 + 192, Learner::count());
+        $this->assertGreaterThan(130, User::where('user_type', 'Parent')->count());
+        $this->assertSame(999, $this->named('Nathaniel')->points);
+        $this->assertSame(6, OpenRepositoryListing::count());
+
+        $names = Learner::get()->map(fn (Learner $l) => "{$l->first_name} {$l->last_name}");
+        $this->assertSame($names->count(), $names->unique()->count(), 'no two children share a name');
+        $this->assertSame(Learner::count(), Learner::distinct()->count('learner_code'));
+        $this->assertGreaterThan(10, ParentAccount::withCount('learners')->get()->where('learners_count', '>', 1)->count());
+
+        // The new accounts take the same password and PIN as the first ones.
+        $this->assertTrue(Hash::check(self::PASSWORD, User::where('email', 'tbtest.elena.pascual@example.com')->value('password')));
+        $this->assertTrue(Hash::check(self::PASSWORD, User::where('user_type', 'Parent')->latest('id')->value('password')));
+        $this->assertTrue(Hash::check(self::PIN, Learner::latest('id')->value('pin')));
+
+        foreach (SchoolClass::with(['learners.readingSessions', 'teacher'])->get() as $class) {
+            $this->assertCount(1, $class->learners->map(fn (Learner $l) => ClassLevel::bandOf($l) === 'non')->unique(), "{$class->name} holds one kind of reader");
+            $this->assertSame([], ReadingLevel::levelChecks($class->learners), "{$class->name} raises no flag");
+
+            foreach ($class->learners as $learner) {
+                $this->assertSame($class->grade_level, $learner->grade_level);
+                $this->assertNull(ClassLevel::joinRefusal($class->teacher, $class, $learner), "{$learner->first_name} in {$class->name}");
+            }
+        }
+
+        foreach (ActivityAssignment::with('activity')->get() as $assignment) {
+            $receivers = $assignment->class_id ? Learner::where('class_id', $assignment->class_id)->get() : collect([Learner::find($assignment->learner_id)]);
+            foreach ($receivers as $learner) {
+                $verdict = ActivityFit::forLearner($assignment->activity, $learner)['verdict'];
+                $this->assertNotSame(ActivityFit::BLOCKED, $verdict, "{$assignment->activity->title} for {$learner->first_name}");
+            }
+        }
+
+        // Running it again changes nothing, and a child removed during a rehearsal stays removed.
+        Learner::latest('id')->first()->delete();
+        $this->assertFalse(app(TestDataService::class)->load(self::PASSWORD, self::PIN));
+        $this->assertSame(33 + 191, Learner::count());
+        $this->assertSame(13, Teacher::count());
+    }
+
+    public function test_removing_clears_the_larger_set_too(): void
+    {
+        config(['test_data.more' => $this->more]);
+        $this->load();
+        $accounts = User::count();
+
+        $this->assertSame($accounts, app(TestDataService::class)->remove());
+
+        foreach (['users', 'learners', 'classes', 'reading_sessions', 'activities', 'activity_assignments', 'open_repository_listings', 'parent_learners', 'learner_badges', 'personal_word_bank'] as $table) {
+            if (Schema::hasTable($table)) {
+                $this->assertDatabaseCount($table, 0);
+            }
+        }
+    }
+
+    public function test_a_practice_copy_will_not_add_more_with_a_different_password(): void
+    {
+        $this->load();
+        config(['test_data.more' => $this->more, 'test_data.password' => null, 'test_data.pin' => null]);
+
+        $this->artisan('testdata load')->assertFailed();
+        $this->assertSame(33, Learner::count());
     }
 }

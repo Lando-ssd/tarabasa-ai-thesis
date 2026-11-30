@@ -50,6 +50,13 @@ class TestDataCommand extends Command
         $password = (string) config('test_data.password');
         $pin = (string) config('test_data.pin');
 
+        // Made up ones would differ from those of the accounts already there, so adding to them needs the same settings again.
+        if (! $live && ($password === '' || $pin === '') && $data->loaded() && $data->missingMore() !== []) {
+            $this->error('More test data is waiting. Set TEST_DATA_PASSWORD and TEST_DATA_PIN to the ones already in use, then run this again.');
+
+            return self::FAILURE;
+        }
+
         // A practice copy may leave them out: strong ones are made up and written to the sheet. The live site never does that.
         if (! $live) {
             $password = $password !== '' ? $password : 'Test-'.Str::password(10, true, true, false);
