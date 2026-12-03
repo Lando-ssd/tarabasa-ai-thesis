@@ -15,6 +15,8 @@ use App\Http\Controllers\LearnerController;
 use App\Http\Controllers\LearnerDiagnosticController;
 use App\Http\Controllers\LearnerPhotoController;
 use App\Http\Controllers\LearnerReadingController;
+use App\Http\Controllers\LicenseController;
+use App\Http\Controllers\PlanController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ParentDashboardController;
 use App\Http\Controllers\ProfileController;
@@ -200,8 +202,11 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/health', [AdminController::class, 'health'])->name('health');
     Route::get('/log', [AdminController::class, 'log'])->name('log');
 
-    Route::post('/teachers/{teacher}/activate', [AdminController::class, 'activateTeacher'])->name('teachers.activate');
-    Route::post('/teachers/{teacher}/reject', [AdminController::class, 'rejectTeacher'])->name('teachers.reject');
+    // The license check (TeacherLicenseService): look at the photos, then approve, ask for one photo again, or reject.
+    Route::get('/teachers/{teacher}/license/{kind}', [LicenseController::class, 'document'])->whereIn('kind', ['id', 'selfie', 'school'])->name('teachers.license.document');
+    Route::post('/teachers/{teacher}/activate', [LicenseController::class, 'approve'])->name('teachers.activate');
+    Route::post('/teachers/{teacher}/license/photo', [LicenseController::class, 'askPhoto'])->name('teachers.license.photo');
+    Route::post('/teachers/{teacher}/reject', [LicenseController::class, 'reject'])->name('teachers.reject');
     Route::post('/teachers/{teacher}/reopen', [AdminController::class, 'reopenTeacher'])->name('teachers.reopen');
     // An approved teacher asked to handle another grade: the Admin confirms it with the school, or declines with a reason.
     Route::post('/teachers/{teacher}/grades/approve', [AdminController::class, 'approveGrades'])->middleware('throttle:60,1,admin-grades')->name('teachers.grades.approve');
@@ -222,6 +227,13 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 // "approval gates touching real students, not visibility" rule. Only the
 // mutating 'store' route carries that guard — the actual security boundary.
 Route::middleware(['auth', 'teacher'])->prefix('teacher')->name('teacher.')->group(function () {
+    // The license check: sent after the email is confirmed, from the Unlock window (no 'teacher.active': it is how a teacher gets there).
+    Route::post('/license', [LicenseController::class, 'submit'])->middleware('throttle:10,1,teacher-license')->name('license.submit');
+    Route::post('/license/resend', [LicenseController::class, 'resend'])->middleware('throttle:10,1,teacher-license-resend')->name('license.resend');
+    Route::post('/welcomed', [LicenseController::class, 'welcomed'])->middleware('throttle:20,1,teacher-welcomed')->name('welcomed');
+    // The demo checkout for a plan (pretend money; TeacherPlanService checks the license is verified).
+    Route::post('/plan/pay', [PlanController::class, 'pay'])->middleware('throttle:10,1,teacher-plan-pay')->name('plan.pay');
+
     Route::get('/classes', [ClassController::class, 'index'])->name('classes.index');
     Route::post('/classes', [ClassController::class, 'store'])->middleware('teacher.active')->name('classes.store');
     Route::put('/classes/{class}', [ClassController::class, 'update'])->middleware('teacher.active')->name('classes.update');

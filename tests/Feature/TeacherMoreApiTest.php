@@ -238,7 +238,7 @@ class TeacherMoreApiTest extends TestCase
         $kid = $this->child($class);
 
         $this->api($token)->getJson('/api/teacher/promotions')->assertOk();
-        $this->api($token)->postJson("/api/teacher/promotions/{$kid->id}/release")->assertStatus(403)->assertJsonPath('message', 'Locked until your school verification is approved.');
+        $this->api($token)->postJson("/api/teacher/promotions/{$kid->id}/release")->assertStatus(403)->assertJsonPath('message', 'This opens once your license is verified and you have a plan.');
         $this->assertSame($class->id, $kid->fresh()->class_id);
     }
 

@@ -213,7 +213,7 @@ class TeacherApiTest extends TestCase
         $this->api($token)->getJson("/api/teacher/classes/{$class->id}")->assertOk()->assertJsonPath('canAdd', false);
 
         $this->api($token)->postJson('/api/teacher/classes', ['name' => 'X', 'grade_level' => 'Grade 1', 'section' => 'A', 'school_year' => SchoolClass::currentSchoolYear()])
-            ->assertStatus(403)->assertJsonPath('message', 'Locked until your school verification is approved.');
+            ->assertStatus(403)->assertJsonPath('message', 'This opens once your license is verified and you have a plan.');
         $this->api($token)->putJson("/api/teacher/classes/{$class->id}", ['name' => 'Y', 'grade_level' => 'Grade 1', 'section' => 'A'])->assertStatus(403);
         $this->api($token)->postJson("/api/teacher/classes/{$class->id}/learners", ['learner_code' => $this->tail($kid)])->assertStatus(403);
         $this->assertNull($kid->fresh()->class_id);

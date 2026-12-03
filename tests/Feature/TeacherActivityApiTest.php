@@ -224,18 +224,19 @@ class TeacherActivityApiTest extends TestCase
         $this->api($token)->postJson("/api/teacher/classes/{$class->id}/assign", ['activity_id' => $a->id])->assertOk();
     }
 
-    public function test_sharing_earns_two_credits_once_and_a_pending_teacher_is_locked_out_of_changes(): void
+    public function test_sharing_earns_no_credits_and_a_pending_teacher_is_locked_out_of_changes(): void
     {
         [, $t, $token] = $this->teacher('Active', 0);
         $a = $this->activity($t, ['status' => 'Approved']);
 
         $this->api($token)->postJson("/api/teacher/activities/{$a->id}/share", ['price_type' => 'Paid'])->assertStatus(422)->assertJsonValidationErrors('price');
         $this->api($token)->postJson("/api/teacher/activities/{$a->id}/share", ['price_type' => 'Paid', 'price' => 25])
-            ->assertOk()->assertJsonPath('credits', 2);
-        $this->assertSame(2, $t->fresh()->free_generation_credits_remaining);
+            ->assertOk()->assertJsonPath('credits', 0);
+        // Sharing no longer earns generations (the panel's revision, December 2026): the plan gives them every week.
+        $this->assertSame(0, $t->fresh()->free_generation_credits_remaining);
         $this->assertSame('Paid', $a->fresh()->repositoryListing->price_type);
         $this->api($token)->postJson("/api/teacher/activities/{$a->id}/share", ['price_type' => 'Free'])->assertStatus(403);
-        $this->assertSame(2, $t->fresh()->free_generation_credits_remaining);
+        $this->assertSame(0, $t->fresh()->free_generation_credits_remaining);
 
         // Pending: can look, cannot change.
         [, $p, $pToken] = $this->teacher('Pending');
@@ -243,7 +244,7 @@ class TeacherActivityApiTest extends TestCase
         $this->api($pToken)->getJson('/api/teacher/activities')->assertOk()->assertJsonPath('locked', true);
         $this->api($pToken)->getJson("/api/teacher/activities/{$draft->id}")->assertOk();
         foreach ([['post', 'place', ['level' => 'Easy']], ['post', 'restore', []], ['post', 'assign', ['class_id' => 1]], ['post', 'share', ['price_type' => 'Free']]] as [$m, $path, $body]) {
-            $this->api($pToken)->postJson("/api/teacher/activities/{$draft->id}/{$path}", $body)->assertStatus(403)->assertJsonPath('message', 'Locked until your school verification is approved.');
+            $this->api($pToken)->postJson("/api/teacher/activities/{$draft->id}/{$path}", $body)->assertStatus(403)->assertJsonPath('message', 'This opens once your license is verified and you have a plan.');
         }
         $this->api($pToken)->putJson("/api/teacher/activities/{$draft->id}", ['title' => 'x', 'instructions' => 'y', 'passage_text' => 'z'])->assertStatus(403);
         $this->assertSame('Draft', $draft->fresh()->status);

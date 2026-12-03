@@ -37,7 +37,8 @@ class AdminRedesignTest extends TestCase
         $u = User::create(['first_name' => "Tess{$n}", 'last_name' => 'Teacher', 'email' => "tess{$n}@example.com", 'password' => 'Passw0rd!', 'user_type' => 'Teacher']);
         $u->forceFill(['email_verified_at' => $verified ? now() : null])->save();
 
-        return Teacher::create(['user_id' => $u->id, 'school_name' => 'Rizal ES', 'employee_id' => "EMP-{$n}", 'status' => $status, 'rejection_reason' => $reason, 'grades_handled' => ['Grade 1']]);
+        // A Pending teacher here has sent a license (TeacherLicenseService), so the Administrator can decide on it.
+        return Teacher::create(['user_id' => $u->id, 'school_name' => 'Rizal ES', 'employee_id' => "EMP-{$n}", 'status' => $status, 'rejection_reason' => $reason, 'grades_handled' => ['Grade 1'], 'license_status' => $status === 'Pending' ? 'review' : null, 'license_no' => '12345'.$n]);
     }
 
     private function parent(array $o = []): User
@@ -99,7 +100,7 @@ class AdminRedesignTest extends TestCase
 
         $this->assertSame('Pending', $t->fresh()->status);
         $this->assertSame(0, AdminAction::count());
-        $this->get(route('admin.approvals'))->assertOk()->assertSee('Email not verified')->assertSee('Send the email again');
+        $this->get(route('admin.approvals'))->assertOk()->assertSee($t->user->first_name);
     }
 
     public function test_only_a_waiting_teacher_can_be_approved_or_rejected_even_when_the_address_is_typed_in_by_hand(): void
@@ -133,29 +134,32 @@ class AdminRedesignTest extends TestCase
         $this->assertSame('Pending', $t->fresh()->status);
     }
 
-    public function test_a_rejected_teacher_sees_the_reason_when_they_try_to_sign_in_and_the_action_is_logged(): void
+    public function test_a_rejected_teacher_still_signs_in_and_sees_the_reason_and_the_action_is_logged(): void
     {
         $t = $this->teacher();
 
-        $this->actingAs($this->admin())->post(route('admin.teachers.reject', $t), ['reason' => 'Not a teacher at this school', 'note' => 'Not on the list'])->assertRedirect();
+        $this->actingAs($this->admin())->post(route('admin.teachers.reject', $t), ['reason' => 'The ID does not match the person', 'note' => 'Different face'])->assertRedirect();
 
         $this->assertSame('Rejected', $t->fresh()->status);
-        $this->assertSame('Not a teacher at this school: Not on the list', $t->fresh()->rejection_reason);
+        $this->assertSame('The ID does not match the person: Different face', $t->fresh()->rejection_reason);
         $log = AdminAction::firstOrFail();
-        $this->assertSame(['rejected', 'Not a teacher at this school: Not on the list'], [$log->action, $log->note]);
+        $this->assertSame(['rejected', 'The ID does not match the person: Different face'], [$log->action, $log->note]);
 
+        // The panel's revision: a rejected teacher can sign in, read the reason and send the license again.
         $this->app['auth']->forgetGuards();
         $this->flushSession();
         $this->from(route('login'))->post(route('login.submit'), ['email' => $t->user->email, 'password' => 'Passw0rd!', 'role' => 'teacher'])
-            ->assertSessionHasErrors(['email' => 'Your teacher registration was not approved. Reason: Not a teacher at this school: Not on the list. Contact your school\'s TaraBasa admin.']);
+            ->assertRedirect(route('teacher.dashboard'));
+        $this->get(route('teacher.dashboard'))->assertOk()->assertSee('We could not approve your license')->assertSee('The ID does not match the person: Different face');
     }
 
-    public function test_a_teacher_rejected_before_reasons_existed_still_gets_the_plain_message(): void
+    public function test_a_teacher_rejected_before_reasons_existed_can_sign_in_and_send_again(): void
     {
         $t = $this->teacher('Rejected', true, null);
 
         $this->from(route('login'))->post(route('login.submit'), ['email' => $t->user->email, 'password' => 'Passw0rd!', 'role' => 'teacher'])
-            ->assertSessionHasErrors(['email' => 'Your teacher registration was not approved. Contact your school\'s TaraBasa admin.']);
+            ->assertRedirect(route('teacher.dashboard'));
+        $this->get(route('teacher.dashboard'))->assertOk()->assertSee('Send your license again');
     }
 
     public function test_other_with_a_note_stores_just_the_note(): void
@@ -243,7 +247,7 @@ class AdminRedesignTest extends TestCase
         $this->teacher('Pending', false);
 
         $page = $this->get(route('admin.dashboard'))->assertOk();
-        $page->assertSee('2 teachers waiting for approval')->assertSee('1 of them has not verified their email yet')->assertDontSee('Nothing needs you right now');
+        $page->assertSee('2 teachers sent a license')->assertDontSee('Nothing needs you right now');
         $this->assertStringContainsString('<span class="nav-count ">2</span>', $page->getContent(), 'the menu shows how many wait');
         $page->assertDontSee('nav-count red');
 

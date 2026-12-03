@@ -180,7 +180,8 @@ class LegalPagesTest extends TestCase
             $terms = html_entity_decode(strip_tags($this->get('/terms')->assertOk()->getContent()));
             $this->assertStringContainsString('takes no real payments', $terms);
             $this->assertStringContainsString('test payment on a payment provider', $terms);
-            $this->assertStringContainsString('Teachers do not receive money', $terms);
+            $this->assertStringContainsString('teachers receive nothing', $terms);
+            $this->assertStringContainsString('meant for the teacher who shared it', $terms);
 
             $privacy = html_entity_decode(strip_tags($this->get('/privacy')->assertOk()->getContent()));
             $this->assertStringContainsString('PayMongo', $privacy);

@@ -110,3 +110,41 @@ div.item.need{ cursor:default; }
   .tw .acts .btn + .btn, .tw .acts form + .btn, .tw .acts .btn + form{ margin-left:0; }
   .tw .mail{ word-break:normal; overflow-wrap:anywhere; }
 }
+
+/* ---------- Approvals: the license review panel (admin/_license-review) ---------- */
+.tb-review{ display:grid; grid-template-columns:268px minmax(0,1fr); gap:16px; align-items:start; }
+.tb-queue{ display:flex; flex-direction:column; gap:10px; }
+.tb-qi{ display:flex; gap:11px; align-items:center; width:100%; text-align:left; padding:10px 12px; border-radius:18px; background:#fff; border:2px solid var(--line); box-shadow:0 3px 0 var(--lip); text-decoration:none; color:inherit; }
+.tb-qi:hover{ border-color:var(--blue-line); }
+.tb-qi[aria-current="true"]{ border-color:var(--blue); background:var(--blue-bg); box-shadow:0 3px 0 var(--blue-line); }
+.tb-qi .av{ width:42px; height:42px; font:700 18px/1 var(--font-game); background:linear-gradient(180deg,#3d97ea,#1c7ed6); color:#fff; }
+.tb-qi b{ display:block; font:700 19px/1.1 var(--font-game); } .tb-qi small{ display:block; color:var(--muted); font-size:12.5px; line-height:1.35; }
+.tb-qi .pill{ margin-top:4px; font-size:13px; padding:3px 9px 2px; white-space:normal; }
+.tb-panel{ padding:0 !important; overflow:hidden; }
+.tb-panel-h{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; padding:10px 18px 6px; flex-wrap:wrap; }
+.tb-review + *{ margin-top:0; }
+.tb-panel-h h2{ font-size:30px; } .tb-panel-h p{ margin:2px 0 0; color:var(--muted); font-size:14px; }
+.tb-docs{ display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:0 18px; }
+.tb-dpane{ border-radius:16px; overflow:hidden; border:2px solid var(--line); }
+.tb-dpane .dh{ display:flex; justify-content:space-between; align-items:center; padding:6px 6px 6px 12px; background:var(--ink); color:#fff; font:600 15px/1 var(--font-game); letter-spacing:.06em; text-transform:uppercase; }
+.tb-dpane .dh button{ border:0; background:rgba(255,255,255,.15); color:#fff; border-radius:9px; width:30px; height:28px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; font-size:15px; margin-left:5px; }
+.tb-dpane .dv{ height:122px; overflow:hidden; background:#eaf1fa; display:flex; align-items:center; justify-content:center; }
+.tb-dpane .dv img{ max-width:100%; max-height:100%; object-fit:contain; transition:transform .3s; }
+.tb-match{ margin:12px 18px 0; border:2px solid var(--line); border-radius:16px; overflow:hidden; }
+.tb-mr{ display:grid; grid-template-columns:150px minmax(0,1fr) auto; gap:10px; align-items:center; padding:3px 8px 3px 14px; font-size:14px; }
+.tb-mr + .tb-mr{ border-top:2px solid var(--line); } .tb-mr.on{ background:#f3fcf9; }
+.tb-mr .k{ color:var(--soft); font-weight:600; font-size:13px; }
+.tb-sw{ display:inline-flex; align-items:center; gap:7px; min-width:112px; padding:5px 12px 4px 5px; border-radius:999px; border:2px solid var(--line); background:#fff; cursor:pointer; font:600 15px/1 var(--font-game); letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+.tb-sw i{ width:22px; height:22px; border-radius:50%; background:#e8eef7; color:#e8eef7; display:flex; align-items:center; justify-content:center; font-size:13px; }
+.tb-sw[aria-pressed="true"]{ border-color:var(--green); background:var(--green-bg); color:#13715d; } .tb-sw[aria-pressed="true"] i{ background:var(--green); color:#fff; }
+.tb-actbar{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:10px 18px 12px; margin-top:10px; border-top:2px solid var(--line); background:#fafcff; }
+.tb-actbar .note{ flex:1 1 120px; min-width:0; margin:0; font-size:13.5px; line-height:1.35; }
+.tb-acts{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.tb-reason{ display:flex; align-items:center; gap:10px; padding:10px 12px; border:2px solid var(--line); border-radius:14px; margin-bottom:8px; cursor:pointer; font-weight:600; }
+.tb-reason input{ width:18px; height:18px; accent-color:var(--blue); }
+@media (max-width:900px){
+  .tb-review, .tb-docs{ grid-template-columns:1fr; }
+  .tb-queue{ flex-direction:row; overflow-x:auto; padding-bottom:4px; } .tb-qi{ flex:0 0 220px; }
+  .tb-mr{ grid-template-columns:minmax(0,1fr) auto; } .tb-mr .k{ grid-column:1 / -1; }
+  .tb-actbar .note{ display:none; } .tb-acts{ flex:1 1 100%; } .tb-acts .btn, .tb-acts form{ flex:1 1 auto; } .tb-acts form .btn{ width:100%; }
+}

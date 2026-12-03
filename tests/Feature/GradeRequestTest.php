@@ -240,7 +240,7 @@ class GradeRequestTest extends TestCase
     {
         [$user, $t] = $this->teacher(['Grade 1']);
         $this->actingAs($user)->put(route('profile.grades.update'), ['grades_mode' => 'multi', 'grades_handled' => ['Grade 1', 'Grade 2'], 'grades_request_note' => self::NOTE]);
-        $this->teacher(['Grade 1'], 'Pending');
+        $this->teacher(['Grade 1'], 'Pending')[1]->update(['license_status' => 'review']); // sent a license
         $this->actingAs($this->admin());
 
         $html = $this->get(route('admin.approvals', ['tab' => 'grades']))->assertOk()->getContent();

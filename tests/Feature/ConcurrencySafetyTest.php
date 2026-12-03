@@ -52,7 +52,7 @@ class ConcurrencySafetyTest extends TestCase
         ]);
     }
 
-    public function test_sharing_twice_lists_it_once_and_pays_the_credits_once(): void
+    public function test_sharing_twice_lists_it_once(): void
     {
         [$u, $t] = $this->teacher(2);
         $a = $this->activity($t);
@@ -62,7 +62,7 @@ class ConcurrencySafetyTest extends TestCase
         $this->post(route('teacher.activities.share', $a), ['price_type' => 'Free'])->assertForbidden();
 
         $this->assertSame(1, OpenRepositoryListing::where('activity_id', $a->id)->count());
-        $this->assertSame(4, $t->fresh()->free_generation_credits_remaining, '2 to start with and 2 earned, not 6');
+        $this->assertSame(2, $t->fresh()->free_generation_credits_remaining, 'sharing earns nothing now (the plan gives generations)');
 
         // And the database itself refuses a second listing even if a check were skipped.
         $this->expectException(UniqueConstraintViolationException::class);

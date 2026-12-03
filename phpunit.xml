@@ -32,6 +32,7 @@
              have their own tests (EmailConfirmationTest) that switch the setting on. A domain lookup needs the
              internet, so tests do not do it either. -->
         <env name="REQUIRE_VERIFIED_EMAIL" value="false"/>
+        <env name="PLANS_REQUIRED" value="false"/>
         <env name="CHECK_EMAIL_DOMAIN" value="false"/>
         <!-- Tests never wait for a sleeping teammate service to wake (they fake the answers). -->
         <env name="READING_AI_READY_WAIT" value="0"/>

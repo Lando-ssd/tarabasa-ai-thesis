@@ -9,7 +9,7 @@
   behavior in public/js/teacher-app.js. $navUnread (Alerts) and $navClaim (Promotions) come from
   a view composer (AppServiceProvider).
 --}}
-@php $me = auth()->user(); @endphp
+@php $me = auth()->user(); $tch = $me->teacher; $locked = $tch && ! $tch->canTeach(); @endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="{{ asset('css/teacher-app.css') }}?v={{ substr(md5_file(public_path('css/teacher-app.css')), 0, 12) }}">
 @stack('head')
 </head>
-<body>
+<body @if ($locked) data-locked="1" @endif>
 <div class="shell">
   @include('teacher._sidebar')
 
@@ -50,6 +50,9 @@
 <dialog id="dlg" class="win" aria-label="Window"></dialog>
 <dialog id="dlg2" class="win" aria-label="Window"></dialog>
 @stack('dialogs')
+@if ($tch)
+  @include('teacher._unlock', ['tch' => $tch])
+@endif
 
 {{-- The phone's "more" sheet: what does not fit on the bottom bar. --}}
 <dialog id="menuDlg" class="win" aria-label="More">

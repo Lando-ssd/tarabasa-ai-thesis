@@ -1,7 +1,7 @@
 {{--
-  My Profile (Teacher): name and contact number, the read-only school verification (it went
-  through Admin verification, so it is not editable here), and a Change password window. Email is
-  the login and is not editable here.
+  My Profile (Teacher): the photo and the Teacher Pass, name and contact number, the license (sent from the Unlock window,
+  checked by the Administrator, so not editable here), the plan, and a Change password window. Email is the login and is
+  not editable here.
 --}}
 @extends('layouts.teacher-shell')
 
@@ -9,6 +9,9 @@
 
 @php
     $isActive = $teacher->status === 'Active';
+    $ls = $teacher->licenseState();
+    $usage = app(\App\Services\TeacherPlanService::class)->usage($teacher);
+    $plan = $teacher->activePlan();
     $pwErrors = $errors->hasAny(['current_password', 'password']);
 @endphp
 
@@ -19,9 +22,13 @@
     <h1 style="margin:0">My profile</h1>
     <div class="note">{{ $user->email }}</div>
   </div>
+  <div class="tb-headchip">@include('teacher._plan-chip', ['teacher' => $teacher, 'usage' => $usage])</div>
 </div>
 
-@include('partials.profile-photo-card', ['user' => $user])
+<div class="tb-ptop">
+  @include('partials.profile-photo-card', ['user' => $user])
+  @include('teacher._pass', ['teacher' => $teacher, 'user' => $user])
+</div>
 
 <div class="profile-grid">
   <div class="card">
@@ -125,15 +132,56 @@
       </script>
     </div>
 
+    @php
+      [$licCls, $licWord] = match ($ls) {
+          'verified' => ['ok', 'Verified'], 'review' => ['amber', 'In review'], 'resend' => ['amber', 'New photo needed'],
+          'rejected' => ['warn', 'Not approved'], default => ['', 'Not sent'],
+      };
+    @endphp
     <div class="card">
-      <p class="card-title">School verification</p>
-      <span class="pill {{ $isActive ? 'ok' : 'amber' }}">@if ($isActive)@include('learner._badge-icon', ['icon' => 'seal-check', 'class' => 'ico']) Verified @else Waiting for Admin approval @endif</span>
-      <div class="locked-note">
-        @include('learner._badge-icon', ['icon' => 'lock-simple', 'class' => 'ico'])
-        <span>These went through Admin verification, so they can't be edited here. Contact your school's TaraBasa admin if either needs to change.</span>
-      </div>
-      <div class="field"><label for="school_name">School name</label><input type="text" id="school_name" value="{{ $teacher->school_name }}" readonly></div>
-      <div class="field" style="margin-bottom:0"><label for="employee_id">DepEd employee ID</label><input type="text" id="employee_id" value="{{ $teacher->employee_id }}" readonly></div>
+      <p class="card-title" style="display:flex;justify-content:space-between;gap:8px;align-items:center">License <span class="pill {{ $licCls }}">{{ $licWord }}</span></p>
+      <p class="card-sub">Your PRC Professional ID. Only the Administrator sees the photos, and they are deleted {{ config('plans.license_photo_days') }} days after the decision.</p>
+      <dl class="tb-kv">
+        <dt>School</dt><dd>{{ $teacher->school_name }}</dd>
+        @if ($teacher->license_no)
+          <dt>Registration No.</dt><dd>&bull;&bull;&bull; {{ substr($teacher->license_no, -4) }}</dd>
+          <dt>Valid until</dt><dd>{{ $teacher->license_valid_until?->format('F j, Y') }}</dd>
+          <dt>Sent</dt><dd>{{ $teacher->license_sent_at?->timezone('Asia/Manila')->format('F j, Y') }}</dd>
+        @elseif ($ls === 'verified')
+          <dt>Checked</dt><dd>Approved before licenses were asked for</dd>
+        @endif
+      </dl>
+      @if ($ls === 'none')
+        <button type="button" class="btn small" onclick="TBUnlock('license')">@include('learner._badge-icon', ['icon' => 'shield-check', 'class' => 'ico']) Verify my license</button>
+      @elseif ($ls === 'rejected')
+        <p class="note" style="margin:0 0 10px">Reason: {{ $teacher->rejection_reason }}</p>
+        <button type="button" class="btn small" onclick="TBUnlock('license')">Fix and send again</button>
+      @elseif ($ls === 'resend')
+        <button type="button" class="btn small" onclick="TBUnlock('resend')">Send the new photo</button>
+      @endif
+    </div>
+
+    <div class="card">
+      <p class="card-title" style="display:flex;justify-content:space-between;gap:8px;align-items:center">Plan
+        @if ($plan)<span class="pill ok">{{ $plan['name'] }}</span>@elseif ($teacher->plan)<span class="pill warn">Ended</span>@else<span class="pill">None yet</span>@endif
+      </p>
+      @if ($plan)
+        <p class="card-sub">&#8369;{{ $plan['price'] }} a month. Runs until {{ $plan['ends_at']->timezone('Asia/Manila')->format('F j, Y') }}. No automatic charge.</p>
+        @if ($usage)
+          <div class="tb-usage">
+            @foreach ([['Classes', $usage['classes']['used'], $usage['classes']['of'], '#1c7ed6'], ['Learner seats', $usage['seats']['used'], $usage['seats']['of'], '#1f9e83'], ['Generations', $usage['generations']['left'], $usage['generations']['of'], '#ee8a26']] as [$l, $a, $b, $c])
+              <div><span>{{ $l }}{{ $l === 'Generations' ? ' left' : '' }}</span><i><span style="width:{{ $b ? min(100, $a / $b * 100) : 0 }}%;background:{{ $c }}"></span></i><b>{{ $a }} of {{ $b }}</b></div>
+            @endforeach
+          </div>
+        @endif
+        <button type="button" class="btn small ghost" onclick="TBUnlock('plans')">Change plan</button>
+      @elseif ($teacher->plan)
+        <p class="card-sub">Ended {{ $teacher->plan_ends_at?->timezone('Asia/Manila')->format('F j, Y') }}. Your classes and learners are kept.</p>
+        <button type="button" class="btn small" onclick="TBUnlock('plans')">Renew</button>
+      @else
+        <p class="card-sub">A plan opens classes, AI activities and analytics.</p>
+        <button type="button" class="btn small {{ $ls === 'verified' ? '' : 'ghost' }}" onclick="TBUnlock('{{ $ls === 'verified' ? 'plans' : ($ls === 'review' ? 'waiting' : 'plans') }}')">{{ $ls === 'verified' ? 'Choose a plan' : 'See prices' }}</button>
+      @endif
     </div>
 
     {{-- Where to read what this account agreed to. The wording lives on the legal pages; this only links to them. --}}

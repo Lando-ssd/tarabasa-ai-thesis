@@ -72,7 +72,7 @@ class GenerateActivitiesJob implements ShouldQueue
 
         $teacher = $generation->teacher;
 
-        if ($teacher->free_generation_credits_remaining <= 0) {
+        if (! config('plans.required') && $teacher->free_generation_credits_remaining <= 0) {
             $this->finish($generation, ActivityGeneration::FAILED, "You're out of free generation credits.");
 
             return;
@@ -116,7 +116,8 @@ class GenerateActivitiesJob implements ShouldQueue
         $created = DB::transaction(function () use ($data, $generation, $teacher, $wanted, $competencies) {
             // The credit is taken first and only if one is left, in one step: the check at the top
             // can be out of date by now, and a credit must never go below zero or be spent twice.
-            $charged = \App\Models\Teacher::whereKey($teacher->id)
+            // With plans on, the generation itself is what is counted against the week (TeacherPlanService), so nothing is taken here.
+            $charged = config('plans.required') ? 1 : \App\Models\Teacher::whereKey($teacher->id)
                 ->where('free_generation_credits_remaining', '>', 0)
                 ->decrement('free_generation_credits_remaining');
 

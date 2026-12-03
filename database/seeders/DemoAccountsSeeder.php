@@ -50,6 +50,10 @@ class DemoAccountsSeeder extends Seeder
         $teacher = Teacher::firstOrNew(['user_id' => $teacherUser->id]);
         $teacher->fill(['school_name' => $teacher->school_name ?? 'Demo Elementary School', 'employee_id' => $teacher->employee_id ?? 'DEMO-0001']);
         $teacher->status = 'Active';
+        // Counted as checked, with a year of the Plus plan, so the demo needs no payment first (TeacherPlanService).
+        $teacher->license_status = $teacher->license_status ?: 'legacy';
+        $teacher->plan = $teacher->plan ?: 'plus';
+        $teacher->plan_ends_at = $teacher->plan_ends_at && $teacher->plan_ends_at->isFuture() ? $teacher->plan_ends_at : now()->addYear();
         $teacher->grades_handled = $teacher->grades_handled ?: ['Grade 1', 'Grade 2'];
         $teacher->free_generation_credits_remaining = $teacher->exists ? $teacher->free_generation_credits_remaining : 2;
         $teacher->save();

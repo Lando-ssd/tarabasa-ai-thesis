@@ -73,7 +73,8 @@ class AccountAuthService
             'email' => $this->registrationEmailRules(),
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'school_name' => ['required', 'string', 'max:255'],
-            'employee_id' => ['required', 'string', 'max:100'],
+            // No longer asked for (the license is checked after the email instead). An older phone app may still send it.
+            'employee_id' => ['nullable', 'string', 'max:100'],
             'contact_number' => ['nullable', 'string', 'max:30'],
             ...Teacher::gradeRules(),
         ];
@@ -110,7 +111,7 @@ class AccountAuthService
             Teacher::create([
                 'user_id' => $user->id,
                 'school_name' => $validated['school_name'],
-                'employee_id' => $validated['employee_id'],
+                'employee_id' => $validated['employee_id'] ?? null,
                 'status' => 'Pending',
                 'free_generation_credits_remaining' => 2,
                 'grades_handled' => $grades,
@@ -270,13 +271,8 @@ class AccountAuthService
             return 'This account has been deactivated. Contact your school\'s TaraBasa admin.';
         }
 
-        // A Rejected Teacher gets a clear, specific message even though the credentials are correct.
-        if ($user->user_type === 'Teacher' && $user->teacher && $user->teacher->status === 'Rejected') {
-            // The Admin's reason, when they gave one, so the teacher knows what to fix or whom to show proof to.
-            $reason = trim((string) $user->teacher->rejection_reason);
-
-            return 'Your teacher registration was not approved.'.($reason !== '' ? ' Reason: '.rtrim($reason, '.').'.' : '').' Contact your school\'s TaraBasa admin.';
-        }
+        // A teacher whose license was rejected still signs in: Home shows the reason and the license can be sent again
+        // (TeacherLicenseService). Nothing that touches learners opens until the Administrator approves.
 
         // The address must be confirmed first.
         if ($this->needsConfirming($user)) {

@@ -50,6 +50,7 @@ class TeacherDashboardController extends Controller
             'newsCount' => $counts['news'],
             'needsAttentionCount' => $needsAttention->count(),
             'latestNeedsAttention' => $needsAttention->first(),
+            'usage' => app(\App\Services\TeacherPlanService::class)->usage($teacher),
             'needsAttentionText' => $needsAttention->first() ? $needsAttention->first()['title'].'. '.$needsAttention->first()['why'] : null,
         ]);
     }

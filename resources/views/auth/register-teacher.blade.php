@@ -4,9 +4,9 @@
 
   <h1>Teacher Registration</h1>
   @if (config('auth.require_verified_email'))
-    <p class="sub">We will email you a confirmation link. Open it to turn on your account. Some features unlock once your school verifies you.</p>
+    <p class="sub">We will email you a link to confirm your address. Then you can log in and look around. To teach, you verify your license and choose a plan.</p>
   @else
-    <p class="sub">You can log in right away — some features unlock once your school verifies you.</p>
+    <p class="sub">You can log in and look around right away. To teach, you verify your license and choose a plan.</p>
   @endif
 
   @if ($errors->any())
@@ -67,24 +67,13 @@
 
     @include('teacher._grades-field', ['selected' => [], 'idp' => 'reg', 'context' => 'signup'])
 
-    <div class="divider-label">School Verification</div>
-
-    <div class="verify-note">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v5M12 16h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-      <span>These two fields confirm you're real school staff. An Admin checks them before you get access to real class rosters and student data.</span>
-    </div>
+    <div class="divider-label">Your school</div>
 
     <div class="field">
       <label for="school_name">School Name</label>
       <input type="text" name="school_name" id="school_name" placeholder="e.g. Rizal Elementary School"
              value="{{ old('school_name') }}" class="@error('school_name') error @enderror" required>
       @error('school_name') <span class="field-error">{{ $message }}</span> @enderror
-    </div>
-    <div class="field">
-      <label for="employee_id">DepEd Employee ID</label>
-      <input type="text" name="employee_id" id="employee_id" placeholder="e.g. EMP-2024-003"
-             value="{{ old('employee_id') }}" class="@error('employee_id') error @enderror" required>
-      @error('employee_id') <span class="field-error">{{ $message }}</span> @enderror
     </div>
     <div class="field">
       <label for="contact_number">Contact Number <span class="opt">optional</span></label>
@@ -106,7 +95,7 @@
     document.getElementById('regForm').addEventListener('submit', function () {
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;
-      btn.textContent = 'Creating your account…';
+      btn.textContent = 'Creating your account';
     });
   </script>
 @endsection

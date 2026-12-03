@@ -136,7 +136,7 @@ class AccountApiTest extends TestCase
             ->assertStatus(401)->assertJsonPath('error', 'invalid_credentials');
     }
 
-    public function test_a_deactivated_and_a_rejected_account_are_refused_with_the_websites_wording(): void
+    public function test_a_deactivated_account_is_refused_and_a_rejected_teacher_signs_in(): void
     {
         $this->confirmed('Teacher', ['status' => 'Inactive']);
         $this->postJson('/api/auth/login', ['email' => 'pinky@example.com', 'password' => 'Passw0rd!'])
@@ -145,9 +145,8 @@ class AccountApiTest extends TestCase
         RateLimiter::clear('pat@example.com|127.0.0.1');
         $rejected = $this->confirmed('Teacher', ['email' => 'pat@example.com']);
         $rejected->teacher->update(['status' => 'Rejected', 'rejection_reason' => 'School not found']);
-        $this->postJson('/api/auth/login', ['email' => 'pat@example.com', 'password' => 'Passw0rd!'])
-            ->assertStatus(403)->assertJsonPath('error', 'not_allowed');
-        $this->assertStringContainsString('Reason: School not found', $this->postJson('/api/auth/login', ['email' => 'pat@example.com', 'password' => 'Passw0rd!'])->json('message'));
+        // The panel's revision: a rejected teacher signs in, reads the reason and sends the license again.
+        $this->postJson('/api/auth/login', ['email' => 'pat@example.com', 'password' => 'Passw0rd!'])->assertOk();
     }
 
     public function test_an_admin_is_never_signed_in_on_the_phone(): void
@@ -215,7 +214,7 @@ class AccountApiTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors('password');
         $this->postJson('/api/auth/register/teacher', $this->teacherForm(['grades_mode' => 'single', 'grades_handled' => ['Grade 1', 'Grade 2']]))
             ->assertStatus(422);
-        $this->postJson('/api/auth/register/teacher', ['email' => 'x@example.com'])->assertStatus(422)->assertJsonValidationErrors(['first_name', 'school_name', 'employee_id']);
+        $this->postJson('/api/auth/register/teacher', ['email' => 'x@example.com'])->assertStatus(422)->assertJsonValidationErrors(['first_name', 'school_name'])->assertJsonMissingValidationErrors('employee_id');
         $this->assertDatabaseMissing('users', ['email' => 'pinky@gmial.com']);
     }
 

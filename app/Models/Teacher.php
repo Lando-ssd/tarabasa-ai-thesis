@@ -21,13 +21,26 @@ class Teacher extends Model
         'grades_requested',
         'grades_requested_at',
         'grades_request_note',
+        'license_status',
+        'license_no',
+        'license_valid_until',
+        'license_sent_at',
+        'license_decided_at',
+        'license_note',
+        'plan',
+        'plan_ends_at',
+        'welcomed_at',
     ];
 
     protected function casts(): array
     {
         // The grades this Teacher handles, e.g. ["Grade 1"] or ["Grade 1","Grade 2"] (one class per grade, never mixed).
         // null means every grade (accounts made before this was asked).
-        return ['grades_handled' => 'array', 'grades_requested' => 'array', 'grades_requested_at' => 'datetime'];
+        return [
+            'grades_handled' => 'array', 'grades_requested' => 'array', 'grades_requested_at' => 'datetime',
+            'license_valid_until' => 'date', 'license_sent_at' => 'datetime', 'license_decided_at' => 'datetime',
+            'plan_ends_at' => 'datetime', 'welcomed_at' => 'datetime',
+        ];
     }
 
     /**
@@ -102,6 +115,47 @@ class Teacher extends Model
             'note' => $this->grades_request_note,
             'requestedAt' => $this->grades_requested_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * Where the license check stands, in one word the screens use: 'none' (nothing sent yet), 'review' (the Admin is
+     * checking), 'resend' (the Admin asked for one photo again), 'rejected', or 'verified' (approved, now or before
+     * licenses were asked for). The teacher's status stays the gate the rest of the app knows: Active only when verified.
+     */
+    public function licenseState(): string
+    {
+        return match (true) {
+            $this->status === 'Active' => 'verified',
+            $this->status === 'Rejected' => 'rejected',
+            in_array($this->license_status, ['review', 'resend'], true) => $this->license_status,
+            default => 'none',
+        };
+    }
+
+    /** The plan the teacher is paying for right now (config/plans.php plus its key and end), or null. */
+    public function activePlan(): ?array
+    {
+        $plan = $this->plan ? config('plans.plans.'.$this->plan) : null;
+
+        if (! $plan || ! $this->plan_ends_at || $this->plan_ends_at->isPast()) {
+            return null;
+        }
+
+        return $plan + ['key' => $this->plan, 'ends_at' => $this->plan_ends_at];
+    }
+
+    /**
+     * May this teacher work with real learners and the AI writer? A verified license, and a plan when plans are switched
+     * on (config/plans.php). Every gated action asks this on the server (EnsureTeacherIsActive and the services).
+     */
+    public function canTeach(): bool
+    {
+        return $this->status === 'Active' && (! config('plans.required') || $this->activePlan() !== null);
+    }
+
+    public function licenseDocuments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(LicenseDocument::class);
     }
 
     public function user(): \Illuminate\Database\Eloquent\Relations\BelongsTo

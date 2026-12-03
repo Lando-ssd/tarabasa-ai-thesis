@@ -70,6 +70,10 @@ class TeacherClassService
     /** @param  array<string, mixed>  $validated  already checked with createRules() */
     public function create(Teacher $teacher, array $validated): SchoolClass
     {
+        if ($refusal = app(TeacherPlanService::class)->classRefusal($teacher)) {
+            throw ValidationException::withMessages(['section' => $refusal]);
+        }
+
         return SchoolClass::create(['teacher_id' => $teacher->id, ...$validated, 'name' => $validated['section']]);
     }
 
@@ -166,6 +170,11 @@ class TeacherClassService
 
                 return ['ok' => false, 'reason' => 'limit', 'message' => "Too many codes {$what}. Please wait {$minutes} ".($minutes === 1 ? 'minute' : 'minutes').' and try again.'];
             }
+        }
+
+        // A plan holds so many learners (TeacherPlanService). Asked first, so a full plan never reads anybody's code.
+        if ($refusal = app(TeacherPlanService::class)->seatRefusal($teacher)) {
+            return ['ok' => false, 'reason' => 'seats', 'message' => $refusal];
         }
 
         $typed = trim($typed);

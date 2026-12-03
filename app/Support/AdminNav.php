@@ -15,7 +15,7 @@ class AdminNav
     public static function counts(): array
     {
         return [
-            'waiting' => Teacher::where('status', 'Pending')->count() + GradeChangeService::pendingCount(),
+            'waiting' => Teacher::where('status', 'Pending')->where('license_status', 'review')->count() + GradeChangeService::pendingCount(),
             'health' => AdminHealth::problemCount(),
         ];
     }

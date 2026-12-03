@@ -80,6 +80,8 @@
 <section id="teachers">
   <h2>Teachers</h2>
   <ul>
+    <li><b>Your license.</b> Before you work with children, send your own PRC Professional ID: the real Registration No., a clear photo of the card and a photo of you holding it. Sending someone else's license, an expired card or a changed photo ends the account. The administrator checks it by hand and may ask for a clearer photo or refuse it with a reason.</li>
+    <li><b>Your plan.</b> Classes, adding learners, writing activities with the AI, assigning and analytics open with a plan, paid for 30 days with no automatic charge. Today the plans use a demo checkout with pretend money. When a plan ends, nothing is deleted and your learners keep reading what you assigned.</li>
     <li>Join a child to your class only when the child's parent has agreed to the school using TaraBasa AI. The parent is told in the app each time you do.</li>
     <li>Use what you see about a child only to teach that child, keep it confidential, and follow your school's rules and the Department of Education's child protection rules.</li>
     <li><b>Read and approve what the AI writes.</b> Activities written by the AI activity writer are drafts. You decide whether a child sees them. Check them for mistakes and for anything unsuitable for a child.</li>
@@ -128,7 +130,7 @@
 
 <section id="payments">
   <h2>Payments</h2>
-  <p>TaraBasa AI is free and takes no real payments. Prices shown on shared activities are examples of how a paid library could work. The "payment" step is in test mode: it is a simulated payment on our own page, a demo checkout on our own page (in the phone app, the same screens inside the app), or a test payment on a payment provider's test page, and in every case it uses pretend money and never charges anyone. A test payment unlocks an activity for one child only. Teachers do not receive money. The <a href="{{ route('refunds') }}">Refund Policy</a> explains this.</p>
+  <p>TaraBasa AI is free and takes no real payments. Prices shown on shared activities are examples of how a paid library could work. The "payment" step is in test mode: it is a simulated payment on our own page, a demo checkout on our own page (in the phone app, the same screens inside the app), or a test payment on a payment provider's test page, and in every case it uses pretend money and never charges anyone. A test payment unlocks an activity for one child only. Teacher plans use the same demo checkout with pretend money. When real payments begin, a parent's payment for a shared activity is meant for the teacher who shared it; today no money moves and teachers receive nothing. The <a href="{{ route('refunds') }}">Refund Policy</a> explains this.</p>
 </section>
 
 <section id="availability">
@@ -164,7 +166,8 @@
   <div class="lg-scroll"><table class="lg-table">
     <thead><tr><th>Version</th><th>What changed</th></tr></thead>
     <tbody>
-      <tr><td>{{ config('legal.version') }}</td><td>The demo checkout named in the Payments section also runs in the phone app. The Privacy Policy and the Refund Policy changed to match.</td></tr>
+      <tr><td>{{ config('legal.version') }}</td><td>The Teachers section adds the license check and the plans. The Payments section says teacher plans use the demo checkout, and that a parent's payment for a shared activity is meant for the teacher who shared it once real payments begin. The Privacy Policy changed to match.</td></tr>
+      <tr><td>2026-11-27.2</td><td>The demo checkout named in the Payments section also runs in the phone app. The Privacy Policy and the Refund Policy changed to match.</td></tr>
       <tr><td>2026-11-27</td><td>No change to these terms. The Privacy Policy changed: the phone app now also asks the speech and activity services to wake up, as the website already does.</td></tr>
       <tr><td>2026-11-20.2</td><td>The Payments section also names the demo checkout: a checkout page inside TaraBasa AI with pretend money, which sends nothing to any other company and has no place to type a card or wallet number. The Refund Policy, Privacy Policy and Cookie Policy changed to match.</td></tr>
       <tr><td>2026-11-20</td><td>The Payments section now says that the payment step is in test mode: a simulated payment, or a test payment on a payment provider's test page. No real money is ever charged. The Refund Policy, Privacy Policy and Cookie Policy changed to match.</td></tr>

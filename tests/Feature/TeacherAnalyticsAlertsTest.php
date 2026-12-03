@@ -395,7 +395,7 @@ class TeacherAnalyticsAlertsTest extends TestCase
         $this->get(route('teacher.notifications.index'))->assertOk();
         $this->get(route('teacher.analytics.index'))->assertOk();
         // Locked on the server, not just hidden: it bounces back with the explanation and gives nothing.
-        $this->post(route('teacher.alerts.assign', $kid), ['kind' => 'support', 'activity_id' => $act->id])->assertSessionHas('classError');
+        $this->post(route('teacher.alerts.assign', $kid), ['kind' => 'support', 'activity_id' => $act->id])->assertSessionHas('unlock', 'locked');
         $this->assertSame(0, ActivityAssignment::count());
     }
 

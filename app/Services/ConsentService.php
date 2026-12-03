@@ -25,6 +25,9 @@ class ConsentService
 
     public const CHILD_LINK = 'child_link';
 
+    /** A teacher agreed that the Administrator may look at the license photos (deleted 30 days after the decision). */
+    public const LICENSE_PHOTOS = 'license_photos';
+
     /** Keeps what was agreed to, for this person (and child). Returns nothing when the box was not ticked. */
     public static function record(User $user, string $kind, mixed $ticked, ?Learner $learner = null, string $channel = 'web'): ?ConsentRecord
     {

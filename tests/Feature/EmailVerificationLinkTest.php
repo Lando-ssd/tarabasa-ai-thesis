@@ -169,6 +169,7 @@ class EmailVerificationLinkTest extends TestCase
         $admin = User::create(['first_name' => 'Ada', 'last_name' => 'Admin', 'email' => 'ada@example.com', 'password' => 'a-private-and-long-one-9', 'user_type' => 'Admin']);
         $admin->forceFill(['email_verified_at' => now()])->save();
         $profile = Teacher::where('user_id', $teacher->id)->first();
+        $profile->update(['license_status' => 'review']); // the license was sent (TeacherLicenseService)
 
         // Before the link: the server refuses to approve (the button is locked).
         $this->actingAs($admin)->post(route('admin.teachers.activate', $profile))->assertSessionHasErrors('admin');

@@ -280,8 +280,8 @@ class TeacherActivityService
                 'price' => $validated['price_type'] === 'Paid' ? $validated['price'] : 0,
             ]);
 
+            // Sharing no longer earns generations (the panel's revision, December 2026): the plan gives them every week.
             $fresh->update(['shared_to_repository' => true]);
-            $teacher->increment('free_generation_credits_remaining', 2);
 
             return $listing;
         });
@@ -291,7 +291,7 @@ class TeacherActivityService
         // After the share is saved: a message that cannot be written must never undo or hide the share itself.
         rescue(fn () => app(RepositoryNotices::class)->shared($activity, $shared));
 
-        return "\"{$activity->title}\" shared to the Repository. You earned 2 free credits.";
+        return "\"{$activity->title}\" shared to the Repository.";
     }
 
     // ------------------------------------------------------------------ asking for new activities
@@ -344,7 +344,12 @@ class TeacherActivityService
      */
     public function startGeneration(Teacher $teacher, array $input): ActivityGeneration
     {
-        if ($teacher->free_generation_credits_remaining <= 0) {
+        // With plans on, the weekly allowance of the teacher's plan decides (TeacherPlanService); the free credits are the older rule.
+        if ($refusal = app(TeacherPlanService::class)->generateRefusal($teacher)) {
+            throw ValidationException::withMessages(['credits' => $refusal]);
+        }
+
+        if (! config('plans.required') && $teacher->free_generation_credits_remaining <= 0) {
             $reason = $teacher->status === 'Active'
                 ? 'Share an approved activity to the Repository to earn 2 more.'
                 : 'More free credits unlock once your school verification is approved.';

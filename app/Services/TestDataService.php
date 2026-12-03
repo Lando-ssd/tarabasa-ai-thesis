@@ -387,6 +387,12 @@ class TestDataService
         $teacher = $user->teacher;
         $teacher->update(['status' => $status, 'grades_handled' => $grades]);
 
+        // An approved sample teacher counts as checked and has a year of the Plus plan, so the screens can be shown without
+        // a payment first (the owner's decision, December 2026). A Pending one stays a teacher who has not sent a license.
+        if ($status === 'Active') {
+            $teacher->update(['license_status' => 'legacy', 'plan' => 'plus', 'plan_ends_at' => now()->addYear()]);
+        }
+
         return $teacher;
     }
 

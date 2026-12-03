@@ -46,6 +46,16 @@ class Notification extends Model
     public const TYPE_NEW_SHARED_ACTIVITY = 'New Shared Activity';
 
     /** The two a teacher reads under "Shared activities", apart from the messages about learners. */
+    /** The license check (TeacherLicenseService): approved, one photo asked for again, or rejected with a reason. */
+    public const TYPE_LICENSE_APPROVED = 'License Approved';
+
+    public const TYPE_LICENSE_PHOTO = 'License Photo';
+
+    public const TYPE_LICENSE_REJECTED = 'License Rejected';
+
+    /** A plan was paid for, or is about to end (TeacherPlanService). */
+    public const TYPE_PLAN = 'Plan';
+
     public const REPOSITORY_TYPES = [self::TYPE_ACTIVITY_SHARED, self::TYPE_ACTIVITY_RATED];
 
     protected $fillable = [

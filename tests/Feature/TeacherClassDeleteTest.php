@@ -152,7 +152,7 @@ class TeacherClassDeleteTest extends TestCase
         $this->actingAs($intruder)->delete(route('teacher.classes.remove-learner', [$class, $mia]))->assertForbidden();
         $this->assertSame($class->id, $mia->fresh()->class_id);
 
-        $this->actingAs($pending)->from('/teacher/classes')->delete(route('teacher.classes.remove-learner', [$theirs, $ben]))->assertSessionHas('classError');
+        $this->actingAs($pending)->from('/teacher/classes')->delete(route('teacher.classes.remove-learner', [$theirs, $ben]))->assertSessionHas('unlock', 'locked');
         $this->assertSame($theirs->id, $ben->fresh()->class_id, 'a Pending teacher cannot touch real students');
     }
 
@@ -265,7 +265,7 @@ class TeacherClassDeleteTest extends TestCase
         $this->actingAs($intruder)->delete(route('teacher.classes.destroy', $class))->assertForbidden();
         $this->assertNotNull(SchoolClass::find($class->id));
 
-        $this->actingAs($pending)->from('/teacher/classes')->delete(route('teacher.classes.destroy', $theirs))->assertSessionHas('classError');
+        $this->actingAs($pending)->from('/teacher/classes')->delete(route('teacher.classes.destroy', $theirs))->assertSessionHas('unlock', 'locked');
         $this->assertNotNull(SchoolClass::find($theirs->id));
     }
 

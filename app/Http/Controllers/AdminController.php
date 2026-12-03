@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\DataErasureService;
 use App\Services\GradeChangeService;
 use App\Services\ServiceCheck;
+use App\Services\TeacherLicenseService;
 use App\Support\AdminHealth;
 use App\Support\EmailAddress;
 use Illuminate\Http\RedirectResponse;
@@ -27,14 +28,6 @@ use Illuminate\View\View;
  */
 class AdminController extends Controller
 {
-    /** What the Admin picks when rejecting a teacher. The teacher sees the reason the next time they try to sign in. */
-    public const REJECT_REASONS = [
-        'Could not verify the employee ID',
-        'Not a teacher at this school',
-        'Duplicate account',
-        'Other',
-    ];
-
     /**
      * What the Admin picks when confirming someone's email address themselves (the person has not opened our link).
      * Kept in the Activity log next to the Admin's name. "Other" needs a note.
@@ -52,8 +45,7 @@ class AdminController extends Controller
     /** Overview: what needs the Admin today, then the numbers, then the latest Admin actions. */
     public function dashboard(Request $request): View
     {
-        $pending = Teacher::with('user')->where('status', 'Pending')->get();
-        $unverified = $pending->filter(fn (Teacher $t) => $t->user && $t->user->email_verified_at === null)->count();
+        $pending = Teacher::with('user')->where('status', 'Pending')->where('license_status', 'review')->get();
         $cards = collect(AdminHealth::cards());
         $mail = $cards->firstWhere('key', 'mail');
         $others = $cards->where('state', 'problem')->where('key', '!=', 'mail');
@@ -64,8 +56,8 @@ class AdminController extends Controller
             $n = $pending->count();
             $needs[] = [
                 'tone' => 'blue', 'icon' => 'user-circle', 'href' => route('admin.approvals'),
-                'title' => $n.' teacher'.($n === 1 ? '' : 's').' waiting for approval',
-                'text' => 'Check the employee ID and school, then approve or reject.'.($unverified ? " {$unverified} of them ".($unverified === 1 ? 'has' : 'have').' not verified their email yet.' : ''),
+                'title' => $n.' teacher'.($n === 1 ? '' : 's').' sent a license',
+                'text' => 'Compare the photos with the details and check PRC, then approve, ask for a new photo, or reject.',
             ];
         }
 
@@ -124,23 +116,40 @@ class AdminController extends Controller
      * Approvals: teachers waiting for the school check, the ones already rejected (who can be reopened), and approved teachers who asked
      * to handle another grade (the Admin confirms it with the school, as at sign up).
      */
-    public function approvals(Request $request): View
+    public function approvals(Request $request, TeacherLicenseService $licenses): View
     {
-        $tab = in_array($request->query('tab'), ['rejected', 'grades'], true) ? $request->query('tab') : 'waiting';
+        // Photos of decided licenses go after 30 days (said at sign up). Done here because the free host runs no timer.
+        $licenses->prune();
+
+        $tab = in_array($request->query('tab'), ['rejected', 'grades', 'photo'], true) ? $request->query('tab') : 'waiting';
+        $licensed = fn (string $state) => Teacher::with(['user', 'licenseDocuments:id,teacher_id,kind,mime,bytes'])->where('status', 'Pending')->where('license_status', $state);
 
         $teachers = match ($tab) {
             'grades' => GradeChangeService::pending(),
-            'rejected' => Teacher::with('user')->where('status', 'Rejected')->orderBy('id')->limit(100)->get(),
-            default => Teacher::with('user')->where('status', 'Pending')->orderBy('id')->limit(100)->get(),
+            'rejected' => Teacher::with('user')->where('status', 'Rejected')->orderByDesc('license_decided_at')->limit(100)->get(),
+            'photo' => $licensed('resend')->orderBy('license_sent_at')->limit(100)->get(),
+            default => $licensed('review')->orderBy('license_sent_at')->limit(100)->get(),
         };
+
+        // The one being looked at: the one asked for, or the first in the list.
+        $selected = $tab === 'waiting' ? ($teachers->firstWhere('id', (int) $request->query('t')) ?? $teachers->first()) : null;
+        $sameNumber = $selected && $selected->license_no
+            ? Teacher::where('license_no', $selected->license_no)->where('id', '!=', $selected->id)->count()
+            : 0;
 
         return view('admin.approvals', [
             'tab' => $tab,
             'teachers' => $teachers,
-            'waitingCount' => Teacher::where('status', 'Pending')->count(),
+            'selected' => $selected,
+            'sameNumber' => $sameNumber,
+            // Registration numbers that another account also sent: shown as "possible duplicate" in the list.
+            'dupNumbers' => Teacher::whereIn('license_no', $teachers->pluck('license_no')->filter())->groupBy('license_no')->havingRaw('count(*) > 1')->pluck('license_no')->all(),
+            'waitingCount' => Teacher::where('status', 'Pending')->where('license_status', 'review')->count(),
+            'photoCount' => Teacher::where('status', 'Pending')->where('license_status', 'resend')->count(),
             'rejectedCount' => Teacher::where('status', 'Rejected')->count(),
             'gradeCount' => GradeChangeService::pendingCount(),
-            'reasons' => self::REJECT_REASONS,
+            'reasons' => TeacherLicenseService::REJECT_REASONS,
+            'photoReasons' => TeacherLicenseService::PHOTO_REASONS,
             'gradeReasons' => GradeChangeService::DECLINE_REASONS,
             'confirmReasons' => self::CONFIRM_REASONS,
         ]);
@@ -246,62 +255,7 @@ class AdminController extends Controller
         return redirect()->route('admin.health')->with('status', $result['summary']);
     }
 
-    /**
-     * Approve a teacher: gives them access to real class rosters. Only a waiting teacher can be approved, and only
-     * once their email is verified (it proves the address works before they get rosters). Takes effect on their next
-     * request: nothing is cached in the session, every gated action re-checks the database.
-     */
-    public function activateTeacher(Request $request, Teacher $teacher): RedirectResponse
-    {
-        $teacher->loadMissing('user');
-        $name = trim($teacher->user->first_name.' '.$teacher->user->last_name);
-
-        if ($teacher->status !== 'Pending') {
-            return back()->withErrors(['admin' => "{$name} is not waiting for approval (the account is {$teacher->status}). Nothing was changed."]);
-        }
-
-        if ($teacher->user->email_verified_at === null) {
-            return back()->withErrors(['admin' => "{$name} has not verified their email yet. Ask them to open the link we sent, or send it again, then approve."]);
-        }
-
-        $teacher->update(['status' => 'Active', 'rejection_reason' => null]);
-        AdminAction::record($request->user(), 'approved', $teacher->user, $teacher->school_name);
-
-        return back()->with('status', "{$name} approved.");
-    }
-
-    /**
-     * Reject a teacher, with a reason the teacher sees the next time they try to sign in. Only a waiting teacher can be
-     * rejected, so a wrong address typed into the URL cannot lock out an Active teacher.
-     */
-    public function rejectTeacher(Request $request, Teacher $teacher): RedirectResponse
-    {
-        $data = $request->validate([
-            'reason' => ['required', 'string', 'in:'.implode(',', self::REJECT_REASONS)],
-            'note' => [($request->input('reason') === 'Other' ? 'required' : 'nullable'), 'string', 'max:140'],
-        ], [
-            'reason.required' => 'Pick a reason. The teacher will see it.',
-            'reason.in' => 'Pick one of the listed reasons.',
-            'note.required' => 'Add a short note when the reason is "Other".',
-        ]);
-
-        $teacher->loadMissing('user');
-        $name = trim($teacher->user->first_name.' '.$teacher->user->last_name);
-
-        if ($teacher->status !== 'Pending') {
-            return back()->withErrors(['admin' => "{$name} is not waiting for approval (the account is {$teacher->status}). Nothing was changed."]);
-        }
-
-        $note = trim((string) ($data['note'] ?? ''));
-        $reason = $data['reason'] === 'Other' ? $note : $data['reason'].($note !== '' ? ': '.$note : '');
-
-        $teacher->update(['status' => 'Rejected', 'rejection_reason' => mb_substr($reason, 0, 200)]);
-        AdminAction::record($request->user(), 'rejected', $teacher->user, $teacher->school_name, $reason);
-
-        return back()->with('status', "{$name} rejected.");
-    }
-
-    /** Bring a rejected teacher back to the waiting list (a wrong click, or new proof from the teacher). */
+    /** Bring a rejected teacher back to where they can send the license again without changing it (a wrong click). */
     public function reopenTeacher(Request $request, Teacher $teacher): RedirectResponse
     {
         $teacher->loadMissing('user');
@@ -311,10 +265,12 @@ class AdminController extends Controller
             return back()->withErrors(['admin' => "{$name} was not rejected, so there is nothing to reopen."]);
         }
 
-        $teacher->update(['status' => 'Pending', 'rejection_reason' => null]);
+        // Back in the waiting list when the photos are still here; otherwise the teacher sends the license again.
+        $hasPhotos = $teacher->licenseDocuments()->exists();
+        $teacher->update(['status' => 'Pending', 'rejection_reason' => null, 'license_status' => $hasPhotos ? 'review' : null, 'license_decided_at' => null]);
         AdminAction::record($request->user(), 'reopened', $teacher->user, $teacher->school_name);
 
-        return back()->with('status', "{$name} is back in the waiting list.");
+        return back()->with('status', $hasPhotos ? "{$name} is back in the waiting list." : "{$name} can send the license again.");
     }
 
     /**

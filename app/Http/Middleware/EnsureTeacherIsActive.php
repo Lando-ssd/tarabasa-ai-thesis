@@ -9,29 +9,29 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureTeacherIsActive
 {
     /**
-     * The real security boundary the Admin Actor Prompt describes: Admin
-     * approval gates "touching real students," not login itself. A Pending
-     * Teacher can view Class Management (locked/explained), but every
-     * mutating action — create a class, join a Learner, etc. — must be
-     * rejected here on the backend, regardless of what the UI shows.
+     * The real security boundary: a teacher may look around every screen, but anything that touches real learners or the
+     * AI writer needs a verified license and, when plans are switched on, a plan (Teacher::canTeach, the panel's revision of
+     * December 2026). It is checked here on the server whatever the screen shows.
      *
-     * Redirects back with a flash message rather than aborting, since a
-     * legitimate session could hit this mid-use (e.g. an Admin flips them
-     * back to Pending in another tab) — a clear explanation beats a crash
-     * page even in that edge case.
+     * The website goes back and opens the Unlock window at the teacher's next step (license, waiting, or plans), so a locked
+     * button "pops the plan" instead of showing an error page. The phone app and the background calls get a JSON 403 with
+     * `locked` saying which step is missing.
      */
     public function handle(Request $request, Closure $next): Response
     {
         $teacher = $request->user()?->teacher;
 
-        if (! $teacher || $teacher->status !== 'Active') {
-            // Drag and drop on the Activities board calls the server in the background and
-            // needs an answer it can show, not a redirect page.
+        if (! $teacher || ! $teacher->canTeach()) {
+            $needsLicense = ! $teacher || $teacher->status !== 'Active';
+            $message = $needsLicense
+                ? 'This opens once your license is verified and you have a plan.'
+                : 'This opens with a plan. Choose one to continue.';
+
             if ($request->expectsJson()) {
-                return response()->json(['message' => 'Locked until your school verification is approved.'], 403);
+                return response()->json(['message' => $message, 'locked' => $needsLicense ? 'license' : 'plan'], 403);
             }
 
-            return back()->with('classError', 'Your school verification is still pending. Once approved, you\'ll be able to create classes and add students.');
+            return back()->with('unlock', 'locked');
         }
 
         return $next($request);

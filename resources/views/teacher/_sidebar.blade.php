@@ -39,7 +39,7 @@
     </form>
     <a class="me" href="{{ route('teacher.profile.edit') }}" style="text-decoration:none;color:inherit;">
       <div class="me-av">{{ mb_strtoupper(mb_substr($me->first_name, 0, 1)) }}@if ($me->photo_version)<img src="{{ $me->photoUrl() }}" alt="" onerror="this.style.display='none'">@endif</div>
-      <div><b>Hi, {{ $me->first_name }}!</b><span>{{ $isPending ? 'Teacher (pending)' : 'Teacher' }}</span></div>
+      <div><b>Hi, {{ $me->first_name }}!</b><span>{{ ['none' => 'Not verified yet', 'review' => 'License in review', 'resend' => 'New photo needed', 'rejected' => 'License not approved', 'verified' => 'Verified teacher'][optional($me->teacher)->licenseState() ?? 'none'] }}</span></div>
     </a>
   </div>
 </aside>

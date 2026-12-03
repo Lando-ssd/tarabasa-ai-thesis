@@ -36,7 +36,8 @@ class AdminConfirmEmailTest extends TestCase
         $u = User::create(['first_name' => "Tess{$n}", 'last_name' => 'Teacher', 'email' => "tess{$n}@example.com", 'password' => 'Passw0rd!', 'user_type' => 'Teacher']);
         $u->forceFill(['email_verified_at' => $verified ? now() : null])->save();
 
-        return Teacher::create(['user_id' => $u->id, 'school_name' => 'Rizal ES', 'employee_id' => "EMP-{$n}", 'status' => 'Pending', 'grades_handled' => ['Grade 1']]);
+        // This teacher has sent a license (TeacherLicenseService), so only the email stands between them and approval.
+        return Teacher::create(['user_id' => $u->id, 'school_name' => 'Rizal ES', 'employee_id' => "EMP-{$n}", 'status' => 'Pending', 'grades_handled' => ['Grade 1'], 'license_status' => 'review']);
     }
 
     private function parentUser(): User
@@ -150,10 +151,7 @@ class AdminConfirmEmailTest extends TestCase
         $confirmed = $this->teacher(verified: true);
         $admin = $this->admin();
 
-        $this->actingAs($admin)->get(route('admin.approvals'))->assertOk()
-            ->assertSee('Confirm email myself')->assertSee('id="ce-'.$waiting->user->id.'"', false)->assertDontSee('id="ce-'.$confirmed->user->id.'"', false)
-            ->assertSee($waiting->user->email);
-
+        // Approvals lists licenses; a teacher who cannot confirm the email is helped from Accounts.
         $this->actingAs($admin)->get(route('admin.accounts'))->assertOk()
             ->assertSee('Confirm email myself')->assertSee('id="ce-'.$waiting->user->id.'"', false)->assertDontSee('id="ce-'.$confirmed->user->id.'"', false);
     }

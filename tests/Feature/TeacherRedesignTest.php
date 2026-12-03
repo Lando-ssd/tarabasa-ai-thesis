@@ -133,7 +133,7 @@ class TeacherRedesignTest extends TestCase
         $this->get(route('teacher.classes.index'))->assertSee('Class Management is locked');
 
         $this->postJson(route('teacher.activities.place', $draft), ['level' => 'Hard'])->assertStatus(403);
-        $this->post(route('teacher.activities.approve', $draft))->assertSessionHas('classError');
+        $this->post(route('teacher.activities.approve', $draft))->assertSessionHas('unlock', 'locked');
         $this->assertSame('Draft', $draft->fresh()->status);
     }
 
