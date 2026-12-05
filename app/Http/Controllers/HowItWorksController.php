@@ -84,6 +84,8 @@ class HowItWorksController extends Controller
             ],
             'classLevelMin' => ClassLevel::MIN_LEARNERS,
             'classLevelDefaults' => ClassLevel::GRADE_DEFAULT,
+            // Which skill each grade may ask the AI to write (config/activity_competencies.php from_grade).
+            'skillFrom' => collect(config('activity_competencies.competencies'))->mapWithKeys(fn ($c, $k) => [$c['label'] => \App\Support\SkillGrades::from($k)])->all(),
             'basisShared' => GenerationBasis::MIN_SHARED,
             'outcomePaired' => ClassActivityOutcomes::MIN_PAIRED,
             'outcomeSame' => ClassActivityOutcomes::SAME_WITHIN,

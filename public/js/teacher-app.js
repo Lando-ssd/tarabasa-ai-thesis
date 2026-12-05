@@ -399,7 +399,9 @@
   }
 
   /* =====================================================
-     Generate window: how many of each level
+     Generate window (approved 2026-12-05): the grade decides the skills (Grade 1 Foundational
+     Reading only, Grade 2 adds Fluency, Grade 3 adds Comprehension; the server checks it too),
+     a class sets the grade, then how many of each level.
      ===================================================== */
   var gen = $('#genDlg');
   if (gen) {
@@ -408,24 +410,21 @@
     var n = {};
     TIERS.forEach(function (t) { var i = $('input[name="levels[' + t + ']"]', gen); n[t] = i ? parseInt(i.value || '0', 10) : 0; });
 
-    var gradeNum = function () { return parseInt($('#gGrade').value.replace('Grade ', ''), 10); };
-
-    var fillTypes = function () {
-      var comp = GD.competencies[$('#genComp').value], type = $('#genType'), keep = type.getAttribute('data-keep') || type.value;
-      type.innerHTML = comp.activity_types.map(function (k) { return '<option value="' + k + '"' + (k === keep ? ' selected' : '') + '>' + esc(GD.typeLabels[k] || k) + '</option>'; }).join('');
-      type.removeAttribute('data-keep');
-      $('#genHint').textContent = comp.description;
-      fillLevels();
-    };
+    var fGrade = $('#gGrade', gen), fComp = $('#genComp', gen), fType = $('#genType', gen), fClass = $('#gClass', gen);
+    var gradeNum = function () { return parseInt(fGrade.value.replace('Grade ', ''), 10); };
+    var fromGrade = function (k) { return (GD.competencies[k] && GD.competencies[k].from_grade) || 1; };
+    var press = function (attr, val) { $$('[' + attr + ']', gen).forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute(attr) === val ? 'true' : 'false'); }); };
 
     var fillLevels = function () {
-      var g = gradeNum(), type = $('#genType').value, total = 0;
-      TIERS.forEach(function (t) {
+      var g = gradeNum(), type = fType.value, total = 0;
+      var shapes = (GD.shapes && GD.shapes[g] && GD.shapes[g][type]) || null;
+      TIERS.forEach(function (t, i) {
         var row = $('[data-level="' + t + '"]', gen), band = GD.bands[type] && GD.bands[type][g] && GD.bands[type][g][t.toLowerCase()];
         var have = (GD.have[g] && GD.have[g][type] && GD.have[g][type][t]) || [0, 0];
         $('[data-range]', row).textContent = band ? band[0] + ' to ' + band[1] + ' words' : '';
+        $('[data-shape]', row).textContent = shapes ? shapes[i] : ((GD.levelInfo && GD.levelInfo[t] && GD.levelInfo[t].short) || '');
         var h = $('[data-have]', row);
-        h.textContent = (have[0] || have[1]) ? 'You have ' + have[0] + ' approved' + (have[1] ? ' and ' + have[1] + ' waiting' : '') : 'None yet for this skill';
+        h.textContent = (have[0] || have[1]) ? 'You have ' + have[0] + ' approved' + (have[1] ? ', ' + have[1] + ' waiting' : '') : 'None yet';
         h.classList.toggle('none', have[0] === 0);
         $('output', row).textContent = n[t];
         $('input[type="hidden"]', row).value = n[t];
@@ -446,57 +445,79 @@
       var go = $('#genGo'); if (go && !go.hasAttribute('data-locked')) { go.disabled = total === 0; $('#genGoText').textContent = total ? 'Generate ' + total : 'Choose at least one'; }
     };
 
-    gen.addEventListener('click', function (e) {
-      var s = e.target.closest('[data-step]');
-      if (s) { var p = s.getAttribute('data-step').split(':'); n[p[0]] = Math.max(0, Math.min(GD.max, n[p[0]] + parseInt(p[1], 10))); fillLevels(); return; }
-      var pr = e.target.closest('[data-preset]');
-      if (pr) { var v = pr.getAttribute('data-preset'); TIERS.forEach(function (t) { n[t] = (v === 'all' || v === t) ? 3 : 0; }); fillLevels(); }
-    });
-    /* "Write it for a class": only classes of the chosen grade are offered (a class holds one grade),
-       and the lines the class's readings say are shown before Generate is pressed. */
-    var cls = $('#gClass', gen), basisBox = $('#genBasis', gen), basisList = $('#genBasisList', gen), basisNote = $('#genBasisNote', gen), basisSeq = 0;
-    var syncClasses = function () {
-      if (!cls) { return; }
-      var g = $('#gGrade').value, bad = false;
-      $$('option[data-grade]', cls).forEach(function (o) {
-        var ok = o.getAttribute('data-grade') === g;
-        o.hidden = !ok; o.disabled = !ok;
-        if (!ok && o.selected) { bad = true; }
+    // The kinds of reading of the chosen skill, as chips.
+    var fillTypes = function () {
+      var comp = GD.competencies[fComp.value], box = $('[data-g-types]', gen);
+      if (comp.activity_types.indexOf(fType.value) < 0) { fType.value = comp.activity_types[0]; }
+      box.innerHTML = comp.activity_types.map(function (k) { return '<button type="button" class="chip plain" data-g-type="' + k + '" aria-pressed="' + (k === fType.value) + '">' + esc(GD.typeLabels[k] || k) + '</button>'; }).join('');
+      fillLevels();
+    };
+
+    // The skills this grade writes; a closed one stays in the list, off, with the grade it starts in.
+    var fillSkills = function () {
+      var g = gradeNum();
+      if (g < fromGrade(fComp.value)) { fComp.value = Object.keys(GD.competencies).filter(function (k) { return g >= fromGrade(k); })[0]; }
+      $$('[data-g-skill]', gen).forEach(function (b) {
+        var k = b.getAttribute('data-g-skill'), open = g >= fromGrade(k), on = k === fComp.value;
+        b.disabled = !open;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-checked', on ? 'true' : 'false');
+        $('[data-lock]', b).hidden = open;
       });
-      if (bad) { cls.value = ''; }
+      fillTypes();
+    };
+
+    /* "Write it for a class": picking a class sets the grade (a class holds one grade), and the
+       class's readings are shown as short facts before Generate is pressed. */
+    var basisBox = $('#genBasis', gen), basisList = $('#genBasisList', gen), basisNote = $('#genBasisNote', gen), basisSeq = 0;
+    var syncClass = function () {
+      var id = fClass.value;
+      press('data-g-class', id);
+      $$('[data-g-grade]', gen).forEach(function (b) { b.disabled = !!id; });
     };
     var loadBasis = function () {
-      if (!cls) { return; }
-      var id = cls.value, mine = ++basisSeq;
+      if (!basisBox) { return; }
+      var id = fClass.value, mine = ++basisSeq;
       if (!id) { basisBox.hidden = true; return; }
       basisBox.hidden = false;
-      basisList.innerHTML = '<li>Reading the class...</li>'; basisNote.textContent = '';
-      var qs = 'class_id=' + encodeURIComponent(id) + '&grade_level=' + encodeURIComponent($('#gGrade').value) + '&activity_type=' + encodeURIComponent($('#genType').value);
-      fetch(cls.getAttribute('data-basis-url') + '?' + qs, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+      var msg = function (t) { basisList.innerHTML = '<div class="bf-msg">' + esc(t) + '</div>'; };
+      msg('Reading the class...'); basisNote.textContent = '';
+      var qs = 'class_id=' + encodeURIComponent(id) + '&grade_level=' + encodeURIComponent(fGrade.value) + '&activity_type=' + encodeURIComponent(fType.value);
+      fetch(fClass.getAttribute('data-basis-url') + '?' + qs, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
         .then(function (r) { return r.json(); })
         .then(function (d) {
           if (mine !== basisSeq) { return; }
-          if (!d.ok) { basisList.innerHTML = '<li>' + esc(d.message || 'That class cannot be used for this request.') + '</li>'; basisNote.textContent = ''; return; }
-          basisList.innerHTML = d.lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('');
-          basisNote.textContent = d.enough
-            ? 'The AI is told these facts. You can change anything it writes.'
-            : 'Not enough yet to change what the AI writes, so it is a general activity.';
+          if (!d.ok) { msg(d.message || 'That class cannot be used for this request.'); return; }
+          basisList.innerHTML = (d.facts || []).map(function (f) { return '<div><dt>' + esc(f.k) + '</dt><dd>' + esc(f.v) + '</dd></div>'; }).join('');
+          basisNote.textContent = d.enough ? '' : 'Not enough readings yet, so it is a general activity.';
         })
-        .catch(function () { if (mine === basisSeq) { basisList.innerHTML = '<li>The class could not be read just now. Your request is still written for it.</li>'; basisNote.textContent = ''; } });
+        .catch(function () { if (mine === basisSeq) { msg('The class could not be read just now. Your request is still written for it.'); } });
     };
-    gen.addEventListener('change', function (e) {
-      if (e.target.id === 'genComp') { $('#genType').removeAttribute('data-keep'); fillTypes(); loadBasis(); }
-      if (e.target.id === 'gGrade') { syncClasses(); fillLevels(); loadBasis(); }
-      if (e.target.id === 'genType') { fillLevels(); loadBasis(); }
-      if (e.target.id === 'gClass') { loadBasis(); }
+
+    gen.addEventListener('click', function (e) {
+      var s = e.target.closest('[data-step]');
+      if (s) { var p = s.getAttribute('data-step').split(':'); n[p[0]] = Math.max(0, Math.min(GD.max, n[p[0]] + parseInt(p[1], 10))); fillLevels(); return; }
+      var b = e.target.closest('button');
+      if (!b || b.disabled || !gen.contains(b)) { return; }
+      if (b.hasAttribute('data-g-grade')) { fGrade.value = b.getAttribute('data-g-grade'); press('data-g-grade', fGrade.value); fillSkills(); return; }
+      if (b.hasAttribute('data-g-class')) {
+        var id = b.getAttribute('data-g-class');
+        fClass.value = fClass.value === id ? '' : id;
+        if (fClass.value) { fGrade.value = b.getAttribute('data-grade'); press('data-g-grade', fGrade.value); fillSkills(); }
+        syncClass(); loadBasis(); return;
+      }
+      if (b.hasAttribute('data-g-skill')) { fComp.value = b.getAttribute('data-g-skill'); fillSkills(); loadBasis(); return; }
+      if (b.hasAttribute('data-g-type')) { fType.value = b.getAttribute('data-g-type'); press('data-g-type', fType.value); fillLevels(); loadBasis(); return; }
+      if (b.hasAttribute('data-g-more')) { b.hidden = true; var more = $('#genMore', gen); more.hidden = false; $('#gTopic', gen).focus(); }
     });
     var form = $('#genForm');
     form.addEventListener('submit', function () {
       $('#genBusy').hidden = false; $('#genGo').disabled = true; $('#genGoText').textContent = 'Sending';
       $$('[data-gen-cancel]', gen).forEach(function (b) { b.disabled = true; });
     });
-    fillTypes();
-    syncClasses();
+    if (fClass.value) { var picked = $('[data-g-class="' + fClass.value + '"]', gen); if (picked) { fGrade.value = picked.getAttribute('data-grade'); press('data-g-grade', fGrade.value); } else { fClass.value = ''; } }
+    fillSkills();
+    syncClass();
     loadBasis();
   }
 

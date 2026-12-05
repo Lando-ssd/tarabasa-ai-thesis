@@ -107,7 +107,7 @@ class RepositoryNoticesTest extends TestCase
         $mine = Notification::where('recipient_user_id', $teacher->user_id)->get();
         $this->assertCount(1, $mine);
         $this->assertSame(Notification::TYPE_ACTIVITY_SHARED, $mine[0]->type);
-        $this->assertSame('"The Big Sun" is now shared in the Repository (₱35). You earned 2 free credits.', $mine[0]->message);
+        $this->assertSame('"The Big Sun" is now shared in the Repository (₱35).', $mine[0]->message);
         $this->assertFalse($mine[0]->is_read);
         $this->assertNotNull($mine[0]->timestamp);
 

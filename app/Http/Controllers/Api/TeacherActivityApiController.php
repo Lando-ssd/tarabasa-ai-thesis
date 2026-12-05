@@ -56,7 +56,7 @@ class TeacherActivityApiController extends Controller
             'counts' => ['Draft' => $counts->get('Draft', 0), 'Approved' => $counts->get('Approved', 0), 'Rejected' => $counts->get('Rejected', 0)],
             'tiers' => config('activity_levels.tiers'),
             'locked' => $teacher->status !== 'Active',
-            'credits' => (int) $teacher->free_generation_credits_remaining,
+            'credits' => app(\App\Services\TeacherPlanService::class)->creditsLeft($teacher),
             'generation' => ($notice = ActivityGeneration::noticeFor($teacher->id)) ? $notice->toStatus() : null,
             'activities' => $rows->map(fn (Activity $a) => $this->row($a, withPassage: $status === 'Draft'))->values(),
         ]);
@@ -184,7 +184,7 @@ class TeacherActivityApiController extends Controller
 
         $message = $this->activities->share($request->user()->teacher, $activity, $request->validate($this->activities->shareRules()));
 
-        return response()->json(['message' => $message, 'credits' => (int) $request->user()->teacher->fresh()->free_generation_credits_remaining]);
+        return response()->json(['message' => $message, 'credits' => app(\App\Services\TeacherPlanService::class)->creditsLeft($request->user()->teacher->fresh())]);
     }
 
     // ------------------------------------------------------------------ asking for new activities
@@ -204,12 +204,15 @@ class TeacherActivityApiController extends Controller
         }
 
         return response()->json([
-            'credits' => (int) $teacher->free_generation_credits_remaining,
+            'credits' => app(\App\Services\TeacherPlanService::class)->creditsLeft($teacher),
             'locked' => $teacher->status !== 'Active',
             'grades' => $teacher->gradesAllowed(),
-            'competencies' => collect(config('activity_competencies.competencies'))->map(fn ($c, $key) => ['key' => $key, 'label' => $c['label'], 'description' => $c['description'], 'types' => $c['activity_types']])->values(),
+            // fromGrade: the first grade that may ask for the skill (SkillGrades). An older phone build ignores it; the server still refuses.
+            'competencies' => collect(config('activity_competencies.competencies'))->map(fn ($c, $key) => ['key' => $key, 'label' => $c['label'], 'description' => $c['description'], 'types' => $c['activity_types'], 'fromGrade' => \App\Support\SkillGrades::from($key)])->values(),
             'typeLabels' => config('activity_competencies.activity_type_labels'),
             'bands' => config('activity_levels.bands'),
+            // The kind of words for each grade, type and level: [grade][type] => [Easy, Medium, Hard].
+            'shapes' => \App\Support\SkillGrades::shapeMap(),
             'levelInfo' => config('activity_levels.info'),
             'maxPerLevel' => (int) config('activity_levels.max_per_level'),
             'have' => $have,

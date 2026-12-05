@@ -195,7 +195,7 @@ class AccountApiController extends Controller
             'grades' => $teacher ? $teacher->gradesAllowed() : [],
             'gradesPending' => $teacher?->gradeRequestPayload(),
             'gradesDecision' => $teacher?->latestGradeDecision(),
-            'freeCredits' => (int) ($teacher?->free_generation_credits_remaining ?? 0),
+            'freeCredits' => $teacher ? app(\App\Services\TeacherPlanService::class)->creditsLeft($teacher) : 0,
         ];
     }
 }

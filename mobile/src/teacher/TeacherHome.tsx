@@ -69,7 +69,7 @@ export function TeacherHome({ account, go, onLoaded }: Props) {
               <Tile value={c!.classes} label="Classes" onPress={() => go('classes')} />
               <Tile value={c!.learners} label="Learners" onPress={() => go('classes')} />
               <Tile value={c!.approved} label="Approved" onPress={() => go('activities')} />
-              <Tile value={c!.credits} label="Credits" />
+              <Tile value={c!.credits} label="Generations" />
             </TileGrid>
 
             <H2>Waiting for you</H2>
@@ -78,7 +78,7 @@ export function TeacherHome({ account, go, onLoaded }: Props) {
               <Waiting icon="bell" title={count(c!.alerts, 'open alert')} sub={c!.alerts ? 'Who needs support, who is ready to move up.' : 'Nobody needs you right now.'} onPress={() => go('alerts')} />
               {(c!.news ?? 0) > 0 ? <Waiting icon="share-network" title={count(c!.news ?? 0, 'new message')} sub="About activities you shared. Open Alerts, then Shared activities." onPress={() => go('alerts')} /> : null}
               {c!.claim > 0 ? <Waiting icon="graduation-cap" title={count(c!.claim, 'learner')} sub="Released by another teacher. You can claim them." onPress={() => go('more')} /> : null}
-              <Waiting icon="sparkle" title="Generate activities" sub={`${count(c!.credits, 'free credit')} left.`} onPress={() => go('activities')} />
+              <Waiting icon="sparkle" title="Generate activities" sub={`${count(c!.credits, 'generation')} left.`} onPress={() => go('activities')} />
             </View>
             {c!.classes === 0 ? <P>You have no class this school year yet. Open Classes to make one.</P> : null}
           </>

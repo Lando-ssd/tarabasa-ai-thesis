@@ -13,7 +13,7 @@
     'sections' => [
         'free' => 'TaraBasa AI is free',
         'prices' => 'Prices on shared activities',
-        'credits' => 'Teacher credits',
+        'credits' => 'Teacher generations',
         'future' => 'If real payments are ever added',
         'scams' => 'If someone asks you to pay',
         'contact' => 'Contact',
@@ -53,8 +53,8 @@
 </section>
 
 <section id="credits">
-  <h2>Teacher credits</h2>
-  <p>Teachers get free credits for asking the AI to write activities, and earn more by sharing approved activities. Credits have no money value, cannot be bought, sold or transferred, and cannot be refunded. A credit is used only when the activities are really saved. If a request fails, nothing is charged.</p>
+  <h2>Teacher generations</h2>
+  <p>Each teacher plan includes a number of AI generations every week, used to ask the AI to write activities. Sharing an activity does not add more. Generations have no money value, cannot be bought, sold or transferred, and cannot be refunded. A request that fails is not counted. Teacher plans use the demo checkout with pretend money, so no real money is paid.</p>
 </section>
 
 <section id="future">

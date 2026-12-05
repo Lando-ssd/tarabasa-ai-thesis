@@ -273,9 +273,9 @@ class SyllableMethodTest extends TestCase
         ]);
     }
 
-    private function classFor(Teacher $t): SchoolClass
+    private function classFor(Teacher $t, string $grade = 'Grade 1'): SchoolClass
     {
-        return SchoolClass::create(['teacher_id' => $t->id, 'name' => 'Sampaguita', 'grade_level' => 'Grade 1', 'section' => 'A', 'school_year' => SchoolClass::currentSchoolYear()]);
+        return SchoolClass::create(['teacher_id' => $t->id, 'name' => 'Sampaguita', 'grade_level' => $grade, 'section' => 'A', 'school_year' => SchoolClass::currentSchoolYear()]);
     }
 
     /** Three practice readings in which the child reads longer words in pieces. */
@@ -336,7 +336,7 @@ class SyllableMethodTest extends TestCase
     public function test_word_lists_for_a_class_ask_the_writer_for_two_syllable_words(): void
     {
         $t = $this->teacher();
-        $class = $this->classFor($t);
+        $class = $this->classFor($t, 'Grade 2'); // Grade 1 lists hold 3 letter words only, so they never get the note (see below).
         $this->learner($class, 'Ana', 2);
         $this->learner($class, 'Ben', 2);
 
@@ -353,7 +353,7 @@ class SyllableMethodTest extends TestCase
     public function test_a_passage_for_a_class_does_not_get_the_syllable_note_unless_children_read_in_pieces(): void
     {
         $t = $this->teacher();
-        $class = $this->classFor($t);
+        $class = $this->classFor($t, 'Grade 2'); // Grade 1 lists hold 3 letter words only, so they never get the note (see below).
         $this->learner($class, 'Ana', 2);
         $this->learner($class, 'Ben', 2);
 
@@ -370,6 +370,23 @@ class SyllableMethodTest extends TestCase
         $this->assertStringContainsString('Syllable method', implode(' ', $shared['lines']));
         $this->assertStringContainsString('sunset (sun-set)', $shared['note']);
         $this->assertStringContainsString('2 learners', implode(' ', $shared['lines']));
+    }
+
+    public function test_a_grade_1_class_gets_no_syllable_note_because_its_lists_hold_3_letter_words_only(): void
+    {
+        $t = $this->teacher();
+        $class = $this->classFor($t);
+        $this->learner($class, 'Ana', 2);
+        $this->learner($class, 'Ben', 2);
+        foreach ($class->learners as $kid) {
+            $this->piecesMistakes($kid);
+        }
+
+        $basis = GenerationBasis::forClass($class, 'word_reading');
+
+        $this->assertStringNotContainsString('Syllable method', implode(' ', $basis['lines']));
+        $this->assertStringNotContainsString('sunset', (string) $basis['note']);
+        $this->assertStringNotContainsString('in pieces', implode(' ', $basis['lines']));
     }
 
     public function test_a_class_still_on_letters_gets_no_syllable_note(): void

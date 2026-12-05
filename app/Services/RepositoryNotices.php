@@ -37,7 +37,7 @@ class RepositoryNotices
                 'recipient_user_id' => $teacherUserId,
                 'learner_id' => null,
                 'type' => Notification::TYPE_ACTIVITY_SHARED,
-                'message' => "\"{$activity->title}\" is now shared in the Repository ({$price}). You earned 2 free credits.",
+                'message' => "\"{$activity->title}\" is now shared in the Repository ({$price}).",
             ]);
         }
 

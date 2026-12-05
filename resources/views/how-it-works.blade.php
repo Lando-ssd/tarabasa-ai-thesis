@@ -219,6 +219,9 @@
       <li><b>One grade per class.</b> A Grade 1 class is only for Grade 1 learners, Grade 2 for Grade 2, Grade 3 for Grade 3, even when a teacher handles more than one grade. The code is checked as it is typed, so the Add button stays off with the reason until the child can be added.</li>
       <li><b>Grades are confirmed by the school.</b> Which grade a teacher teaches is decided by the school. Taking a grade away saves at once. Adding a grade is a request that the Admin confirms with the school before the teacher can open a class for it.</li>
       <li><b>Non-readers and readers are kept in separate classes.</b> A child whose first reading check did not get past letters cannot be added or moved into a class that has a child who can read, and a child who can read cannot join a class of non-readers. A child who has not had the check yet can join any class. If a later check shows a mix, the class list tells the teacher who to move. The app never moves a child by itself.</li>
+      <li><b>Each grade writes its own skills.</b> When a teacher asks the AI for new activities, each skill starts at a grade:
+        @foreach ($skillFrom as $skill => $from){{ $skill }} from Grade {{ $from }}{{ $loop->last ? '.' : ', ' }}@endforeach
+        Grade 1 builds the foundation first, and comprehension is written for Grade 3. Activities written before this rule are kept.</li>
       <li><b>A class is taught at one general level.</b> A learner who already reads at the Independent level cannot be added to a class taught at a lower level. A class's general level is the middle level of its learners once at least <span class="num">{{ $classLevelMin }}</span> have a level. Before that it is the usual level for its grade:
         @foreach ($classLevelDefaults as $grade => $band){{ $grade }} {{ ucfirst($band) }}{{ $loop->last ? '.' : ', ' }}@endforeach
       </li>

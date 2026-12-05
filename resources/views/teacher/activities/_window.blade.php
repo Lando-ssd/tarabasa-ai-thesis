@@ -224,7 +224,7 @@
         <div class="win-body">
           <form id="share-{{ $id }}" method="POST" action="{{ route('teacher.activities.share', $a) }}" data-busy="Sharing">
             @csrf
-            <p class="note" style="margin:0 0 12px">Parents of other teachers' learners can unlock this. Sharing earns you 2 free generation credits, one time for each activity.</p>
+            <p class="note" style="margin:0 0 12px">Parents of other teachers' learners can unlock this. An activity can be shared once.</p>
             <div class="opt-list" role="radiogroup" aria-label="Price">
               <label class="opt-row" style="cursor:pointer"><input type="radio" name="price_type" value="Free" checked style="width:auto"><span><b>Free</b><small>Anyone can unlock it.</small></span></label>
               <label class="opt-row" style="cursor:pointer"><input type="radio" name="price_type" value="Paid" style="width:auto"><span><b>Paid</b><small>Set a price in pesos. Payment is simulated for now.</small></span></label>

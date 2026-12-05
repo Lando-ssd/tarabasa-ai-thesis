@@ -107,7 +107,7 @@ input.error{ border-color:var(--danger); }
 .alert-ico{ width:44px; height:44px; border-radius:50%; background:var(--danger); color:#fff; display:flex; align-items:center; justify-content:center; font-size:26px; flex:none; }
 .alert b{ display:block; font:700 22px/1.1 var(--font-game); color:#9c2c2c; }
 .alert span.d{ color:#7d3a3a; font-size:14.5px; }
-.alert .btn{ margin-left:auto; }
+.alert .btn{ margin-left:auto; flex:none; white-space:nowrap; }
 /* the notice for a "Generate activities" request that is being written, is done, or failed */
 .alert.blue{ background:var(--blue-bg); border-color:#cfe3f7; } .alert.blue .alert-ico{ background:var(--blue); } .alert.blue b{ color:var(--blue-ink); } .alert.blue span.d{ color:#2f5f8c; }
 .alert.green{ background:var(--green-bg); border-color:#b8e3d8; } .alert.green .alert-ico{ background:var(--green); } .alert.green b{ color:#13715d; } .alert.green span.d{ color:#2b6b5c; }
@@ -176,6 +176,7 @@ input.error{ border-color:var(--danger); }
 .pager .pb{ display:flex; gap:8px; }
 .credit{ display:inline-flex; align-items:center; gap:8px; padding:8px 14px 7px; border-radius:999px; background:var(--orange-bg); color:var(--orange-ink); font:600 18px/1 var(--font-game); letter-spacing:.03em; }
 .credit .ico{ font-size:20px; }
+.credit.out{ background:var(--amber-bg); color:var(--amber); }
 .passage{ padding:16px 18px; border-radius:16px; background:var(--bg); border:2px solid var(--line); font-size:17px; line-height:1.65; }
 .kv{ margin:0 0 6px; }
 .kv .k{ display:block; margin-bottom:4px; }
@@ -326,8 +327,40 @@ select.mini.wide{ min-width:140px; padding:10px 34px 9px 14px; font-size:15px; b
 .basis-list{ margin:3px 0 0; padding-left:18px; font-size:13px; line-height:1.35; color:var(--ink); }
 .basis-list li + li{ margin-top:2px; }
 .basis-box .note{ margin:3px 0 0; font-size:12.5px; }
+/* The Generate window shows the class's readings as short facts (label, value), two to a row. */
+.basis-facts{ margin:4px 0 0; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:3px 12px; font-size:13px; line-height:1.3; color:var(--ink); }
+.basis-facts > div{ display:flex; gap:6px; min-width:0; }
+.basis-facts dt{ flex:none; font-weight:700; color:var(--muted); }
+.basis-facts dd{ margin:0; min-width:0; overflow-wrap:anywhere; }
+.basis-facts .bf-msg{ grid-column:1 / -1; display:block; }
+@media (max-width: 560px){ .basis-facts{ grid-template-columns:minmax(0, 1fr); } }
 .gen-time{ display:inline-block; margin-left:6px; padding:3px 10px 2px; border-radius:999px; background:#ffffff; border:2px solid #cfe3f7; font:700 16px/1.2 var(--font-game); letter-spacing:.03em; white-space:nowrap; }
 .gen-time:empty{ display:none; }
+/* The Generate window's grade, skills and extras (approved 2026-12-05). Prefixed gs- so no other rule collides. */
+.gs-label{ display:flex; align-items:baseline; gap:8px; margin-bottom:7px; font:600 16px/1 var(--font-game); letter-spacing:.06em; text-transform:uppercase; color:#4f6376; }
+.gs-label .opt{ text-transform:none; letter-spacing:0; color:var(--soft); font-weight:500; font-family:'Inter',sans-serif; font-size:13px; }
+.gs-fixed{ display:inline-flex; align-items:center; padding:9px 16px 8px; border-radius:14px; background:var(--blue-bg); border:2px solid #cfe3f7; font:700 19px/1 var(--font-game); color:var(--blue-ink); }
+.gs-skills{ display:flex; flex-direction:column; gap:6px; }
+.gs-skill{ display:flex; align-items:center; gap:12px; width:100%; min-height:46px; text-align:left; padding:7px 12px; border-radius:15px; border:2px solid var(--line); background:#fff; cursor:pointer; font:700 19px/1.15 var(--font-game); letter-spacing:.01em; color:var(--ink); }
+.gs-skill:hover{ border-color:var(--blue-line); }
+.gs-dot{ width:22px; height:22px; border-radius:50%; border:2px solid #b8c9da; flex:none; display:grid; place-items:center; }
+.gs-skill.on{ border-color:var(--blue); background:#f5faff; }
+.gs-skill.on .gs-dot{ border-color:var(--blue); background:var(--blue); }
+.gs-skill.on .gs-dot::after{ content:""; width:8px; height:8px; border-radius:50%; background:#fff; }
+.gs-skill:disabled{ cursor:not-allowed; background:#f7f9fc; border-style:dashed; color:#8a9bab; }
+.gs-skill:disabled .gs-dot{ border-color:#d3dee9; background:#eef2f6; }
+.gs-lock{ margin-left:auto; display:inline-flex; align-items:center; gap:6px; flex:none; padding:4px 10px 3px; border-radius:999px; background:#eef2f6; color:#5f7387; font:600 14px/1 var(--font-game); letter-spacing:.03em; }
+.gs-lock .ico{ font-size:14px; }
+.lv-info small.lv-shape{ color:var(--ink); font-size:13.5px; margin-top:3px; }
+.gs-more{ display:inline-flex; align-items:center; gap:8px; margin-top:10px; padding:6px 2px; border:0; background:none; cursor:pointer; color:var(--blue-ink); font:600 16px/1 var(--font-game); letter-spacing:.04em; text-transform:uppercase; }
+.gs-more .ico{ font-size:16px; }
+.gs-more .opt{ text-transform:none; letter-spacing:0; color:var(--soft); font:500 13px/1 'Inter',sans-serif; }
+@media (max-width: 760px){ .gs-more{ min-height:44px; margin-top:4px; } }
+.gs-extra{ margin-top:12px; }
+.gs-extra .field{ margin-bottom:6px; }
+.gs-extra textarea{ min-height:46px; height:46px; resize:vertical; }
+.gs-privacy{ margin:0; font-size:12.5px; }
+.gs-skill:focus-visible, .gs-more:focus-visible{ outline:3px solid var(--orange); outline-offset:2px; }
 .codebox{ display:flex; align-items:center; border:2px solid var(--line); border-radius:14px; background:#fff; overflow:hidden; }
 .codebox:focus-within{ border-color:var(--blue); box-shadow:0 0 0 4px rgba(28,126,214,.14); }
 .codebox .pre{ padding:9px 2px 9px 14px; font:700 24px/1 var(--font-game); letter-spacing:.08em; color:var(--muted); }
@@ -775,6 +808,9 @@ table.rep{ width:100%; border-collapse:collapse; font-size:13.5px; } table.rep t
 .tb-ptop .photo-card{ margin:0 !important; }
 .head-row{ flex-wrap:wrap; } .tb-headchip{ margin-left:auto; }
 #unlockDlg .win-foot .btn{ white-space:nowrap; }
+#unlockDlg .win-in:focus{ outline:0; }
+.win-foot.stack{ flex-direction:column; align-items:stretch; gap:10px; }
+.win-foot.stack .btn{ width:100%; justify-content:center; margin:0; }
 .tb-kv{ display:grid; grid-template-columns:max-content minmax(0,1fr); gap:6px 14px; margin:4px 0 12px; font-size:14.5px; }
 .tb-kv dt{ color:var(--soft); font-weight:600; } .tb-kv dd{ margin:0; }
 .tb-usage{ display:flex; flex-direction:column; gap:8px; margin:2px 0 12px; }

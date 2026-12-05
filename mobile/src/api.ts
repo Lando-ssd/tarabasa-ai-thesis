@@ -791,10 +791,13 @@ export type GenerateOptions = {
   credits: number;
   locked: boolean;
   grades: string[];
-  competencies: { key: string; label: string; description: string; types: string[] }[];
+  /** fromGrade: the first grade that may ask for the skill (Grade 1 Foundational only, 2 adds Fluency, 3 adds Comprehension). Missing on an older server. */
+  competencies: { key: string; label: string; description: string; types: string[]; fromGrade?: number }[];
   typeLabels: Record<string, string>;
   /** [min, max] words for each activity type, grade number and level (the keys easy, medium, hard). */
   bands: Record<string, Record<string, Record<string, [number, number]>>>;
+  /** The kind of words for each grade number and activity type: [Easy, Medium, Hard]. Missing on an older server. */
+  shapes?: Record<string, Record<string, [string, string, string]>>;
   levelInfo: Record<Level, { short: string; long: string }>;
   maxPerLevel: number;
   /** For each grade number, activity type and level: [approved, drafts]. */
@@ -1162,7 +1165,8 @@ export const shareActivity = (id: number, body: { price_type: 'Free' | 'Paid'; p
 export const generateOptions = () => request<GenerateOptions>('/api/teacher/activities/generate-options');
 
 export const generateBasis = (classId: number, grade: string, activityType: string) =>
-  request<{ ok: boolean; enough: boolean; lines: string[] }>(
+  // facts: the same findings as short label and value pairs (optional, so an older server is fine).
+  request<{ ok: boolean; enough: boolean; lines: string[]; facts?: { k: string; v: string }[] }>(
     `/api/teacher/activities/basis?class_id=${classId}&grade_level=${encodeURIComponent(grade)}&activity_type=${encodeURIComponent(activityType)}`,
   );
 

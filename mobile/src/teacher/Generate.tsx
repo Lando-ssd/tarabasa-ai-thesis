@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as api from '../api';
-import { Chips, Field } from '../fields';
-import { Btn, Icon, IconBtn, Notice, P, Panel, Screen, Small } from '../ui';
+import { Chips, Field, TextLink } from '../fields';
+import { Btn, Icon, IconBtn, Notice, Panel, Screen, Small } from '../ui';
 import { Banner, Loading, useLoad } from './kit';
 import { colors, fonts, size, space } from '../theme';
 import { s } from '../scale';
@@ -16,9 +16,11 @@ type Props = {
 };
 
 /**
- * Write new activities. Pick the grade, the skill and the kind of reading, then how many of each level you want. A request is
- * written in the background (about two minutes) and one credit is used only when the activities are saved, so a failure costs
- * nothing. "For a class" tells the app to write for what that class's readings show, and says what it found before you press Write.
+ * Write new activities (approved 2026-12-05, same as the website's Generate window). The grade decides the skills: Grade 1 writes
+ * Foundational Reading only, Grade 2 adds Reading Fluency, Grade 3 adds Reading Comprehension (the server checks it too). A closed
+ * skill stays in the list, off, with the grade it starts in. A teacher of one grade sees the grade as text; picking a class sets
+ * the grade. Each level shows its word range and the kind of words. Few words on purpose (the owner's ask). A request is written
+ * in the background, and a failed one is not counted.
  */
 export function Generate({ onBack, onStarted }: Props) {
   const { data: o, error, reload } = useLoad(() => api.generateOptions());
@@ -35,17 +37,22 @@ export function Generate({ onBack, onStarted }: Props) {
   const [classId, setClassId] = useState<number | null>(null);
   const [topic, setTopic] = useState('');
   const [notes, setNotes] = useState('');
-  const [basis, setBasis] = useState<{ enough: boolean; lines: string[] } | null>(null);
+  const [more, setMore] = useState(false);
+  const [basis, setBasis] = useState<BasisFacts | null>(null);
   const [basisError, setBasisError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const g = grade ?? o?.grades[0] ?? null;
-  const comp = o?.competencies.find((c) => c.key === (competency ?? o.competencies[0]?.key)) ?? null;
-  const kind = type && comp?.types.includes(type) ? type : (comp?.types[0] ?? null);
   const gradeNumber = g ? g.replace('Grade ', '') : '1';
-  const classesForGrade = o?.classes.filter((c) => c.grade === g) ?? [];
+  // The skills this grade writes. An older server sends no fromGrade, and then every skill is open (it still checks).
+  const opens = (c: { fromGrade?: number }) => Number(gradeNumber) >= (c.fromGrade ?? 1);
+  const wanted = o?.competencies.find((c) => c.key === competency);
+  const comp = (wanted && opens(wanted) ? wanted : o?.competencies.find(opens)) ?? null;
+  const kind = type && comp?.types.includes(type) ? type : (comp?.types[0] ?? null);
+  const oneGrade = (o?.grades.length ?? 0) === 1;
+  const classLabel = (c: { name: string; grade: string }) => (oneGrade ? c.name : `${c.name} · ${c.grade}`);
 
   // What the class's own readings say, asked as soon as a class is picked, so it can be read before anything is written.
   useEffect(() => {
@@ -55,7 +62,7 @@ export function Generate({ onBack, onStarted }: Props) {
     let alive = true;
     api
       .generateBasis(classId, g, kind)
-      .then((b) => alive && setBasis({ enough: b.enough, lines: b.lines }))
+      .then((b) => alive && setBasis({ enough: b.enough, facts: b.facts ?? b.lines.map((v) => ({ k: '', v })) }))
       .catch((e) => alive && setBasisError(e instanceof Error ? e.message : 'Could not read the class just now.'));
     return () => {
       alive = false;
@@ -119,22 +126,48 @@ export function Generate({ onBack, onStarted }: Props) {
               Write new activities
             </Text>
             <Small>
-              {o.credits} free {o.credits === 1 ? 'credit' : 'credits'} left. One credit for each request, used only when the activities are saved.
+              {o.credits} {o.credits === 1 ? 'generation' : 'generations'} left this week.
             </Small>
           </View>
 
           {noCredits ? (
-            <Banner tone="amber" icon="info" title="You are out of free credits" text={o.locked ? 'More free credits open once your school is approved.' : 'Share an approved activity to the Repository to earn 2 more.'} />
+            <Banner tone="amber" icon="info" title={o.locked ? 'Writing activities is locked' : 'No generations left this week'} text={o.locked ? 'It opens once your license is verified and you have a plan.' : 'They refill every Monday. Sharing an activity does not add more.'} />
           ) : null}
           {running ? <Banner tone="blue" icon="sparkle" title="Your last request is still being written" text="Wait for it to finish, then ask for more." /> : null}
 
           <Section title="Grade">
-            <Chips label="Grade" options={o.grades} picked={g ? [g] : []} onToggle={(x) => (setGrade(x), setClassId(null))} />
+            {oneGrade ? (
+              <Text maxFontSizeMultiplier={1.25} style={st.fixed}>
+                {g}
+              </Text>
+            ) : (
+              <Chips label="Grade" options={o.grades} picked={g ? [g] : []} onToggle={(x) => (setGrade(x), setClassId(null))} />
+            )}
           </Section>
 
+          {o.classes.length > 0 ? (
+            <Section title="For a class (optional)">
+              <Chips
+                label="For a class"
+                options={o.classes.map(classLabel)}
+                picked={classId !== null ? [classLabel(o.classes.find((c) => c.id === classId) ?? { name: '', grade: '' })] : []}
+                onToggle={(label) => {
+                  const picked = o.classes.find((c) => classLabel(c) === label) ?? null;
+                  if (!picked || picked.id === classId) return setClassId(null);
+                  setClassId(picked.id);
+                  setGrade(picked.grade); // a class holds one grade
+                }}
+              />
+              {classId !== null ? <Basis basis={basis} error={basisError} /> : null}
+            </Section>
+          ) : null}
+
           <Section title="Skill">
-            <Chips label="Skill" options={o.competencies.map((c) => c.label)} picked={comp ? [comp.label] : []} onToggle={(label) => (setCompetency(o.competencies.find((c) => c.label === label)?.key ?? null), setType(null))} />
-            {comp ? <Small>{comp.description}</Small> : null}
+            <View accessibilityRole="radiogroup" style={{ gap: space[6] }}>
+              {o.competencies.map((c) => (
+                <SkillRow key={c.key} label={c.label} on={comp?.key === c.key} from={opens(c) ? null : (c.fromGrade ?? 1)} onPress={() => (setCompetency(c.key), setType(null))} />
+              ))}
+            </View>
           </Section>
 
           <Section title="Kind of reading">
@@ -145,34 +178,31 @@ export function Generate({ onBack, onStarted }: Props) {
             {LEVELS.map((level) => {
               const band = kind ? o.bands[kind]?.[gradeNumber]?.[level.toLowerCase()] : undefined;
               const have = kind ? o.have[gradeNumber]?.[kind]?.[level] : undefined;
+              const shape = kind ? o.shapes?.[gradeNumber]?.[kind]?.[LEVELS.indexOf(level)] : undefined;
               return (
                 <Stepper
                   key={level}
                   label={level}
                   value={counts[level]}
                   max={o.maxPerLevel}
-                  sub={[band ? `${band[0]} to ${band[1]} words` : null, have ? `you have ${have[0]} approved, ${have[1]} waiting` : null].filter(Boolean).join(' · ')}
+                  sub={[band ? `${band[0]} to ${band[1]} words` : null, shape ?? null].filter(Boolean).join(' · ')}
+                  have={have ? `You have ${have[0]} approved${have[1] ? `, ${have[1]} waiting` : ''}` : 'None yet'}
                   onChange={(n) => (setErrors((e) => ({ ...e, levels: '' })), setCounts((c) => ({ ...c, [level]: n })))}
                 />
               );
             })}
-            {errors.levels ? <Small style={{ color: colors.bad }}>{errors.levels}</Small> : <Small>About {Math.max(1, Math.round(seconds / 60))} {Math.round(seconds / 60) <= 1 ? 'minute' : 'minutes'} to write. You can leave the screen while it works.</Small>}
+            {errors.levels ? <Small style={{ color: colors.bad }}>{errors.levels}</Small> : <Small>About {Math.max(1, Math.round(seconds / 60))} {Math.round(seconds / 60) <= 1 ? 'minute' : 'minutes'}.</Small>}
           </Section>
 
-          <Section title="For a class (optional)">
-            {classesForGrade.length === 0 ? (
-              <Small>You have no {g} class this school year, so the activities are written for the grade in general.</Small>
-            ) : (
-              <>
-                <Chips label="For a class" options={classesForGrade.map((c) => c.name)} picked={classId !== null ? [classesForGrade.find((c) => c.id === classId)?.name ?? ''] : []} onToggle={(name) => setClassId((cur) => { const id = classesForGrade.find((c) => c.name === name)?.id ?? null; return id === cur ? null : id; })} />
-                {classId !== null ? <Basis basis={basis} error={basisError} /> : <Small>Pick a class and the activities are written for what its readings show, such as the step most children are on and the sounds they find hard.</Small>}
-              </>
-            )}
-          </Section>
-
-          <Field label="Topic (optional)" value={topic} onChangeText={setTopic} placeholder="e.g. Animals on the farm" maxLength={200} error={errors.topic} />
-          <Field label="Anything else for the writer (optional)" value={notes} onChangeText={setNotes} lines={2} maxLength={1000} error={errors.teacher_notes} />
-          <Small>Please do not type a child's name or other personal details here or in Topic. This text is sent to an AI service.</Small>
+          {more || topic || notes || errors.topic || errors.teacher_notes ? (
+            <>
+              <Field label="Topic (optional)" value={topic} onChangeText={setTopic} placeholder="e.g. Animals" maxLength={200} error={errors.topic} />
+              <Field label="Notes for the AI (optional)" value={notes} onChangeText={setNotes} lines={2} maxLength={1000} error={errors.teacher_notes} />
+              <Small>Do not type a child's name. This text is sent to an AI service.</Small>
+            </>
+          ) : (
+            <TextLink label="Add a topic or notes" onPress={() => setMore(true)} />
+          )}
 
           {problem ? <Notice text={problem} /> : null}
         </View>
@@ -192,31 +222,65 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** What the class's readings show, in the same plain lines the website shows. Nothing is hidden: this is exactly what shapes the writing. */
-function Basis({ basis, error }: { basis: { enough: boolean; lines: string[] } | null; error: string | null }) {
+type BasisFacts = { enough: boolean; facts: { k: string; v: string }[] };
+
+/** What the class's readings show, as the same short facts the website shows. An older server sends only lines (no label). */
+function Basis({ basis, error }: { basis: BasisFacts | null; error: string | null }) {
   if (error) return <Notice text={error} />;
-  if (!basis) return <Small>Reading the class's readings</Small>;
+  if (!basis) return <Small>Reading the class</Small>;
   return (
-    <Panel style={{ gap: space[6] }}>
+    <Panel style={{ gap: space[4] }}>
       <Text maxFontSizeMultiplier={1.25} style={st.panelTitle}>
-        {basis.enough ? "Based on this class's readings" : 'Not enough readings yet'}
+        {basis.enough ? 'From this class' : 'Not enough readings yet'}
       </Text>
-      {basis.lines.map((l, i) => (
-        <P key={i}>{l}</P>
+      {basis.facts.map((f, i) => (
+        <Text key={i} maxFontSizeMultiplier={1.25} style={st.fact}>
+          {f.k ? <Text style={st.factKey}>{f.k}  </Text> : null}
+          {f.v}
+        </Text>
       ))}
     </Panel>
   );
 }
 
+/** One skill to pick. A skill the grade does not write is off, with the grade it starts in. */
+function SkillRow({ label, on, from, onPress }: { label: string; on: boolean; from: number | null; onPress: () => void }) {
+  const off = from !== null;
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: on, disabled: off }}
+      accessibilityLabel={off ? `${label}, from Grade ${from}` : label}
+      disabled={off}
+      onPress={onPress}
+      style={({ pressed }) => [st.skill, on && st.skillOn, off && st.skillOff, pressed && { opacity: 0.8 }]}
+    >
+      <View style={[st.dot, on && st.dotOn, off && st.dotOff]}>{on ? <View style={st.dotIn} /> : null}</View>
+      <Text maxFontSizeMultiplier={1.25} style={[st.skillText, off && { color: colors.unsure }]} numberOfLines={2}>
+        {label}
+      </Text>
+      {off ? (
+        <View style={st.lock}>
+          <Icon name="lock-simple" size={s(14)} color={colors.slate} />
+          <Text maxFontSizeMultiplier={1.2} style={st.lockText}>
+            From Grade {from}
+          </Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
 /** A number with a minus and a plus, both easy to tap. */
-function Stepper({ label, value, max, sub, onChange }: { label: string; value: number; max: number; sub: string; onChange: (n: number) => void }) {
+function Stepper({ label, value, max, sub, have, onChange }: { label: string; value: number; max: number; sub: string; have: string; onChange: (n: number) => void }) {
   return (
     <View style={st.stepper}>
       <View style={{ flex: 1, gap: space[2] }}>
         <Text maxFontSizeMultiplier={1.25} style={st.stepLabel}>
           {label}
         </Text>
-        {sub ? <Small>{sub}</Small> : null}
+        {sub ? <Small style={{ color: colors.ink }}>{sub}</Small> : null}
+        <Small>{have}</Small>
       </View>
       <Round icon="minus" label={`Fewer ${label}`} disabled={value <= 0} onPress={() => onChange(value - 1)} />
       <Text maxFontSizeMultiplier={1.2} style={st.stepValue} accessibilityLabel={`${value} ${label}`}>
@@ -243,4 +307,17 @@ const st = StyleSheet.create({
   stepLabel: { fontFamily: fonts.uiBold, fontSize: s(18), color: colors.ink },
   stepValue: { fontFamily: fonts.display, fontSize: s(26), minWidth: s(30), textAlign: 'center', color: colors.ink },
   round: { width: size.touch, height: size.touch, borderRadius: size.touch / 2, backgroundColor: colors.sky, alignItems: 'center', justifyContent: 'center' },
+  fixed: { alignSelf: 'flex-start', fontFamily: fonts.uiBold, fontSize: s(18), color: colors.blueDark, backgroundColor: colors.sky, borderRadius: s(12), paddingHorizontal: space[12], paddingVertical: space[8], overflow: 'hidden' },
+  skill: { flexDirection: 'row', alignItems: 'center', gap: space[10], minHeight: size.touch, paddingHorizontal: space[12], paddingVertical: space[8], borderRadius: s(14), borderWidth: 2, borderColor: colors.line, backgroundColor: colors.white },
+  skillOn: { borderColor: colors.blue, backgroundColor: '#f5faff' },
+  skillOff: { borderStyle: 'dashed', backgroundColor: '#f7f9fc' },
+  skillText: { flex: 1, fontFamily: fonts.uiBold, fontSize: s(17), color: colors.ink },
+  dot: { width: s(22), height: s(22), borderRadius: s(11), borderWidth: 2, borderColor: '#b8c9da', alignItems: 'center', justifyContent: 'center' },
+  dotOn: { borderColor: colors.blue, backgroundColor: colors.blue },
+  dotOff: { borderColor: '#d3dee9', backgroundColor: colors.unsureSoft },
+  dotIn: { width: s(8), height: s(8), borderRadius: s(4), backgroundColor: colors.white },
+  lock: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingHorizontal: space[8], paddingVertical: space[4], borderRadius: s(999), backgroundColor: colors.unsureSoft },
+  lockText: { fontFamily: fonts.ui, fontSize: s(13), color: colors.slate },
+  fact: { fontFamily: fonts.ui, fontSize: s(15), lineHeight: s(21), color: colors.ink },
+  factKey: { fontFamily: fonts.uiBold, color: colors.slate },
 });

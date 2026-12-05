@@ -78,7 +78,7 @@ class GenerationBasisTest extends TestCase
     public function test_the_basis_names_the_step_the_shared_mistakes_the_words_and_the_topics(): void
     {
         [, $t] = $this->teacher();
-        $class = $this->schoolClass($t);
+        $class = $this->schoolClass($t, 'Grade 2'); // Grade 2: these words are longer than a Grade 1 list may hold.
         $a = $this->learner($class, 'Ana', 2, ['animals', 'food']);
         $b = $this->learner($class, 'Ben', 2, ['animals']);
         $this->learner($class, 'Cy', 3, ['vehicles']);
@@ -143,7 +143,7 @@ class GenerationBasisTest extends TestCase
     public function test_a_request_for_a_class_saves_the_basis_and_the_generator_is_told_it(): void
     {
         [$user, $t] = $this->teacher();
-        $class = $this->schoolClass($t);
+        $class = $this->schoolClass($t, 'Grade 2'); // Grade 2: these words are longer than a Grade 1 list may hold.
         $a = $this->learner($class, 'Ana', 2);
         $b = $this->learner($class, 'Ben', 2);
         $this->endingMistakes($a, ['dogs', 'cats', 'pigs', 'hens']);
@@ -158,7 +158,7 @@ class GenerationBasisTest extends TestCase
 
         Queue::fake();
         $this->post(route('teacher.activities.generate'), [
-            'grade_level' => 'Grade 1', 'competency' => 'foundational_reading', 'activity_type' => 'word_reading',
+            'grade_level' => 'Grade 2', 'competency' => 'foundational_reading', 'activity_type' => 'word_reading',
             'levels' => ['Easy' => 1], 'teacher_notes' => 'Use animals.', 'class_id' => $class->id,
         ])->assertRedirect();
 
@@ -264,7 +264,8 @@ class GenerationBasisTest extends TestCase
         $this->get(route('teacher.activities.index', ['generate' => 1]))
             ->assertOk()
             ->assertSee('For a class')
-            ->assertSee('Sampaguita (Grade 1)')
-            ->assertDontSee('Rose (Grade 1)');
+            ->assertSee('data-g-class="'.$class->id.'" data-grade="Grade 1"', false)
+            ->assertSee('Sampaguita')
+            ->assertDontSee('Rose');
     }
 }

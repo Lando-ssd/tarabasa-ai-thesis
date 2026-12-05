@@ -345,18 +345,19 @@ class ActivityGenerationBackgroundTest extends TestCase
 
     // ---------------------------------------------------- no credits: a way forward
 
-    public function test_a_teacher_with_no_credits_is_shown_how_to_earn_more(): void
+    public function test_a_teacher_with_no_credits_is_told_so_and_sharing_is_not_offered_as_a_way_out(): void
     {
         [$user, $teacher] = $this->teacher('Active', 0);
         $this->actingAs($user);
 
-        // Nothing to share yet: told to approve one first.
+        // Sharing adds nothing (the plan gives the generations), so the window never suggests it.
         $this->get(route('teacher.activities.index'))
             ->assertSee('No free credits left')
-            ->assertSee('Approve a draft and share it to the Repository to earn 2 more credits.')
-            ->assertDontSee('>Share one<', false);
+            ->assertSee('Your free credits are used up.')
+            ->assertDontSee('>Share one<', false)
+            ->assertDontSee('to earn 2 more');
 
-        // An approved activity that has not been shared: a button straight to it.
+        // An approved activity that has not been shared: still no button, and no talk of earning.
         Activity::create([
             'created_by_teacher_id' => $teacher->id, 'grade_level' => 'Grade 1', 'competency' => 'foundational_reading', 'competency_label' => 'Foundational Reading',
             'activity_type' => 'word_reading', 'difficulty_tier' => 'Easy', 'ai_difficulty_tier' => 'Easy', 'title' => 'Easy Words', 'instructions' => 'Read.',
@@ -364,9 +365,9 @@ class ActivityGenerationBackgroundTest extends TestCase
         ]);
 
         $this->get(route('teacher.activities.index'))
-            ->assertSee('You have 1 approved activity not shared yet')
-            ->assertSee('>Share one<', false)
-            ->assertSee(e(route('teacher.activities.index', ['view' => 'list', 'status' => 'Approved'])), false);
+            ->assertDontSee('not shared yet')
+            ->assertDontSee('>Share one<', false)
+            ->assertDontSee('earns you');
     }
 
     public function test_the_job_raises_the_php_time_limit_before_it_waits_for_a_sleeping_generator(): void

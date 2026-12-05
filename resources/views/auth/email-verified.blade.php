@@ -21,7 +21,7 @@
   @if ($isTeacher)
     <div class="verify-note amber">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v5M12 16h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-      <span>An Admin still reviews your school details. Until then you can try activity generation with 2 free credits. Real class rosters unlock once you are approved.</span>
+      <span>After you log in you can look around. Writing activities and adding learners open once the Administrator has checked your PRC license and you have chosen a plan.</span>
     </div>
   @endif
 

@@ -326,7 +326,7 @@ function ShareView({ a, busy, problem, onBack, onShare }: { a: api.ActivityPage;
       <Screen withTabBar anchor="content" header={<IconBtn icon="caret-left" label="Back" onPress={onBack} />} footer={<Btn label="Share to the Repository" onPress={share} loading={busy} />}>
         <View style={{ gap: space[12], paddingVertical: space[8] }}>
           <TopBar title="Share to the Repository" sub={a.title} />
-          <P>Parents can find this activity and unlock it for their child. You earn 2 free credits for sharing. An activity can be shared once.</P>
+          <P>Parents can find this activity and unlock it for their child. An activity can be shared once.</P>
           <Segmented
             options={[
               { key: 'Free', label: 'Free' },

@@ -88,7 +88,7 @@ export function Activities({ active, refreshKey, onOpen, onGenerate, onLoaded }:
     <Screen withTabBar>
       <TopBar
         title="Activities"
-        sub={data ? `${data.credits} free ${data.credits === 1 ? 'credit' : 'credits'} left for new activities` : undefined}
+        sub={data ? `${data.credits} ${data.credits === 1 ? 'generation' : 'generations'} left for new activities` : undefined}
       />
 
       <View style={{ gap: space[12] }}>
@@ -130,7 +130,7 @@ export function Activities({ active, refreshKey, onOpen, onGenerate, onLoaded }:
             ) : null}
 
             {data.locked ? (
-              <Banner tone="amber" icon="info" title="Placing and giving out open once you are approved" text="You can read your activities and write new ones with your free credits now." />
+              <Banner tone="amber" icon="info" title="Placing and giving out open once you are approved" text="You can read your activities now. Writing new ones opens with a verified license and a plan." />
             ) : null}
 
             {undo ? (

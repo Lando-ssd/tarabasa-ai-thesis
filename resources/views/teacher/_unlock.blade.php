@@ -70,7 +70,8 @@
           <div class="item static"><span class="item-ico o">{!! $ico('money') !!}</span><span class="item-body"><span class="item-title">Choose a plan</span><span class="item-sub">After approval, from &#8369;{{ collect($plans)->min('price') }} a month</span></span></div>
         </div>
       </div>
-      <footer class="win-foot"><button type="button" class="btn" data-goto="license">{!! $ico('shield-check') !!} Verify my license</button><button type="button" class="btn ghost spacer" data-close>Look around first</button></footer>
+      {{-- Stacked: the main step first and full width, the way out under it, so neither button wraps or sits off to one side. --}}
+      <footer class="win-foot stack"><button type="button" class="btn" data-goto="license">{!! $ico('shield-check') !!} Verify my license</button><button type="button" class="btn ghost" data-close>Look around first</button></footer>
     </section>
 
     {{-- license: send it (also after a rejection, with the reason on top) --}}
@@ -217,6 +218,9 @@
     win.classList.remove('narrow', 'mid', 'wide');
     win.classList.add(s || 'mid');
   }
+  // A window opened by itself (the welcome one, on the first log in) puts the keyboard on the window, not on its close button, so
+  // no orange ring sits on the X before anyone has touched anything. Tab still reaches every button.
+  function park() { win.setAttribute('tabindex', '-1'); win.focus({ preventScroll: true }); }
   function show(view) {
     TB.goto(win, view);
     size(view);
@@ -228,7 +232,7 @@
     var s = dlg.getAttribute('data-start');
     return s === 'welcome' || s === 'sent' || s === 'paid' ? (s === 'welcome' ? 'welcome' : s) : s;
   }
-  window.TBUnlock = function (view) { show(view || (dlg.getAttribute('data-start') === 'sent' || dlg.getAttribute('data-start') === 'paid' ? 'plans' : start())); TB.open('unlockDlg'); };
+  window.TBUnlock = function (view) { show(view || (dlg.getAttribute('data-start') === 'sent' || dlg.getAttribute('data-start') === 'paid' ? 'plans' : start())); TB.open('unlockDlg'); park(); };
   dlg.addEventListener('click', function (e) { var g = e.target.closest('[data-goto]'); if (g) { setTimeout(function () { size(g.getAttribute('data-goto')); }, 0); } });
 
   // A locked teacher: the buttons that would open a teaching window open this window instead.
@@ -242,7 +246,7 @@
       e.preventDefault(); e.stopPropagation();
       var s = dlg.getAttribute('data-start');
       show(s === 'welcome' || s === 'sent' ? (s === 'welcome' ? 'license' : 'waiting') : s);
-      TB.open('unlockDlg');
+      TB.open('unlockDlg'); park();
     }, true);
   }
 
@@ -336,7 +340,7 @@
   });
   fit(); pick();
 
-  if (dlg.getAttribute('data-auto') === '1') { show(dlg.getAttribute('data-start')); TB.open('unlockDlg'); }
+  if (dlg.getAttribute('data-auto') === '1') { show(dlg.getAttribute('data-start')); TB.open('unlockDlg'); park(); }
   if (locked) {
     // The Activities page opens Generate by itself when asked to (?generate=1): a locked teacher gets this window instead.
     setTimeout(function () { var g = document.getElementById('genDlg'); if (g && g.open) { g.close(); window.TBUnlock(); } }, 0);

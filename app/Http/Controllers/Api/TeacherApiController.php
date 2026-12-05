@@ -50,7 +50,7 @@ class TeacherApiController extends Controller
                 'alerts' => $counts['unread'],
                 'news' => $counts['news'],
                 'claim' => $counts['claim'],
-                'credits' => (int) $teacher->free_generation_credits_remaining,
+                'credits' => app(\App\Services\TeacherPlanService::class)->creditsLeft($teacher),
             ],
             // One line per child who needs support, the same words as the website's banner.
             'needsSupport' => $support->take(3)->map(fn (array $a) => ['name' => trim($a['learner']->first_name.' '.$a['learner']->last_name), 'title' => $a['title'], 'why' => $a['why']])->values(),

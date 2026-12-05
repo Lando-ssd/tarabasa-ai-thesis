@@ -13,13 +13,15 @@
 @section('title', 'Activities | TaraBasa AI')
 
 @section('content')
+@php $allow = app(\App\Services\TeacherPlanService::class)->allowance($teacher); @endphp
 <div class="head">
   <div>
     <h1>Activities</h1>
     <p class="sub">New drafts wait in To review. Place each one in the level it belongs to. Everything approved is in My activities.</p>
   </div>
   <div class="head-actions">
-    <span class="credit">@include('learner._badge-icon', ['icon' => 'sparkle', 'class' => 'ico']) {{ $teacher->free_generation_credits_remaining }} free {{ $teacher->free_generation_credits_remaining === 1 ? 'credit' : 'credits' }}</span>
+    {{-- What is left to write with: the plan's generations this week (sharing adds none), set by TeacherPlanService::allowance. --}}
+    <span class="credit {{ $allow['out'] ? 'out' : '' }}" @if ($allow['hint']) title="{{ $allow['hint'] }}" @endif>@include('learner._badge-icon', ['icon' => $allow['left'] === null ? 'lock-simple' : 'sparkle', 'class' => 'ico']) {{ $allow['chip'] }}</span>
     <button type="button" class="btn" data-open="genDlg">@include('learner._badge-icon', ['icon' => 'sparkle', 'class' => 'ico']) Generate activities</button>
   </div>
 </div>
@@ -31,7 +33,7 @@
 @if ($locked)
   <div class="alert amber" style="padding:10px 16px">
     <span class="alert-ico" style="width:36px;height:36px;font-size:20px">@include('learner._badge-icon', ['icon' => 'lock-simple', 'class' => 'ico'])</span>
-    <div><b style="font-size:19px">Sorting, editing, rejecting and assigning are locked</b><span class="d">They unlock when your school verification is approved. You can still generate and read your drafts.</span></div>
+    <div><b style="font-size:19px">Sorting, editing, rejecting and assigning are locked</b><span class="d">@if (config('plans.required'))They unlock once your license is verified and you have a plan. You can still read your drafts.@else They unlock when your school verification is approved. You can still generate and read your drafts.@endif</span></div>
   </div>
 @endif
 

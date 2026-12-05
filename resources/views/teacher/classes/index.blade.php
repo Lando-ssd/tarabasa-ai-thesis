@@ -42,7 +42,7 @@
       <b>Class Management is locked</b>
       <span class="d">
         @if ($teacher->status === 'Pending')
-          Your school verification is still pending. Once approved, you can create classes and add learners. In the meantime, Generate Activities works with your free credits.
+          Once your license is verified and you have a plan, you can create classes and add learners.
         @else
           Your teacher registration wasn't approved, so Class Management isn't available on this account. Contact your school's TaraBasa admin if you believe this is a mistake.
         @endif

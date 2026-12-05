@@ -13,6 +13,7 @@ use App\Support\ActivityFit;
 use App\Support\GradeMatch;
 use App\Support\GenerationBasis;
 use App\Support\ReadingLevel;
+use App\Support\SkillGrades;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
@@ -256,9 +257,8 @@ class TeacherActivityService
     }
 
     /**
-     * Share to the Repository (Step 8): free or paid, once for each activity, and 2 free credits for the Teacher. Done under a lock
-     * and checked again inside it: two taps at the same moment used to both pass the first check, list the activity twice and pay
-     * out the 2 credits twice.
+     * Share to the Repository (Step 8): free or paid, once for each activity. Sharing adds no credits or generations. Done under a
+     * lock and checked again inside it: two taps at the same moment used to both pass the first check and list the activity twice.
      *
      * @param  array<string, mixed>  $validated  already checked with shareRules()
      */
@@ -351,7 +351,7 @@ class TeacherActivityService
 
         if (! config('plans.required') && $teacher->free_generation_credits_remaining <= 0) {
             $reason = $teacher->status === 'Active'
-                ? 'Share an approved activity to the Repository to earn 2 more.'
+                ? 'They are used up.'
                 : 'More free credits unlock once your school verification is approved.';
 
             throw ValidationException::withMessages(['credits' => "You're out of free generation credits. {$reason}"]);
@@ -377,6 +377,11 @@ class TeacherActivityService
         // immediate, specific message.
         if (! in_array($validated['activity_type'], $competencies[$validated['competency']]['activity_types'], true)) {
             throw ValidationException::withMessages(['activity_type' => 'That activity type isn\'t available for the selected skill.']);
+        }
+
+        // The skill must be one this grade writes (Grade 1 Foundational Reading only, Grade 2 adds Fluency, Grade 3 adds Comprehension).
+        if ($refusal = SkillGrades::refusal($validated['grade_level'], $validated['competency'])) {
+            throw ValidationException::withMessages(['competency' => $refusal]);
         }
 
         // "Write it for my class": the basis is worked out here, on the server, from the class's own readings, never taken from input.

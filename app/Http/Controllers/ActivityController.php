@@ -100,7 +100,7 @@ class ActivityController extends Controller
 
         $basis = GenerationBasis::forClass($class, $data['activity_type'] ?? null);
 
-        return response()->json(['ok' => true, 'enough' => $basis['enough'], 'lines' => $basis['lines']]);
+        return response()->json(['ok' => true, 'enough' => $basis['enough'], 'lines' => $basis['lines'], 'facts' => $basis['facts']]);
     }
 
     /**
@@ -184,12 +184,11 @@ class ActivityController extends Controller
             'competencies' => config('activity_competencies.competencies'),
             'typeLabels' => config('activity_competencies.activity_type_labels'),
             'bands' => config('activity_levels.bands'),
+            'shapes' => \App\Support\SkillGrades::shapeMap(),
             'levelInfo' => config('activity_levels.info'),
             'maxPerLevel' => (int) config('activity_levels.max_per_level'),
             'have' => $this->haveCounts($activities),
             'generation' => ActivityGeneration::noticeFor($teacher->id),
-            // Approved activities not yet shared: what earns a teacher with no credits more.
-            'shareable' => $activities->where('status', 'Approved')->where('shared_to_repository', false)->count(),
             'openGenerate' => $request->boolean('generate') || old('form') === 'generate',
             // The classes a request can be written for: this school year's, with the grade each one holds.
             'genClasses' => SchoolClass::where('teacher_id', $teacher->id)->orderBy('name')->get()
