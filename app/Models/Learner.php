@@ -59,6 +59,8 @@ class Learner extends Model implements AuthenticatableContract
         'interests',
         'reading_rung',
         'rung_changed_at',
+        'reading_band',
+        'reading_band_rung',
     ];
 
     protected $hidden = [
@@ -125,6 +127,12 @@ class Learner extends Model implements AuthenticatableContract
     public function promotionRecords(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(PromotionRecord::class);
+    }
+
+    /** Every finished first reading check (normally one), newest last. */
+    public function readingChecks(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ReadingCheck::class);
     }
 
     public function readingSessions(): \Illuminate\Database\Eloquent\Relations\HasMany

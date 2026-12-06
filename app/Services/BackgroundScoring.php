@@ -251,12 +251,12 @@ class BackgroundScoring
             ScoringJob::READING => $this->reading->recordAttempt($learner, $activity, $audio, $job->params['answers'] ?? null, $this->readingAi),
             ScoringJob::PRACTICE => $this->reading->recordPractice($learner, $activity, $audio, $this->readingAi),
             ScoringJob::REREAD => $this->reading->recordFreeReattempt($activity, $audio, $this->readingAi),
-            ScoringJob::DIAGNOSTIC => $this->executeDiagnostic($learner, $activity, $audio),
+            ScoringJob::DIAGNOSTIC => $this->executeDiagnostic($learner, $activity, $audio, $job->params ?? []),
             default => throw new \LogicException("Unknown scoring kind {$job->kind}"),
         };
     }
 
-    private function executeDiagnostic(Learner $learner, Activity $activity, UploadedFile $audio): array
+    private function executeDiagnostic(Learner $learner, Activity $activity, UploadedFile $audio, array $params = []): array
     {
         $state = $this->diagnostic->diagnosticState($learner);
 
@@ -269,7 +269,7 @@ class BackgroundScoring
             throw ValidationException::withMessages(['audio' => 'That reading was already counted. Please go on to the next one.']);
         }
 
-        return $this->diagnostic->recordAttempt($learner, $state, $activity, $audio, $this->readingAi);
+        return $this->diagnostic->recordAttempt($learner, $state, $activity, $audio, $this->readingAi, $params['answers'] ?? [], $params['looked_back'] ?? []);
     }
 
     // ------------------------------------------------------------------ is a worker alive

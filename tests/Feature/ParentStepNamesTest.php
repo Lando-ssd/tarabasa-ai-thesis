@@ -245,14 +245,20 @@ class ParentStepNamesTest extends TestCase
     {
         [$parentUser, $p] = $this->parent();
         $kid = $this->child($p, 'Rosa', 0, false);
+        $a = $this->activity($this->teacher());
 
-        $finish = new \ReflectionMethod(LearnerDiagnosticService::class, 'finishDiagnostic');
-        $tiers = \App\Support\DiagnosticPlacement::ladder();
-        $finish->invoke(app(LearnerDiagnosticService::class), $kid, $tiers[1], 75.0, true);
+        // A check that ended after the words: the letters were passed, the words were not (Word Builder, rung 1).
+        $part = fn (string $name, bool $passed) => ['part' => $name, 'activity_id' => $a->id, 'title' => 'Farm words', 'correct' => $passed ? 9 : 3, 'total' => 10,
+            'notSure' => 0, 'percent' => $passed ? 90.0 : 30.0, 'passed' => $passed, 'channel' => 'web', 'session' => ['accuracy_percent' => $passed ? 90.0 : 30.0]];
+        $state = ['version' => 3, 'steps' => [], 'index' => 2, 'results' => [$part('letters', true), $part('words', false)], 'level_before' => null, 'started_at' => now()->toIso8601String(), 'is_first_ever_reading' => true];
+
+        (new \ReflectionMethod(LearnerDiagnosticService::class, 'finish'))
+            ->invoke(app(LearnerDiagnosticService::class), $kid, $state, 'web');
 
         $text = Notification::where('recipient_user_id', $parentUser->id)->where('type', Notification::TYPE_LEVEL_CONFIRMED)->value('message');
-        $this->assertSame("Rosa's first reading check is done. Rosa starts on the Word Builder step.", $text);
+        $this->assertStringStartsWith("Rosa's first reading check is done. Rosa starts on the Word Builder step.", $text);
         $this->assertStringNotContainsString('Beginning', $text);
+        $this->assertStringNotContainsString('Non-reader', $text);
     }
 
     public function test_old_alerts_to_a_parent_lose_the_school_words_but_a_teacher_keeps_them(): void

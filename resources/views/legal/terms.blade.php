@@ -166,7 +166,8 @@
   <div class="lg-scroll"><table class="lg-table">
     <thead><tr><th>Version</th><th>What changed</th></tr></thead>
     <tbody>
-      <tr><td>{{ config('legal.version') }}</td><td>No change to these terms. The Refund Policy changed: it now speaks of teacher generations instead of credits, to match the plans. Each plan gives a number of generations a week, and sharing an activity adds none.</td></tr>
+      <tr><td>{{ config('legal.version') }}</td><td>No change to these terms. The Privacy Policy and the Parent and Guardian Consent changed: a parent no longer describes how the child reads, and the child's level comes only from the child's first reading check, whose record we keep.</td></tr>
+      <tr><td>2026-12-05</td><td>No change to these terms. The Refund Policy changed: it now speaks of teacher generations instead of credits, to match the plans. Each plan gives a number of generations a week, and sharing an activity adds none.</td></tr>
       <tr><td>2026-12-03</td><td>The Teachers section adds the license check and the plans. The Payments section says teacher plans use the demo checkout, and that a parent's payment for a shared activity is meant for the teacher who shared it once real payments begin. The Privacy Policy changed to match.</td></tr>
       <tr><td>2026-11-27.2</td><td>The demo checkout named in the Payments section also runs in the phone app. The Privacy Policy and the Refund Policy changed to match.</td></tr>
       <tr><td>2026-11-27</td><td>No change to these terms. The Privacy Policy changed: the phone app now also asks the speech and activity services to wake up, as the website already does.</td></tr>

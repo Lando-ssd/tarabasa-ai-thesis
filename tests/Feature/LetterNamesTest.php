@@ -247,7 +247,7 @@ class LetterNamesTest extends TestCase
     {
         return Learner::create([
             'learner_code' => LearnerCode::generate(), 'first_name' => 'Mia', 'last_name' => 'Cruz', 'grade_level' => 'Grade 1',
-            'pin' => '1234', 'avatar_id' => 'A', 'mastery_level' => null, 'reading_stage' => 'starting', 'placement_answers' => null,
+            'pin' => '1234', 'avatar_id' => 'A', 'mastery_level' => null,
         ]);
     }
 
@@ -265,26 +265,35 @@ class LetterNamesTest extends TestCase
         $shown = Activity::find($service->currentActivityId($service->diagnosticState($kid)));
         $letters = explode(' ', $shown->reference_text);
 
-        // Everything but the last two letters named exactly; the last two written together as one word.
+        // The check's row is ten letters. The first four are named one by one; the other six are written as three words of two
+        // letters each (taken at face value that is 4 of 10, so the check would end here as a Non-reader on letters).
+        $this->assertCount(10, $letters);
         $feedback = [];
         $heard = [];
         foreach (array_slice($letters, 0, 4) as $l) {
             $feedback[] = [$l, $l, 'cor'];
             $heard[] = [$l, 1];
         }
-        $pair = $letters[4].$letters[5];
-        $feedback[] = [$letters[4], $pair, 'sub'];
-        $feedback[] = [$letters[5], null, 'del'];
-        $heard[] = [$pair, 1];
+        foreach ([[4, 5], [6, 7], [8, 9]] as [$x, $y]) {
+            $pair = $letters[$x].$letters[$y];
+            $feedback[] = [$letters[$x], $pair, 'sub'];
+            $feedback[] = [$letters[$y], null, 'del'];
+            $heard[] = [$pair, 1];
+        }
 
-        Http::fake(['reading.test/analyze' => Http::response($this->scored($feedback, $heard, 66.67))]);
+        Http::fake(['reading.test/analyze' => Http::response($this->scored($feedback, $heard, 40.0))]);
 
-        // 66.67 is under the 70 line, so before this the check ended here on the lowest step. All six were named.
+        // All ten were named, so after the repair the letters are passed and the check goes on.
         $this->post(route('learner.diagnostic.record'), ['audio' => UploadedFile::fake()->create('r.webm', 30, 'audio/webm')])
             ->assertOk()->assertSee('Keep Going');
 
-        $this->assertSame('phonics_easy', $service->diagnosticState($kid)['current_tier']);
-        $this->assertEquals(100.0, ReadingSession::where('learner_id', $kid->id)->first()->accuracy_percent);
+        // The check goes on to the words (nothing is saved to the child's readings until it ends).
+        $state = $service->diagnosticState($kid);
+        $this->assertSame(1, $state['index']);
+        $this->assertSame('words', $state['steps'][$state['index']]['part']);
+        $this->assertSame(10, $state['results'][0]['correct']);
+        $this->assertTrue($state['results'][0]['passed']);
+        $this->assertEquals(100.0, $state['results'][0]['percent']);
     }
 
     public function test_a_letters_row_in_a_game_is_heard_when_the_letters_were_named(): void

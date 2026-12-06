@@ -62,7 +62,7 @@ class ClassController extends Controller
 
         $classes = SchoolClass::where('teacher_id', $teacher->id)
             ->where('school_year', $selectedYear)
-            ->with(['learners.promotionRecords.releasedFromClass', 'learners.readingSessions'])
+            ->with(['learners.promotionRecords.releasedFromClass', 'learners.readingSessions', 'learners.readingChecks'])
             ->orderBy('name')
             ->get();
 

@@ -11,7 +11,7 @@ use App\Models\Teacher;
  *
  * Three rules stand in the way, in this order. (1) Grade: a class holds ONE grade, so a Grade 2 learner cannot join a
  * Grade 1 class, with no exception (a teacher who handles several grades opens one class for each). (2) Non-readers
- * and readers never share a class: a child whose reading check did not get past letters cannot join a class that has
+ * and readers never share a class: a child whose reading check stopped at the letters or the words (Non-reader) cannot join a class that has
  * a child who can read, and the other way round. (3) Reading level: below.
  *
  * A teacher's own instruction: a class is taught at one general level, and a learner who already reads at a high level
@@ -34,10 +34,15 @@ class ClassLevel
     /** Where the child reads, as a Phil-IRI band, or null when nothing is known about them. */
     public static function bandOf(Learner $learner): ?string
     {
+        // A child checked with the first reading check of December 2026 or later: the level it gave (or where practice moved them).
+        if ($learner->reading_band !== null) {
+            return ReadingLevel::band($learner);
+        }
+
         $readiness = ReadingLevel::readiness($learner);
 
-        // What a parent said at sign up is a starting point, not a measured level, so it is never used to turn a child away.
-        if ($readiness === null || $readiness['source'] === 'parent') {
+        // Only a measured level counts: a child who has not done the check is never turned away.
+        if ($readiness === null) {
             return null;
         }
 

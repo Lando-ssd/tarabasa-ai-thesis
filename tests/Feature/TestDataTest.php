@@ -137,11 +137,14 @@ class TestDataTest extends TestCase
         $this->assertSame(20, app(TestDataService::class)->remove());
 
         $this->assertSame([$keep->id, $lookalike->id], User::orderBy('id')->pluck('id')->all());
-        foreach (['learners', 'classes', 'reading_sessions', 'activities', 'activity_assignments', 'open_repository_listings', 'parent_learners', 'learner_badges', 'personal_word_bank'] as $table) {
+        foreach (['learners', 'classes', 'reading_sessions', 'reading_checks', 'activity_assignments', 'open_repository_listings', 'parent_learners', 'learner_badges', 'personal_word_bank'] as $table) {
             if (Schema::hasTable($table)) {
                 $this->assertDatabaseCount($table, 0);
             }
         }
+
+        // The reading check's own letters, words and stories are the app's, made on first use, so they stay. Nothing else does.
+        $this->assertSame(0, \DB::table('activities')->where(fn ($q) => $q->whereNull('purpose')->orWhere('purpose', '!=', 'diagnostic'))->count());
     }
 
     public function test_the_live_site_needs_its_own_password_and_pin_and_never_prints_them(): void
@@ -228,11 +231,14 @@ class TestDataTest extends TestCase
 
         $this->assertSame($accounts, app(TestDataService::class)->remove());
 
-        foreach (['users', 'learners', 'classes', 'reading_sessions', 'activities', 'activity_assignments', 'open_repository_listings', 'parent_learners', 'learner_badges', 'personal_word_bank'] as $table) {
+        foreach (['users', 'learners', 'classes', 'reading_sessions', 'reading_checks', 'activity_assignments', 'open_repository_listings', 'parent_learners', 'learner_badges', 'personal_word_bank'] as $table) {
             if (Schema::hasTable($table)) {
                 $this->assertDatabaseCount($table, 0);
             }
         }
+
+        // The reading check's own letters, words and stories are the app's, made on first use, so they stay. Nothing else does.
+        $this->assertSame(0, \DB::table('activities')->where(fn ($q) => $q->whereNull('purpose')->orWhere('purpose', '!=', 'diagnostic'))->count());
     }
 
     public function test_a_practice_copy_will_not_add_more_with_a_different_password(): void

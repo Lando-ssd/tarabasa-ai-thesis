@@ -389,6 +389,8 @@
           $moveTo = $others->filter(fn ($o) => $o->acceptsGrade($l->grade_level));
           $movedUp = \App\Support\LevelMoves::latestUp($l->readingSessions, $l);
           $childGradeOff = ! $c->acceptsGrade($l->grade_level);
+          // The first reading check's record (December 2026 or later); null for a child checked before, or not yet.
+          $chk = $l->readingChecks->whereNotNull('finished_at')->sortByDesc('finished_at')->first();
       @endphp
       <section class="win-view" data-view="learner-{{ $l->id }}" hidden>
         <header class="win-head">
@@ -413,28 +415,26 @@
             <div class="fact"><b>{{ $l->readingDayStreak() }}</b><span>Days in a row</span></div>
           </div>
           @php $pf = \App\Support\LearnerProfile::forTeacher($l); @endphp
-          <div class="block profile">
-            <span class="eyebrow">What the parent shared</span>
-            <dl class="pf">
-              <div><dt>How the parent describes {{ $l->first_name }}'s reading</dt><dd>{{ $pf['stage'] ?? 'Not given' }}</dd></div>
-              @if ($pf['language'])<div><dt>Home language</dt><dd>{{ $pf['language'] }}</dd></div>@endif
-              @if ($pf['supports'])<div><dt>What helps most</dt><dd>{{ implode(', ', $pf['supports']) }}</dd></div>@endif
-              @if ($pf['interests'])<div><dt>Topics {{ $l->first_name }} likes</dt><dd>{{ implode(', ', $pf['interests']) }}</dd></div>@endif
-            </dl>
-            @if ($pf['answers'])
-              <details class="pf-more"><summary>The parent's answers to the three questions</summary>
-                <ul>@foreach ($pf['answers'] as $qa)<li>{{ $qa['question'] }} <b>{{ $qa['answer'] }}</b></li>@endforeach</ul>
-              </details>
-            @endif
-          </div>
+          @if ($pf['language'] || $pf['supports'] || $pf['interests'])
+            <div class="block profile">
+              <span class="eyebrow">What the parent shared</span>
+              <dl class="pf">
+                @if ($pf['language'])<div><dt>Home language</dt><dd>{{ $pf['language'] }}</dd></div>@endif
+                @if ($pf['supports'])<div><dt>What helps most</dt><dd>{{ implode(', ', $pf['supports']) }}</dd></div>@endif
+                @if ($pf['interests'])<div><dt>Topics {{ $l->first_name }} likes</dt><dd>{{ implode(', ', $pf['interests']) }}</dd></div>@endif
+              </dl>
+            </div>
+          @endif
           <div class="block profile">
             <span class="eyebrow">Where {{ $l->first_name }} reads now</span>
             @if ($pf['check']['done'])
               <p><b>{{ $pf['check']['step'] }}</b> step, {{ $pf['check']['band'] }}. From the first reading check, then updated by each reading.</p>
+              @if ($chk)
+                <div style="margin-top:8px"><button type="button" class="btn small ghost" data-goto="check-{{ $l->id }}">@include('learner._badge-icon', ['icon' => 'list-checks', 'class' => 'ico']) How the level was worked out</button></div>
+              @endif
             @else
-              <p>The first reading check has not been done yet. It starts at {{ $pf['startsAt'] ?? 'the first step' }}, from what the parent shared, and moves up or down by itself.</p>
+              <p>The first reading check has not been done yet. {{ $l->first_name }} does it on their own account the first time they sign in: ten letters, ten words, then up to three stories with five questions each. The level comes only from that check.</p>
             @endif
-            @if ($pf['mismatch'])<p class="note" style="margin-top:6px">{{ $pf['mismatch'] }}</p>@endif
             <div class="bestfit">
               <b>What suits {{ $l->first_name }} now</b>
               <span>{{ $pf['bestFit']['step'] }}: {{ $pf['bestFit']['skill'] }} ({{ $pf['bestFit']['code'] }}). {{ ucfirst($pf['bestFit']['level']) }} activities, {{ $pf['bestFit']['words'] }}.</span>
@@ -513,6 +513,26 @@
           <button type="button" class="btn ghost small" data-goto="learners">Back to class</button>
         </footer>
       </section>
+
+      @if ($chk)
+        {{-- ---------- the first reading check's record (Phil-IRI Forms 3 and 4, in short) ---------- --}}
+        <section class="win-view" data-view="check-{{ $l->id }}" hidden>
+          <header class="win-head">
+            <div class="win-titles">
+              <button type="button" class="back" data-goto="learner-{{ $l->id }}">@include('learner._badge-icon', ['icon' => 'caret-left', 'class' => 'ico']) {{ $l->first_name }} {{ $l->last_name }}</button>
+              <h2>First reading check</h2>
+              <p class="win-meta">{{ $l->first_name }} {{ $l->last_name }} · {{ $chk->grade_level }} · {{ $chk->finished_at?->timezone('Asia/Manila')->format('M j, Y') }}</p>
+            </div>
+            <button type="button" class="x" data-close aria-label="Close">@include('learner._badge-icon', ['icon' => 'x', 'class' => 'ico'])</button>
+          </header>
+          <div class="win-body">
+            @include('partials.check-record', ['check' => $chk, 'learner' => $l, 'audience' => 'teacher'])
+          </div>
+          <footer class="win-foot">
+            <button type="button" class="btn ghost small" data-goto="learner-{{ $l->id }}">Back</button>
+          </footer>
+        </section>
+      @endif
 
       @unless ($past)
         {{-- ---------- take this learner out of the class (the child is not deleted) ---------- --}}

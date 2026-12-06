@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Activity;
 use App\Models\ActivityAssignment;
 use App\Models\Learner;
+use App\Models\ReadingCheck;
 use App\Models\OpenRepositoryListing;
 use App\Models\ReadingSession;
 use App\Models\SchoolClass;
@@ -12,6 +13,7 @@ use App\Models\Teacher;
 use App\Models\User;
 use App\Support\ClassLevel;
 use App\Support\DiagnosticPlacement;
+use App\Support\PhilIri;
 use App\Support\PinRules;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -145,7 +147,7 @@ class TestDataService
             foreach ($classes as [$section, $grade, $kind]) {
                 $steps = [];
                 for ($n = 0; $n < $more['children_per_class']; $n++) {
-                    $steps[] = $kind === 'starters' ? 0 : $more['steps'][$grade][$n % count($more['steps'][$grade])];
+                    $steps[] = $kind === 'starters' ? ($n % 4 === 3 ? 1 : 0) : $more['steps'][$grade][$n % count($more['steps'][$grade])];
                 }
                 rsort($steps); // Independent readers join first: they set the general level of the class (ClassLevel).
                 $children = [];
@@ -345,7 +347,7 @@ class TestDataService
             $lines[] = "  {$user->first_name} {$user->last_name}  |  {$user->email}";
             foreach ($user->parentProfile->learners()->with('schoolClass')->get() as $learner) {
                 $where = $learner->schoolClass?->name ?? 'no class yet';
-                $check = $learner->reading_rung === null ? 'no reading check yet' : \App\Support\ReadingLevel::bandLabel(\App\Support\ReadingLevel::bandForRung((int) $learner->reading_rung));
+                $check = $learner->mastery_level === null ? 'no reading check yet' : \App\Support\ReadingLevel::bandLabel(\App\Support\ReadingLevel::band($learner));
                 $lines[] = "      {$learner->learner_code}  {$learner->first_name} {$learner->last_name}, {$learner->grade_level}, {$where}, {$check}";
             }
         }
@@ -437,17 +439,11 @@ class TestDataService
 
     private function makeChild(User $guardian, string $first, string $family, string $grade, ?int $rung, string $pin): Learner
     {
-        $stage = match (true) {
-            $rung === null, $rung === 0 => 'letters',
-            $rung === 1 => 'blending',
-            $rung <= 3 => 'sentences',
-            default => 'independent',
-        };
-
+        // The Parent no longer says how the child reads (December 2026): the level comes only from the reading check below.
         return app(ParentChildService::class)->create($guardian, [
             'first_name' => $first, 'middle_name' => null, 'last_name' => $family, 'grade_level' => $grade,
             'avatar_id' => \App\Http\Controllers\LearnerController::AVATARS[strlen($first.$family) % 8], 'theme_color' => 'blue',
-            'reading_stage' => $stage, 'q1' => 'unsure', 'q2' => 'unsure', 'q3' => 'unsure', 'pin' => $pin, 'parent_consent' => true,
+            'pin' => $pin, 'parent_consent' => true,
         ]);
     }
 
@@ -485,7 +481,11 @@ class TestDataService
         $level = ReadingProgression::levelForRung($rung);
         $checkedAt = now()->subDays(15)->setTime(9, $seed % 50);
 
-        $learner->update(['mastery_level' => $level, 'reading_rung' => $rung, 'rung_changed_at' => $checkedAt]);
+        $placement = $this->sampleCheck($learner, $rung, $checkedAt, $seed);
+        $learner->update([
+            'mastery_level' => $level, 'reading_rung' => $rung, 'rung_changed_at' => $checkedAt,
+            'reading_band' => $placement['band'], 'reading_band_rung' => $placement['rung'],
+        ]);
         $this->reading($learner, $set[0], $kind === 'support' ? 66 : 83, $checkedAt, 'Diagnostic', $seed);
 
         // [which text (0 = A, 1 = B), accuracy, days ago]
@@ -504,6 +504,93 @@ class TestDataService
 
         $count = count($plan);
         $learner->update(['points' => $count * 15 + ($kind === 'strong' ? 20 : 0), 'streak' => $count > 0 ? 1 + ($seed % 3) : 0]);
+    }
+
+    /**
+     * A made-up first reading check that places the child on $rung, worked out with the real rules (PhilIri and
+     * LearnerDiagnosticService::placement) on the bank's real letters, words, stories and questions, so the teacher's "How
+     * the level was worked out" window shows a full record. The check never places a child on rung 3 (it gives 0, 1, 2, 4, 5
+     * or 6): such a child is recorded as placed on rung 2 and moved up by practice afterwards.
+     *
+     * @return array{band: string, rung: int}
+     */
+    private function sampleCheck(Learner $learner, int $rung, Carbon $when, int $seed): array
+    {
+        $ids = app(DiagnosticBank::class)->checkIds();
+        $pick = fn (array $list) => Activity::find($list[$seed % max(1, count($list))] ?? 0);
+
+        // [letters right of 10, words right of 10 or null when not reached, [story grade => [word reading aimed at, questions right]]]
+        [$lettersRight, $wordsRight, $plan] = match (true) {
+            $rung === 0 => [4, null, []],
+            $rung === 1 => [9, 5, []],
+            $rung <= 3 => [10, 9, [1 => [86, 2]]],
+            $rung === 4 => [10, 10, [1 => [95, 4], 2 => [88, 2]]],
+            $rung === 5 => [10, 10, [1 => [98, 5], 2 => [94, 4], 3 => [87, 2]]],
+            default => [10, 10, [1 => [99, 5], 2 => [97, 5], 3 => [95, 4]]],
+        };
+
+        $results = [];
+        foreach (['letters' => $lettersRight, 'words' => $wordsRight] as $part => $right) {
+            if ($right === null || ! ($activity = $pick($ids[$part]))) {
+                continue;
+            }
+            $total = (int) $activity->word_count;
+            $percent = round($right / max(1, $total) * 100, 1);
+            $results[] = [
+                'part' => $part, 'activity_id' => $activity->id, 'title' => $activity->title, 'correct' => $right, 'total' => $total,
+                'notSure' => 0, 'percent' => $percent, 'passed' => $percent >= (float) config('diagnostic.check.go_on_at'),
+            ];
+        }
+
+        foreach ($plan as $grade => [$aim, $right]) {
+            if (! ($story = $pick($ids['stories'][$grade] ?? []))) {
+                continue;
+            }
+            $words = (int) $story->word_count;
+            $miscues = (int) round($words * (100 - $aim) / 100);
+            $wordScore = PhilIri::wordScore($words, $miscues);
+            $wordBand = PhilIri::wordBand($wordScore);
+
+            $items = [];
+            foreach (array_values($story->follow_up_questions ?: []) as $i => $q) {
+                $correct = $i < $right;
+                $items[] = [
+                    'kind' => $q['kind'] ?? 'literal', 'question' => $q['question'] ?? '',
+                    'picked' => $correct ? $q['answer'] : collect($q['choices'] ?? [])->first(fn ($c) => $c !== $q['answer']),
+                    'answer' => $q['answer'] ?? null, 'correct' => $correct, 'lookedBack' => $i === 1,
+                ];
+            }
+            $comprehension = PhilIri::comprehensionScore($right, count($items));
+            $comprehensionBand = $comprehension === null ? null : PhilIri::comprehensionBand($comprehension);
+            $seconds = (int) round($words * 60 / (35 + $grade * 10 + $seed % 9));
+
+            $results[] = [
+                'part' => 'story', 'grade' => $grade, 'activity_id' => $story->id, 'title' => $story->title,
+                'words' => $words, 'counted' => $words, 'notSure' => 0,
+                'miscues' => ['substitution' => intdiv($miscues + 1, 2), 'omission' => intdiv($miscues, 2), 'insertion' => 0, 'total' => $miscues],
+                'wordScore' => $wordScore, 'wordBand' => $wordBand,
+                'questions' => ['correct' => $right, 'total' => count($items), 'items' => $items],
+                'comprehension' => $comprehension, 'comprehensionBand' => $comprehensionBand,
+                'profile' => PhilIri::profile($wordBand, $comprehensionBand),
+                'seconds' => $seconds, 'speed' => PhilIri::speed($words, $seconds),
+            ];
+        }
+
+        $placement = LearnerDiagnosticService::placement((string) $learner->grade_level, $results);
+        $parts = array_values(array_filter($results, fn ($r) => $r['part'] !== 'story'));
+        $letters = collect($parts)->firstWhere('part', 'letters');
+        $words = collect($parts)->firstWhere('part', 'words');
+
+        ReadingCheck::create([
+            'learner_id' => $learner->id, 'grade_level' => (string) $learner->grade_level,
+            'letters_correct' => $letters['correct'] ?? null, 'letters_total' => $letters['total'] ?? null,
+            'words_correct' => $words['correct'] ?? null, 'words_total' => $words['total'] ?? null,
+            'parts' => $parts, 'stories' => array_values(array_filter($results, fn ($r) => $r['part'] === 'story')),
+            'band' => $placement['band'], 'start_rung' => $placement['rung'], 'channel' => 'web',
+            'started_at' => $when->copy()->subMinutes(12), 'finished_at' => $when,
+        ]);
+
+        return $placement;
     }
 
     private function reading(Learner $learner, Activity $activity, float $accuracy, Carbon $when, string $type, int $seed): void

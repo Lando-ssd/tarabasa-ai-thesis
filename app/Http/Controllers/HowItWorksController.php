@@ -150,22 +150,29 @@ class HowItWorksController extends Controller
         ];
     }
 
-    /** The first reading check's staircase, read from the config and the service it runs on. */
+    /** The first reading check (December 2026), read from the config it runs on. */
     private function firstCheck(): array
     {
-        $staircase = config('diagnostic.staircase');
-        $lettersPerItem = count(config('diagnostic.letters.sets.0.letters', []));
-        $lettersUpAt = (float) $staircase['letters_up_at'];
+        $check = config('diagnostic.check');
+        $perPart = count($check['letters'][0]['letters'] ?? []);
+        $goOn = (float) $check['go_on_at'];
+
+        $stories = [];
+        foreach ($check['stories'] as $grade => $rung) {
+            $stories[(int) $grade] = collect(config("diagnostic_bank.{$rung}.items"))
+                ->map(fn (array $item) => ['title' => $item['title'], 'words' => \App\Models\Activity::countWords($item['text'])])
+                ->all();
+        }
 
         return [
             'maxItems' => LearnerDiagnosticService::MAX_PASSAGES,
-            'upAt' => (int) $staircase['up_at'],
-            'downBelow' => (int) $staircase['down_below'],
-            'stopTo' => (int) $staircase['up_at'] - 1,
-            'lettersUpAt' => (int) $lettersUpAt,
-            'lettersPerItem' => $lettersPerItem,
-            // The fewest letters out of the six that reach the letters line (5 of 6 at 80 percent).
-            'lettersNeeded' => $lettersPerItem > 0 ? (int) ceil($lettersUpAt / 100 * $lettersPerItem - 1e-9) : 0,
+            'perPart' => $perPart,
+            'goOnAt' => (int) $goOn,
+            'goOnNeeded' => $perPart > 0 ? (int) ceil($goOn / 100 * $perPart - 1e-9) : 0,
+            'questions' => (int) $check['questions_per_story'],
+            'word' => $check['word_reading'],
+            'comp' => $check['comprehension'],
+            'stories' => $stories,
         ];
     }
 }

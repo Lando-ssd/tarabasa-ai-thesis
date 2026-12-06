@@ -53,24 +53,8 @@ class FirstCheckBankTest extends TestCase
 
         return Learner::create($o + [
             'learner_code' => LearnerCode::generate(), 'first_name' => "Kid{$n}", 'last_name' => 'Cruz', 'grade_level' => 'Grade 2',
-            'pin' => '1234', 'avatar_id' => 'A', 'mastery_level' => null, 'reading_stage' => 'sentences',
-            'placement_answers' => ['q1' => 'yes', 'q2' => 'yes', 'q3' => 'yes'],
+            'pin' => '1234', 'avatar_id' => 'A', 'mastery_level' => null,
         ]);
-    }
-
-    private function analysis(float $accuracy): array
-    {
-        $words = ['one', 'two', 'three'];
-
-        return [
-            'accuracy' => [
-                'accuracy_score' => $accuracy, 'spoken_word_count' => 3, 'substitutions' => 0, 'deletions' => 0, 'insertions' => 0,
-                'word_feedback' => array_map(fn ($w) => ['reference' => $w, 'spoken' => $w, 'status' => 'correct'], $words),
-            ],
-            'speed' => ['wcpm' => 80, 'speed_score' => 70],
-            'prosody' => ['prosody_score' => 60],
-            'word_timestamps' => array_map(fn ($w, $i) => ['word' => $w, 'start' => $i, 'end' => $i + .5, 'confidence' => 0.95], $words, array_keys($words)),
-        ];
     }
 
     // ------------------------------------------------------------- the bank itself
@@ -126,8 +110,11 @@ class FirstCheckBankTest extends TestCase
         $second = $bank->idsByRung();
 
         $this->assertSame($first, $second, 'a second look must find the same rows, not make more');
-        $this->assertSame(21, Activity::where('purpose', 'diagnostic')->count());
-        $this->assertSame(21, array_sum(array_map('count', $first)));
+        // 21 rows of the ladder, plus the check's own ten letter sets (3) and ten word sets (3).
+        $this->assertSame(27, Activity::where('purpose', 'diagnostic')->count());
+        $this->assertSame(21, array_sum(array_map('count', array_diff_key($first, [DiagnosticBank::CHECK_KEY => 1]))));
+        $this->assertCount(3, $first[DiagnosticBank::CHECK_KEY]['letters']);
+        $this->assertCount(3, $first[DiagnosticBank::CHECK_KEY]['words']);
 
         $a = Activity::find($first['passage_medium'][0]);
         $this->assertSame('passage_medium', $a->check_rung);
@@ -189,216 +176,92 @@ class FirstCheckBankTest extends TestCase
         $state = app(LearnerDiagnosticService::class)->ensureBundleGenerated($kid);
 
         Http::assertNothingSent();
-        $this->assertSame('phonics_hard', $state['current_tier'], 'a child described as reading simple sentences starts there');
-        $this->assertCount(21, collect($state['activity_ids'])->flatten());
-        $this->assertSame(0, ReadingSession::count());
+        // The same check for every child: ten letters, ten words, then a story of each grade, lowest first.
+        $this->assertSame(['letters', 'words', 'story', 'story', 'story'], array_column($state['steps'], 'part'));
+        $this->assertSame([1, 2, 3], array_values(array_filter(array_column($state['steps'], 'grade'))));
+        $this->assertSame(0, $state['index']);
+        $this->assertSame(0, ReadingSession::count(), 'nothing is saved until the check ends');
 
-        $activity = Activity::findOrFail(app(LearnerDiagnosticService::class)->currentActivityId($state));
-        $this->assertSame('phonics_hard', $activity->check_rung);
+        $service = app(LearnerDiagnosticService::class);
+        $letters = Activity::findOrFail($service->currentActivityId($state));
+        $this->assertTrue($letters->isLetterCheck());
+        $this->assertCount(10, explode(' ', $letters->reference_text));
+        $words = Activity::findOrFail($state['steps'][1]['activity_id']);
+        $this->assertCount(10, explode(' ', $words->reference_text));
+        foreach ($state['steps'] as $step) {
+            if ($step['part'] === 'story') {
+                $story = Activity::findOrFail($step['activity_id']);
+                $this->assertSame(['passage_easy', 'passage_medium', 'passage_hard'][$step['grade'] - 1], $story->check_rung);
+                $this->assertCount(5, $story->follow_up_questions);
+            }
+        }
 
         // And through the page a child actually opens.
-        $this->actingAs($this->learner(), 'learner')->get(route('learner.diagnostic.passage'))->assertOk()->assertSee('Read the sentences out loud.');
+        $this->actingAs($this->learner(), 'learner')->get(route('learner.diagnostic.passage'))->assertOk()->assertSee('Say the name of each letter.');
         Http::assertNothingSent();
     }
 
-    public function test_children_do_not_all_get_the_same_first_text_on_a_rung(): void
+    public function test_the_same_check_starts_for_a_child_of_any_grade_whatever_a_parent_said(): void
+    {
+        $service = app(LearnerDiagnosticService::class);
+        $parts = [];
+        foreach (['Grade 1', 'Grade 2', 'Grade 3'] as $grade) {
+            $parts[] = array_column($service->ensureBundleGenerated($this->learner(['grade_level' => $grade]))['steps'], 'part');
+        }
+
+        $this->assertSame($parts[0], $parts[1]);
+        $this->assertSame($parts[1], $parts[2]);
+        $this->assertSame('letters', $parts[0][0], 'every child starts on the letters');
+    }
+
+    public function test_children_do_not_all_get_the_same_first_set(): void
     {
         $service = app(LearnerDiagnosticService::class);
         $firsts = [];
         foreach (range(1, 3) as $i) {
             $state = $service->ensureBundleGenerated($this->learner());
-            $firsts[] = $state['activity_ids']['phonics_hard'][0];
+            $firsts[] = $state['steps'][0]['activity_id'];
         }
 
-        $this->assertCount(3, array_unique($firsts), 'three children in a row each start on a different one of the three texts');
+        $this->assertCount(3, array_unique($firsts), 'three children in a row each start on a different one of the three letter sets');
     }
 
-    public function test_the_staircase_climbs_revisits_with_a_new_text_and_saves_where_the_child_landed(): void
+    public function test_a_check_in_progress_is_kept_and_not_started_again(): void
     {
-        $kid = $this->learner(['reading_stage' => 'independent', 'placement_answers' => null, 'grade_level' => 'Grade 3']);
+        $service = app(LearnerDiagnosticService::class);
+        $kid = $this->learner();
+
+        $first = $service->ensureBundleGenerated($kid);
+        $again = $service->ensureBundleGenerated($kid);
+
+        $this->assertSame($first, $again);
+    }
+
+    public function test_a_check_saved_by_an_older_version_is_started_again_and_its_recording_is_refused_not_lost_in_a_404(): void
+    {
+        $kid = $this->learner();
+        $service = app(LearnerDiagnosticService::class);
+
+        // What the staircase version left in the cache (before December 2026).
+        \Illuminate\Support\Facades\Cache::put("diagnostic_state:{$kid->id}", [
+            'version' => 2, 'rungs' => DiagnosticPlacement::ladder(), 'activity_ids' => [], 'current_tier' => 'passage_medium',
+            'passages_done' => 1, 'level_before' => null, 'accuracy_history' => [], 'is_first_ever_reading' => true,
+        ], now()->addHours(6));
+        $this->assertSame(0, $service->currentActivityId($service->diagnosticState($kid)), 'an old state has no current item');
+
+        // A recording sent for the old check answers "no check in progress", the same as when none was started.
         $this->actingAs($kid, 'learner');
-        $service = app(LearnerDiagnosticService::class);
+        $this->post(route('learner.diagnostic.record'), ['audio' => UploadedFile::fake()->create('r.webm', 30, 'audio/webm')])->assertForbidden();
+        $token = $kid->createToken('t')->plainTextToken;
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->post('/api/learner/diagnostic/record', ['audio' => UploadedFile::fake()->create('r.webm', 30, 'audio/webm')], ['Accept' => 'application/json'])->assertForbidden();
 
-        $this->get(route('learner.diagnostic.passage'))->assertOk();
+        // Opening the check page starts a fresh one.
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($kid->fresh(), 'learner')->get(route('learner.diagnostic.passage'))->assertOk();
         $state = $service->diagnosticState($kid);
-        $this->assertSame('passage_medium', $state['current_tier']);
-        $first = $service->currentActivityId($state);
-
-        $sent = [];
-        Http::fake(['reading.test/analyze' => function ($request) use (&$sent) {
-            $sent[] = $request->body();
-            // down, then back up, then (cap) whatever
-            return Http::response($this->analysis([40, 95, 50][count($sent) - 1] ?? 50));
-        }]);
-
-        // 40%: down one rung to passage_easy.
-        $this->post(route('learner.diagnostic.record'), ['audio' => UploadedFile::fake()->create('r.webm', 30, 'audio/webm')])
-            ->assertOk()->assertSee('Keep Going');
-        $state = $service->diagnosticState($kid);
-        $this->assertSame('passage_easy', $state['current_tier']);
-        $this->assertSame(0, $state['variant_used']['passage_easy'], 'a rung not read yet starts with its first text');
-
-        // 95%: up again to passage_medium, which must be a DIFFERENT text from the first time.
-        $this->post(route('learner.diagnostic.record'), ['audio' => UploadedFile::fake()->create('r.webm', 30, 'audio/webm')])->assertOk();
-        $state = $service->diagnosticState($kid);
-        $this->assertSame('passage_medium', $state['current_tier']);
-        $this->assertNotSame($first, $service->currentActivityId($state));
-
-        // The third item ends the check whatever it scores, and the landing rung is saved.
-        $this->post(route('learner.diagnostic.record'), ['audio' => UploadedFile::fake()->create('r.webm', 30, 'audio/webm')])
-            ->assertOk()->assertSee('Start Exploring');
-
-        $kid->refresh();
-        $this->assertNull($service->diagnosticState($kid));
-        $this->assertSame('Proficient', $kid->mastery_level);
-        $this->assertSame(5, $kid->reading_rung);
-        $this->assertSame('Story Reader', ReadingLevel::stepName($kid));
-        $this->assertSame(3, ReadingSession::where('learner_id', $kid->id)->where('session_type', 'Diagnostic')->count());
-
-        // Every reading was scored against that item's own curriculum code.
-        $this->assertCount(3, $sent);
-        $this->assertStringContainsString('EN3CAT-I-1', $sent[0]);
-        $this->assertStringContainsString('name="competency_code"', $sent[0]);
-    }
-
-    public function test_a_child_who_cannot_read_yet_finishes_on_letters_after_one_item(): void
-    {
-        $kid = $this->learner(['reading_stage' => 'starting', 'placement_answers' => null]);
-        $this->actingAs($kid, 'learner');
-        $this->get(route('learner.diagnostic.passage'))->assertOk()->assertSee('Say the name of each letter.');
-
-        Http::fake(['reading.test/analyze' => Http::response($this->analysis(10))]);
-        $this->post(route('learner.diagnostic.record'), ['audio' => UploadedFile::fake()->create('r.webm', 30, 'audio/webm')])
-            ->assertOk()->assertSee('Start Exploring');
-
-        $kid->refresh();
-        $this->assertSame('Beginning', $kid->mastery_level);
-        $this->assertSame(0, $kid->reading_rung);
-        $this->assertSame('Letter Explorer', ReadingLevel::stepName($kid));
-        $this->assertSame('non', ReadingLevel::band($kid), 'only a child whose check never got past letters is a Non-reader');
-        $this->assertSame(1, ReadingSession::where('learner_id', $kid->id)->count());
-    }
-
-    // ------------------------------------------------------------- the letters line and the dots
-
-    private float $nextAccuracy = 0;
-
-    private bool $analyzeFaked = false;
-
-    /**
-     * Reads one item with the speech service answering $accuracy, and returns the response. Http::fake keeps
-     * the FIRST answer it was given for a URL, so one fake is registered per test and it answers whatever
-     * score was set last.
-     */
-    private function readItem(Learner $kid, float $accuracy)
-    {
-        $this->nextAccuracy = $accuracy;
-
-        if (! $this->analyzeFaked) {
-            Http::fake(['reading.test/analyze' => fn () => Http::response($this->analysis($this->nextAccuracy))]);
-            $this->analyzeFaked = true;
-        }
-
-        return $this->actingAs($kid, 'learner')
-            ->post(route('learner.diagnostic.record'), ['audio' => UploadedFile::fake()->create('r.webm', 30, 'audio/webm')]);
-    }
-
-    public function test_five_letters_of_six_move_a_child_on_to_the_first_words_instead_of_ending_the_check(): void
-    {
-        $kid = $this->learner(['reading_stage' => 'starting', 'placement_answers' => null]);
-        $this->actingAs($kid, 'learner')->get(route('learner.diagnostic.passage'))->assertOk();
-        $service = app(LearnerDiagnosticService::class);
-        $this->assertSame('letters', $service->diagnosticState($kid)['current_tier']);
-
-        // One letter name heard differently: 5 of 6 is 83.33 percent. On the usual 90 line this ended the
-        // whole check on the lowest step; on the letters line (80) the child goes on to the first words.
-        $this->readItem($kid, round(5 / 6 * 100, 2))->assertOk()->assertSee('Keep Going');
-
-        $state = $service->diagnosticState($kid);
-        $this->assertNotNull($state, 'the check is still going');
-        $this->assertSame('phonics_easy', $state['current_tier']);
-        $this->assertNull($kid->fresh()->reading_rung, 'nothing is saved until the check ends');
-    }
-
-    public function test_four_letters_of_six_still_end_the_check_on_letters(): void
-    {
-        $kid = $this->learner(['reading_stage' => 'starting', 'placement_answers' => null]);
-        $this->actingAs($kid, 'learner')->get(route('learner.diagnostic.passage'))->assertOk();
-
-        $this->readItem($kid, round(4 / 6 * 100, 2))->assertOk()->assertSee('Start Exploring');
-
-        $kid->refresh();
-        $this->assertSame(0, $kid->reading_rung);
-        $this->assertSame('Letter Explorer', ReadingLevel::stepName($kid));
-        $this->assertSame(1, ReadingSession::where('learner_id', $kid->id)->count());
-    }
-
-    public function test_a_child_who_names_most_letters_but_cannot_read_the_words_steps_back_and_the_check_still_ends(): void
-    {
-        $kid = $this->learner(['reading_stage' => 'starting', 'placement_answers' => null]);
-        $this->actingAs($kid, 'learner')->get(route('learner.diagnostic.passage'))->assertOk();
-        $service = app(LearnerDiagnosticService::class);
-        $firstLetters = $service->currentActivityId($service->diagnosticState($kid));
-
-        $this->readItem($kid, 83.33)->assertOk()->assertSee('Keep Going');          // letters: on to the words
-        $this->readItem($kid, 40)->assertOk()->assertSee('Keep Going');             // words too hard: back to letters
-        $state = $service->diagnosticState($kid);
-        $this->assertSame('letters', $state['current_tier']);
-        $this->assertNotSame($firstLetters, $service->currentActivityId($state), 'the letters come back as a different set');
-
-        $this->readItem($kid, 83.33)->assertOk()->assertSee('Start Exploring');     // the third item always ends it
-
-        $kid->refresh();
-        $this->assertNull($service->diagnosticState($kid));
-        $this->assertSame(0, $kid->reading_rung, 'the last rung read is where the child lands');
-        $this->assertSame('Beginning', $kid->mastery_level);
-        $this->assertSame(3, ReadingSession::where('learner_id', $kid->id)->where('session_type', 'Diagnostic')->count());
-    }
-
-    public function test_the_lower_letters_line_does_not_touch_any_other_rung(): void
-    {
-        // A child whose Parent says they know letters and sounds starts on the first words.
-        $kid = $this->learner(['reading_stage' => 'letters', 'placement_answers' => null]);
-        $this->actingAs($kid, 'learner')->get(route('learner.diagnostic.passage'))->assertOk();
-        $this->assertSame('phonics_easy', app(LearnerDiagnosticService::class)->diagnosticState($kid)['current_tier']);
-
-        // 85 percent on the words is still "this is your step": only 90 moves up from here.
-        $this->readItem($kid, 85)->assertOk()->assertSee('Start Exploring');
-
-        $kid->refresh();
-        $this->assertSame(1, $kid->reading_rung);
-        $this->assertSame(90.0, LearnerDiagnosticService::moveUpAt('phonics_easy'));
-        $this->assertSame(80.0, LearnerDiagnosticService::moveUpAt('letters'));
-    }
-
-    public function test_the_dots_never_promise_a_total_none_on_the_first_item_then_one_per_item_reached(): void
-    {
-        $kid = $this->learner(['reading_stage' => 'starting', 'placement_answers' => null]);
-        $dots = fn (string $html) => substr_count($html, '<div class="pdot ');
-
-        // First item: no row of dots at all.
-        $first = $this->actingAs($kid, 'learner')->get(route('learner.diagnostic.passage'))->assertOk()->getContent();
-        $this->assertSame(0, $dots($first));
-        $this->assertStringContainsString('Letters', $first);
-
-        // After it, the "Great job" screen shows one dot (done) and nothing for the future.
-        $between = $this->readItem($kid, 83.33)->assertOk()->getContent();
-        $this->assertSame(1, substr_count($between, '<span class="fb-dot '));
-        $this->assertSame(1, substr_count($between, '<span class="fb-dot done'));
-        $this->assertStringContainsString('1 reading done', $between);
-        $this->assertStringNotContainsString('up to', $between);
-
-        // Second item: two dots, the first done and this one current.
-        $second = $this->get(route('learner.diagnostic.passage'))->assertOk()->getContent();
-        $this->assertSame(2, $dots($second));
-        $this->assertSame(1, substr_count($second, '<div class="pdot done'));
-        $this->assertSame(1, substr_count($second, '<div class="pdot current'));
-
-        // Third item: three dots.
-        $this->readItem($kid, 40)->assertOk();
-        $third = $this->get(route('learner.diagnostic.passage'))->assertOk()->getContent();
-        $this->assertSame(3, $dots($third));
-        $this->assertSame(2, substr_count($third, '<div class="pdot done'));
+        $this->assertSame(3, $state['version']);
+        $this->assertSame(0, $state['index']);
     }
 
     // ------------------------------------------------------------- what production looks like before this ships
@@ -418,68 +281,10 @@ class FirstCheckBankTest extends TestCase
 
         $this->assertSame([$old['A']->id, $old['B']->id], array_slice($ids['letters'], 0, 2), 'the rows already in the database are the ones used');
         $this->assertCount(3, $ids['letters'], 'only the new third set was added');
-        $this->assertSame(3, Activity::where('purpose', 'diagnostic')->where('bundle_title', 'Letter Check')->count());
+        // The ladder's three sets, and the check's own three sets of ten (made from the same bundle title).
+        $this->assertSame(6, Activity::where('purpose', 'diagnostic')->where('bundle_title', 'Letter Check')->count());
         $this->assertSame('letters', $old['A']->fresh()->check_rung);
         $this->assertSame('EN2PWS-I-2', $old['B']->fresh()->curriculum_code);
-    }
-
-    public function test_a_check_that_was_already_running_on_generated_items_still_finishes(): void
-    {
-        $kid = $this->learner(['reading_stage' => 'independent', 'placement_answers' => null]);
-        $this->actingAs($kid, 'learner');
-        $service = app(LearnerDiagnosticService::class);
-
-        // What the generator-based version left in the cache: items of its own, no codes of their own.
-        $generated = fn (string $tier) => Activity::create([
-            'created_by_teacher_id' => null, 'purpose' => 'diagnostic', 'grade_level' => 'Grade 2', 'competency' => 'reading_fluency',
-            'competency_label' => 'Reading Fluency', 'activity_type' => 'passage_reading', 'difficulty_tier' => $tier,
-            'title' => 'Old '.$tier, 'instructions' => 'Read.', 'passage_text' => 'one two three', 'reference_text' => 'one two three',
-            'word_count' => 3, 'status' => 'Draft',
-        ])->id;
-        $ladder = DiagnosticPlacement::ladder();
-        $ids = array_fill_keys($ladder, []);
-        $ids['passage_medium'] = [$generated('Medium'), $generated('Medium')];
-        \Illuminate\Support\Facades\Cache::put("diagnostic_state:{$kid->id}", [
-            'version' => 2, 'rungs' => $ladder, 'activity_ids' => $ids, 'variant_used' => array_fill_keys($ladder, 0),
-            'current_tier' => 'passage_medium', 'passages_done' => 0, 'level_before' => null, 'accuracy_history' => [],
-            'is_first_ever_reading' => true,
-        ], now()->addHours(6));
-
-        Http::fake(['reading.test/analyze' => Http::response($this->analysis(80))]);
-        $this->post(route('learner.diagnostic.record'), ['audio' => UploadedFile::fake()->create('r.webm', 30, 'audio/webm')])
-            ->assertOk()->assertSee('Start Exploring');
-
-        $kid->refresh();
-        $this->assertSame('Proficient', $kid->mastery_level);
-        $this->assertSame(5, $kid->reading_rung);
-        $this->assertNull($service->diagnosticState($kid));
-    }
-
-    public function test_a_check_from_before_the_ladder_existed_finishes_on_its_old_three_tiers(): void
-    {
-        $kid = $this->learner(['reading_stage' => null, 'placement_answers' => null]);
-        $this->actingAs($kid, 'learner');
-        $activity = Activity::create([
-            'created_by_teacher_id' => null, 'purpose' => 'diagnostic', 'grade_level' => 'Grade 2', 'competency' => 'reading_fluency',
-            'competency_label' => 'Reading Fluency', 'activity_type' => 'passage_reading', 'difficulty_tier' => 'Medium',
-            'title' => 'Old', 'instructions' => 'Read.', 'passage_text' => 'one two three', 'reference_text' => 'one two three',
-            'word_count' => 3, 'status' => 'Draft',
-        ]);
-        // No `rungs` at all: the three-tier state of the very first version.
-        \Illuminate\Support\Facades\Cache::put("diagnostic_state:{$kid->id}", [
-            'activity_ids' => ['easy' => [$activity->id], 'medium' => [$activity->id, $activity->id], 'hard' => [$activity->id]],
-            'variant_used' => ['easy' => 0, 'medium' => 0, 'hard' => 0], 'current_tier' => 'medium', 'passages_done' => 0,
-            'level_before' => null, 'accuracy_history' => [], 'is_first_ever_reading' => true,
-        ], now()->addHours(6));
-
-        Http::fake(['reading.test/analyze' => Http::response($this->analysis(80))]);
-        $this->post(route('learner.diagnostic.record'), ['audio' => UploadedFile::fake()->create('r.webm', 30, 'audio/webm')])
-            ->assertOk()->assertSee('Start Exploring');
-
-        $kid->refresh();
-        $this->assertSame('Developing', $kid->mastery_level);
-        $this->assertNull($kid->reading_rung, 'there is no rung to save for the old tiers; the step is worked out from the level');
-        $this->assertSame('Sentence Reader', ReadingLevel::stepName($kid));
     }
 
     // ------------------------------------------------------------- the path step follows later level changes

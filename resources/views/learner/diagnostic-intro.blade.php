@@ -120,9 +120,8 @@
       </div>
 
       @php
-        $introLine = ($startsWithLetters ?? false)
-          ? 'Tara the owl wants to hear you say your letters! There are no wrong answers. Just do your best.'
-          : 'Tara the owl wants to hear you read! There are no wrong answers. Just do your best.';
+        // Every child starts with letters, then words, then short stories with questions (December 2026).
+        $introLine = 'Tara the owl wants to hear you read! First some letters, then some words, then a short story. Just do your best.';
       @endphp
       {{-- The speaker reads the welcome aloud in the browser's own voice, for a child who cannot read it yet. --}}
       <div class="dx-msgrow">
@@ -161,8 +160,8 @@
     if (btn.getAttribute('aria-busy') === 'true') { e.preventDefault(); return; }
     e.preventDefault();
     btn.setAttribute('aria-busy', 'true');
-    btn.innerHTML = 'Getting your story ready<span class="dx-dots"></span>';
-    note.textContent = 'Tara is picking the best story for you.';
+    btn.innerHTML = 'Getting ready<span class="dx-dots"></span>';
+    note.textContent = 'Tara is getting your letters ready.';
     window.location.href = btn.href;
   });
   // coming back with the browser's back button must not leave the button stuck on "getting ready"

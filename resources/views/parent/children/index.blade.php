@@ -62,6 +62,20 @@
             </div>
           </div>
         </dialog>
+        @php $chk = $learner->readingChecks->whereNotNull('finished_at')->sortByDesc('finished_at')->first(); @endphp
+        @if ($chk)
+          <button type="button" class="btn small check-btn" data-qr-open="chk-{{ $learner->id }}">@include('learner._badge-icon', ['icon' => 'list-checks', 'class' => 'ico']) Reading check result</button>
+          <dialog id="chk-{{ $learner->id }}" class="qr-dlg chk-dlg" aria-labelledby="chk-title-{{ $learner->id }}" @if (request('check') == $learner->id) data-open @endif>
+            <div class="qr-in chk-in">
+              <button type="button" class="qr-x" data-qr-close aria-label="Close">@include('learner._badge-icon', ['icon' => 'x', 'class' => 'ico'])</button>
+              <h3 id="chk-title-{{ $learner->id }}">{{ $learner->first_name }}'s first reading check</h3>
+              @include('partials.check-record', ['check' => $chk, 'learner' => $learner, 'audience' => 'parent'])
+              <div class="qr-actions"><button type="button" class="btn ghost small" data-qr-close>Close</button></div>
+            </div>
+          </dialog>
+        @elseif ($learner->mastery_level === null)
+          <p class="check-wait">{{ $learner->first_name }} has not done the first reading check yet. {{ $learner->first_name }} does it the first time they sign in, and you will see the result here.</p>
+        @endif
         <div class="foot">
           <a href="{{ route('parent.progress', ['learner_id' => $learner->id]) }}" class="btn ghost small">See progress</a>
           <button type="button" class="btn ghost small" data-qr-open="pin-{{ $learner->id }}">@include('learner._badge-icon', ['icon' => 'key', 'class' => 'ico']) New PIN</button>

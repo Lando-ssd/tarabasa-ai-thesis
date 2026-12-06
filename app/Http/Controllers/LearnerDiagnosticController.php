@@ -7,26 +7,15 @@ use App\Models\ScoringJob;
 use App\Services\BackgroundScoring;
 use App\Services\LearnerDiagnosticService;
 use App\Services\ReadingAiClient;
-use App\Support\DiagnosticPlacement;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Sprint 4 Slice 4 — the first-login diagnostic
- * (TaraBasaAI_PlacementDiagnostic_Addition.txt +
- * TaraBasaAI_AdaptiveDiagnostic_Correction.txt). PROVISIONAL scope cut
- * recorded prominently in docs/HISTORY.md: the staircase adapts WITHIN the
- * Learner's own grade only. It starts where the Parent said the child is
- * (config/diagnostic.php): Grade 1 pre-readers are asked for letters only,
- * and every reading item is phonics.
- *
- * A thin Blade-rendering wrapper — the actual staircase logic (bundle
- * generation, scoring, mastery-level finalization, Adaptive_Recommendator
- * initialize()) lives in LearnerDiagnosticService, shared verbatim with
- * the mobile API's Api\LearnerDiagnosticApiController. See docs/HISTORY.md's
- * "Mobile API layer" entry for why this was extracted.
+ * The first reading check on the child's own account (December 2026): ten letters, ten words, then the Grade 1, 2 and 3
+ * stories with five questions each. A thin wrapper: the rules live in LearnerDiagnosticService, shared with the phone API
+ * (Api\LearnerDiagnosticApiController).
  */
 class LearnerDiagnosticController extends Controller
 {
@@ -47,15 +36,14 @@ class LearnerDiagnosticController extends Controller
 
         return view('learner.diagnostic-intro', [
             'learner' => $learner,
-            // A child the Parent described as just starting is asked for
-            // letters, not reading, so the welcome should not promise reading.
-            'startsWithLetters' => DiagnosticPlacement::startingRung($learner) === DiagnosticPlacement::LETTERS,
+            // Every child starts with letters (December 2026): the welcome says letters, words, then stories.
+            'startsWithLetters' => true,
         ]);
     }
 
     /**
-     * The current passage in the staircase, whichever tier/variant that
-     * currently is per the tracked state.
+     * The current part of the check (letters, words or a story), as the
+     * tracked state says.
      */
     public function passage(Request $request, LearnerDiagnosticService $service): View|RedirectResponse
     {
@@ -71,13 +59,17 @@ class LearnerDiagnosticController extends Controller
 
         $activity = Activity::findOrFail($service->currentActivityId($state));
 
+        $present = $service->presentation($activity);
+
         return view('learner.diagnostic-passage', [
             'activity' => $activity,
             'learner' => $learner,
-            'passageNumber' => $state['passages_done'] + 1,
-            'maxPassages' => 3,
-            // Letters row or phonics passage, with the wording that fits it.
-            'present' => $service->presentation($activity),
+            'passageNumber' => $service->itemNumber($state),
+            'maxPassages' => LearnerDiagnosticService::MAX_PASSAGES,
+            // Letters, words or a story, with the wording that fits it.
+            'present' => $present,
+            // A story's five questions, asked right after it is read and sent with the recording (never the answers).
+            'questions' => $present['part'] === 'story' ? $service->questionsFor($activity) : [],
         ]);
     }
 
@@ -87,20 +79,26 @@ class LearnerDiagnosticController extends Controller
         $learner = $request->user('learner');
         $state = $service->diagnosticState($learner);
 
-        abort_if($state === null, 403, 'No diagnostic in progress.');
+        // A check saved by an older version of the app (before December 2026) has no current item: it is as good as none.
+        abort_if($state === null || $service->currentActivityId($state) === 0, 403, 'No diagnostic in progress.');
 
         $activity = Activity::findOrFail($service->currentActivityId($state));
 
         $validated = $request->validate([
             'audio' => ['required', 'file', 'max:15360'],
             'client_key' => ['nullable', 'string', 'max:64'],
+            // A story's answers: the picked choice per question, and which ones were answered after looking back at the story.
+            'answers' => ['nullable', 'array', 'max:10'],
+            'answers.*' => ['nullable', 'string', 'max:200'],
+            'looked_back' => ['nullable', 'array', 'max:10'],
         ]);
+        $params = ['answers' => $validated['answers'] ?? [], 'looked_back' => $validated['looked_back'] ?? []];
 
         if ($request->expectsJson()) {
-            return $scoring->submit($request, ScoringJob::DIAGNOSTIC, $learner, $activity, $validated['audio']);
+            return $scoring->submit($request, ScoringJob::DIAGNOSTIC, $learner, $activity, $validated['audio'], $params);
         }
 
-        $outcome = $service->recordAttempt($learner, $state, $activity, $validated['audio'], $readingAi);
+        $outcome = $service->recordAttempt($learner, $state, $activity, $validated['audio'], $readingAi, $params['answers'], $params['looked_back']);
 
         return $this->renderRecording($outcome);
     }

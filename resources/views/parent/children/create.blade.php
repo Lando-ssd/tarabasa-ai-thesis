@@ -16,8 +16,8 @@
   </a>
 
   <div class="progress-wrap" id="progressWrap">
-    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:20%"></div></div>
-    <div class="progress-label" id="progressLabel">Step 1 of 5</div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:25%"></div></div>
+    <div class="progress-label" id="progressLabel">Step 1 of 4</div>
   </div>
 
   <div class="card">
@@ -26,7 +26,7 @@
 
       @if ($errors->any())
         {{-- Only first_name/last_name have dedicated inline slots below —
-             this catches everything else (avatar_photo, placement, PIN)
+             this catches everything else (avatar_photo, PIN)
              so a server-side rejection is never silent, even though the
              wizard always reopens on step 1. --}}
         <div class="inline-error">{{ $errors->first() }}</div>
@@ -120,20 +120,15 @@
       </div>
 
       <div class="step step-hidden" id="step3">
-        <div class="step-eyebrow">Your best guess is fine</div>
-        <h1>How would you describe <span class="child-name-possessive-ref">their</span> reading?</h1>
-        <p class="sub">We'll confirm this with a quick placement check next. This first guess is not final, it only sets a starting point.</p>
-        <div id="stageOptions">
-          <button type="button" class="option-btn" data-stage="starting">Cannot yet recognize letters</button>
-          <button type="button" class="option-btn" data-stage="letters">Recognizes letters but cannot read words yet</button>
-          <button type="button" class="option-btn" data-stage="blending">Reads simple words</button>
-          <button type="button" class="option-btn" data-stage="sentences">Reads short sentences</button>
-          <button type="button" class="option-btn" data-stage="independent">Reads grade-level passages on their own</button>
-          <button type="button" class="option-btn" data-stage="unsure">Not sure</button>
+        <div class="step-eyebrow">Getting to know them</div>
+        <h1>What helps <span class="child-name-ref">your child</span> learn?</h1>
+        <p class="sub">Both are optional. They help the teacher get to know <span class="child-name-ref">your child</span>.</p>
+        <div class="check-note">
+          <b>You do not need to describe how <span class="child-name-ref">your child</span> reads.</b>
+          <span><span class="child-name-ref">Your child</span> does a short reading check on their own account the first time they sign in: letters, then words, then short stories with questions. Their reading level comes only from that check, and you will see how it was worked out.</span>
         </div>
-        <input type="hidden" name="reading_stage" id="reading_stage" value="">
 
-        <div class="field" style="margin-top:20px;">
+        <div class="field">
           <label>What helps <span class="child-name-ref">your child</span> most? <span class="optional-tag">choose any</span></label>
           <div class="chiprow" id="supportChips">
             @foreach (\App\Http\Controllers\LearnerController::SUPPORTS as $key => $label)
@@ -153,17 +148,6 @@
       </div>
 
       <div class="step step-hidden" id="step4">
-        <div class="step-eyebrow">Almost there</div>
-        <h1>A few quick questions</h1>
-        <p class="sub">Three questions for <span class="grade-tag" id="gradeTagText">Grade 1</span>. A guess is fine. <span class="child-name-ref">Your child</span>'s first reading check finds the real starting point.</p>
-        <div class="qdots" id="qDots"><i class="c"></i><i></i><i></i></div>
-        <div id="placementQuestions"></div>
-        <input type="hidden" name="q1" id="q1" value="">
-        <input type="hidden" name="q2" id="q2" value="">
-        <input type="hidden" name="q3" id="q3" value="">
-      </div>
-
-      <div class="step step-hidden" id="step5">
         <div class="step-eyebrow">Last step</div>
         <h1>Set a 4-digit PIN</h1>
         <p class="sub"><span class="child-name-ref">Your child</span> will use this PIN, along with their avatar, to open their own dashboard, with no typing needed. Not four of the same number (1111) and not a run (1234 or 4321).</p>
@@ -192,7 +176,7 @@
              kept without it. The photo has its own box, shown only when a photo was chosen. --}}
         <div class="consent-block">
           <p class="consent-title">Before we save</p>
-          <p>You are giving us information about <span class="child-name-ref">your child</span>: their name, grade, how they read, and their reading results. Their voice is sent to be scored and <b>is deleted as soon as it has been scored</b>. You and any other guardian, and the teacher of a class they join, can see their progress.</p>
+          <p>You are giving us information about <span class="child-name-ref">your child</span>: their name, grade, what helps them, and the results of their reading check and readings. Their voice is sent to be scored and <b>is deleted as soon as it has been scored</b>. You and any other guardian, and the teacher of a class they join, can see their progress.</p>
           <x-consent-check name="parent_consent" id="parent_consent">I am this child's parent or legal guardian, and I agree to TaraBasa AI keeping and using my child's information as described in the <a href="{{ route('consent') }}" target="_blank" rel="noopener">Parent and Guardian Consent</a> notice and the <a href="{{ route('privacy') }}" target="_blank" rel="noopener">Privacy Policy</a>.</x-consent-check>
           <div id="photoConsentRow" hidden>
             <x-consent-check name="photo_consent" id="photo_consent" :required="false">I also agree to TaraBasa AI keeping my child's photo. I have the right to share it.</x-consent-check>
@@ -211,45 +195,9 @@
 
 <script src="{{ asset('vendor/cropper-1.6.2.min.js') }}"></script>
 <script>
-  const PLACEMENT_QUESTIONS = @json($placementQuestions);
-
   let step = 1;
-  const totalSteps = 5;
-  const stepsEls = { 1: step1, 2: step2, 3: step3, 4: step4, 5: step5 };
-
-  function selectedGrade(){ return document.getElementById('grade_level').value; }
-
-  // One question at a time (three dots). Yes / Not yet / Not sure: "Not sure" is stored as
-  // 'unsure' and counts as no signal, never as a wrong answer.
-  let qIndex = 0;
-  const ANSWER_LABEL = { yes: 'Yes', no: 'Not yet', unsure: 'Not sure' };
-
-  function renderPlacementQuestions(){
-    const grade = selectedGrade();
-    document.getElementById('gradeTagText').textContent = grade;
-    const container = document.getElementById('placementQuestions');
-    const q = PLACEMENT_QUESTIONS[grade][qIndex];
-    const key = 'q' + (qIndex + 1);
-    container.innerHTML = `
-      <div class="pq">
-        <div class="q">${q}</div>
-        <div class="pq-opts three">
-          ${['yes', 'no', 'unsure'].map(v => `<button type="button" class="pq-opt" data-key="${key}" data-val="${v}">${ANSWER_LABEL[v]}</button>`).join('')}
-        </div>
-      </div>`;
-    const current = document.getElementById(key).value;
-    container.querySelectorAll('.pq-opt').forEach(btn => {
-      if (btn.dataset.val === current) btn.classList.add('selected');
-      btn.addEventListener('click', () => {
-        document.getElementById(key).value = btn.dataset.val;
-        container.querySelectorAll('.pq-opt').forEach(b => b.classList.remove('selected'));
-        btn.classList.add('selected');
-      });
-    });
-    document.querySelectorAll('#qDots i').forEach((dot, i) => {
-      dot.className = i < qIndex ? 'd' : (i === qIndex ? 'c' : '');
-    });
-  }
+  const totalSteps = 4;
+  const stepsEls = { 1: step1, 2: step2, 3: step3, 4: step4 };
 
   // Interest and support chips.
   document.querySelectorAll('.chip input').forEach(box => {
@@ -363,13 +311,6 @@
   document.getElementById('retakeBtn').addEventListener('click', resetPhotoPicker);
   document.getElementById('changePhotoBtn').addEventListener('click', resetPhotoPicker);
 
-  document.querySelectorAll('#stageOptions .option-btn').forEach(el => {
-    el.addEventListener('click', () => {
-      document.querySelectorAll('#stageOptions .option-btn').forEach(x => x.classList.remove('selected'));
-      el.classList.add('selected');
-      document.getElementById('reading_stage').value = el.dataset.stage;
-    });
-  });
   function wirePinBoxes(boxesId, inputId, hiddenId, onComplete){
     const boxes = document.querySelectorAll('#' + boxesId + ' .pin-box');
     const input = document.getElementById(inputId);
@@ -401,8 +342,6 @@
     document.querySelectorAll('.child-name-possessive-ref').forEach(el => el.textContent = possessive);
   }
   document.getElementById('first_name').addEventListener('input', updateChildNameRefs);
-  // The three questions differ by grade, so changing the grade clears earlier answers.
-  document.getElementById('grade_level').addEventListener('change', () => { ['q1','q2','q3'].forEach(k => document.getElementById(k).value = ''); qIndex = 0; });
 
   const progressFill = document.getElementById('progressFill');
   const progressLabel = document.getElementById('progressLabel');
@@ -437,8 +376,7 @@
     // On a phone the first step has no Back button at all, so Next can use the whole row (the stylesheet decides; elsewhere Back only hides).
     document.getElementById('navRow').classList.toggle('is-first', n === 1);
     // The photo consent box only matters when a photo was chosen (the parent consent box is always there).
-    document.getElementById('photoConsentRow').hidden = !(n === 5 && avatarMode === 'photo' && photoReady);
-    if (n === 4) renderPlacementQuestions();
+    document.getElementById('photoConsentRow').hidden = !(n === 4 && avatarMode === 'photo' && photoReady);
 
     nextBtn.classList.toggle('step-hidden', n === totalSteps);
     submitBtn.classList.toggle('step-hidden', n !== totalSteps);
@@ -463,16 +401,7 @@
         return false;
       }
     }
-    if (n === 3){
-      if (!document.getElementById('reading_stage').value){ showInlineError('Please choose one option to describe their reading.'); return false; }
-    }
     if (n === 4){
-      if (!document.getElementById('q' + (qIndex + 1)).value){
-        showInlineError('Please choose Yes, Not yet or Not sure.');
-        return false;
-      }
-    }
-    if (n === 5){
       const pin = document.getElementById('pin').value;
       const confirm = document.getElementById('pin_confirmation').value;
       if (pin.length < 4){ showInlineError('Please enter a 4-digit PIN.'); return false; }
@@ -490,22 +419,17 @@
   nextBtn.addEventListener('click', () => {
     if (!validateStep(step)) return;
     updateChildNameRefs();
-    if (step === 3) qIndex = 0;
-    // Step 4 is three questions, one at a time.
-    if (step === 4 && qIndex < 2) { qIndex++; clearInlineErrors(); renderPlacementQuestions(); return; }
     step++;
     showStep(step);
   });
   prevBtn.addEventListener('click', () => {
     if (step === 1) return;
-    if (step === 4 && qIndex > 0) { qIndex--; clearInlineErrors(); renderPlacementQuestions(); return; }
-    if (step === 5) qIndex = 2;
     step--;
     showStep(step);
   });
 
   document.getElementById('wizardForm').addEventListener('submit', function (e) {
-    if (!validateStep(5)) { e.preventDefault(); return; }
+    if (!validateStep(4)) { e.preventDefault(); return; }
     submitBtn.disabled = true;
     submitBtn.textContent = 'Creating profile…';
   });

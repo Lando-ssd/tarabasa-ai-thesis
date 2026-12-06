@@ -13,8 +13,8 @@
  * change the page in the same commit.
  */
 return [
-    'version' => '2026-12-05',
-    'updated' => '5 December 2026',
+    'version' => '2026-12-07',
+    'updated' => '7 December 2026',
 
     // Who is responsible. Printed on every page. Set LEGAL_OPERATOR_DETAIL (for example the school or university and a
     // postal address) as soon as the team knows what it may print; until then the pages say "the student team".

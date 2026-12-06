@@ -20,6 +20,8 @@
     $backHref,$backLabel a quiet link at the bottom
     $quizQuestions      comprehension questions, asked after the recording and
                         submitted with it (see the script at the bottom)
+    $checkQuestions     the first reading check's questions for a story, one at a time,
+                        read aloud by Tara, with a look back at the story (_check-questions)
     $warmup             true on the very first item of the reading check: a one word
                         practice (a microphone check on the device, nothing recorded or
                         scored) comes first
@@ -120,6 +122,13 @@
   /* ---- the letters rung: six big tiles, in reading order ---- */
   .letters{ display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin:0; padding:0; list-style:none; }
   @media (min-width:700px){ .letters{ grid-template-columns:repeat(6, 1fr); gap:12px; } }
+  /* Ten letters (the first reading check): two rows of five on a wide screen. */
+  .letters.ten{ grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+  .letters.ten .letter{ padding:9px 2px 8px; border-radius:18px; }
+  .letters.ten .letter .up{ font-size:38px; } .letters.ten .letter .low{ font-size:27px; }
+  @media (min-width:480px){ .letters.ten{ grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+  @media (min-width:700px){ .letters.ten{ grid-template-columns:repeat(5, minmax(0, 1fr)); gap:10px; } .letters.ten .letter{ padding:16px 4px 14px; border-radius:22px; } .letters.ten .letter .up{ font-size:46px; } .letters.ten .letter .low{ font-size:32px; } }
+  @media (min-width:1024px){ .letters.ten .letter .up{ font-size:54px; } .letters.ten .letter .low{ font-size:38px; } }
   .letter{
     background:#ffffff; border:2px solid var(--panel-line); border-radius:22px; box-shadow:0 5px 0 var(--lip);
     padding:16px 4px 14px; text-align:center; font-family:'Lexend',sans-serif; line-height:1; white-space:nowrap;
@@ -295,7 +304,7 @@
           <button type="button" class="speak-btn" data-speak="{{ $prompt }}" aria-label="Hear the directions"><svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="{{ asset('icons/badges.svg') }}#ph-speaker-high"></use></svg></button>
         </div>
       </div>
-      <ul class="letters" aria-label="Letters to name">
+      <ul class="letters {{ count($letters) >= 8 ? 'ten' : '' }}" aria-label="Letters to name">
         @foreach ($letters as $letter)
           <li class="letter" aria-label="Letter {{ $letter['upper'] }}"><span class="up">{{ $letter['upper'] }}</span><span class="low">{{ $letter['lower'] }}</span></li>
         @endforeach
@@ -361,6 +370,10 @@
         <p class="quiz-note" id="quizNote">Please answer every question first!</p>
         <button type="button" class="big-btn" id="quizSubmitBtn">Submit My Answers</button>
       </div>
+    @endif
+
+    @if (! empty($checkQuestions))
+      @include('learner._check-questions', ['questions' => $checkQuestions, 'storyText' => $passageText])
     @endif
   </div>
 

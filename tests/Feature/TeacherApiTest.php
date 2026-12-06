@@ -295,7 +295,7 @@ class TeacherApiTest extends TestCase
 
     // ------------------------------------------------------------------ one learner
 
-    public function test_a_learners_page_has_what_the_parent_shared_and_where_the_child_reads(): void
+    public function test_a_learners_page_has_what_the_parent_shared_and_never_a_parents_guess_of_the_level(): void
     {
         [, $t, $token] = $this->teacher();
         $class = $this->schoolClass($t);
@@ -305,7 +305,7 @@ class TeacherApiTest extends TestCase
 
         $r = $this->api($token)->getJson("/api/teacher/classes/{$class->id}/learners/{$kid->id}")->assertOk();
 
-        $r->assertJsonPath('learner.name', 'Mia Cruz')->assertJsonPath('profile.stage', 'Reads simple words')->assertJsonPath('profile.language', 'Tagalog');
+        $r->assertJsonPath('learner.name', 'Mia Cruz')->assertJsonPath('profile.stage', null)->assertJsonPath('profile.language', 'Tagalog');
         $this->assertSame(['Animals'], $r->json('profile.interests'));
         foreach (['check', 'bestFit', 'teach', 'progress'] as $key) {
             $this->assertArrayHasKey($key, $r->json('profile'), $key);

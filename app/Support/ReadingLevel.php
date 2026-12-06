@@ -100,28 +100,16 @@ class ReadingLevel
 
     /**
      * Where the child is for the purpose of choosing activities for them: the rung from the first reading check when
-     * there is one; otherwise, for a child who has not read the check yet, the rung the Parent's own description and
-     * answers put them on (the same rule the check starts from, DiagnosticPlacement::startingRung); otherwise an
-     * estimate from the stored level. Null when nothing is known at all.
+     * there is one; otherwise an estimate from the stored level (children checked before the ladder existed). Null when
+     * nothing is known, which is every child who has not done the check: what a Parent says no longer places a child
+     * (the panel's revision, December 2026).
      *
-     * @return null|array{rung:int, source:'check'|'parent'|'estimate', sourceText:string}
+     * @return null|array{rung:int, source:'check'|'estimate', sourceText:string}
      */
     public static function readiness(Learner $learner): ?array
     {
         if ($learner->reading_rung !== null) {
             return ['rung' => (int) $learner->reading_rung, 'source' => 'check', 'sourceText' => 'from the first reading check'];
-        }
-
-        $checked = $learner->relationLoaded('readingSessions')
-            ? $learner->readingSessions->contains('session_type', 'Diagnostic')
-            : $learner->readingSessions()->where('session_type', 'Diagnostic')->exists();
-
-        if (! $checked && ($learner->reading_stage !== null || is_array($learner->placement_answers))) {
-            $rung = array_search(DiagnosticPlacement::startingRung($learner), DiagnosticPlacement::ladder(), true);
-
-            if ($rung !== false) {
-                return ['rung' => (int) $rung, 'source' => 'parent', 'sourceText' => 'from what the parent shared, no first reading check yet'];
-            }
         }
 
         $estimate = self::rung($learner);
@@ -136,14 +124,58 @@ class ReadingLevel
         return $step ? self::STEPS[$step]['name'] : 'New Reader';
     }
 
-    /** non | frustration | instructional | independent | unchecked */
+    /**
+     * non | frustration | instructional | independent | unchecked
+     *
+     * A child checked with the first reading check of December 2026 or later has the level that check gave (reading_band),
+     * worked out with Phil-IRI's tables on the story of the child's own grade (LearnerDiagnosticService). It stays until
+     * practice moves the child to another rung; from then on it follows bandForGrade(). Children checked before keep the
+     * older rule: the level from the stored mastery level.
+     */
     public static function band(Learner $learner): string
     {
+        if ($learner->reading_band !== null && isset(self::BAND_ORDER[$learner->reading_band])) {
+            $rung = self::rung($learner);
+
+            if ($rung === null || $learner->reading_band_rung === null || $rung === (int) $learner->reading_band_rung) {
+                return $learner->reading_band;
+            }
+
+            return self::bandForGrade($rung, (string) $learner->grade_level);
+        }
+
         return match ($learner->mastery_level) {
             'Beginning' => self::rung($learner) === 0 ? 'non' : 'frustration',
             'Developing' => 'instructional',
             'Proficient' => 'independent',
             default => 'unchecked',
+        };
+    }
+
+    /**
+     * The level of a child who practises on $rung, compared with their own grade, the way Phil-IRI reads a learner's levels
+     * (Phil-IRI Manual 2018, p. 10 to 11: the passage where a learner makes the most progress is their instructional level,
+     * and the grade level passage decides the level that is reported). Rungs 4, 5 and 6 are the Grade 1, 2 and 3 stories
+     * of the first check. Below the stories a child cannot yet read a Grade 1 story: letters or words is Non-reader (as the
+     * first check says), sentences is Frustration. Used only after practice has moved a child away from where the first
+     * check placed them; the rule is ours, built on Phil-IRI's.
+     */
+    public static function bandForGrade(int $rung, string $gradeLevel): string
+    {
+        if ($rung <= 1) {
+            return 'non';
+        }
+        if ($rung <= 3) {
+            return 'frustration';
+        }
+
+        $storyGrade = $rung - 3;
+        $grade = max(1, (int) preg_replace('/\D/', '', $gradeLevel));
+
+        return match (true) {
+            $storyGrade > $grade => 'independent',
+            $storyGrade === $grade => 'instructional',
+            default => 'frustration',
         };
     }
 

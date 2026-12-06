@@ -24,7 +24,7 @@ class EnsureDiagnosticComplete
      * — a real bug (found while building the mobile API, not caused by
      * it) meant this used to just check "does any Diagnostic session
      * exist," true after passage 1 of up to 3, letting a Learner who
-     * bookmarked/back-buttoned to the dashboard mid-staircase through
+     * bookmarked/back-buttoned to the dashboard mid-check through
      * before their real level was ever confirmed. See that method's own
      * doc comment.
      */

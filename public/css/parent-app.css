@@ -320,6 +320,14 @@ a.me-av{ text-decoration:none; }
 .qr-code{ display:block; margin-bottom:10px; font:700 26px/1.1 var(--font-game); letter-spacing:.08em; color:var(--blue-ink); }
 .qr-in p{ margin:0 0 14px; color:var(--muted); font-size:14px; line-height:1.5; }
 .qr-actions{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+/* The first reading check's result (partials/check-record, parent words): wider than the QR window, and left aligned. */
+.chk-dlg{ width:min(94vw,620px); max-height:90vh; }
+.chk-in{ text-align:left; max-height:90vh; overflow-y:auto; }
+.chk-in h3{ padding-right:44px; }
+.chk-in .qr-actions{ margin-top:14px; }
+.chk-in p.cr-note{ margin:0; }
+.check-btn{ align-self:flex-start; }
+.check-wait{ margin:0; padding:10px 12px; border-radius:12px; background:var(--blue-bg, #eaf4ff); font-size:13.5px; line-height:1.45; color:var(--muted); }
 .qr-x{ position:absolute; top:12px; right:12px; width:38px; height:38px; display:grid; place-items:center; border:2px solid var(--line); border-radius:12px; background:#fff; color:var(--muted); cursor:pointer; font-size:20px; }
 .code-row .btn.small{ white-space:nowrap; }
 

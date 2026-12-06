@@ -10,9 +10,8 @@
       'pageTitle' => 'Let us try later | TaraBasa AI',
       'heading' => 'Please ask a grown up for help',
       'message' => "Tara couldn't quite hear that a few times in a row. A grown up can help you try again later!",
-      // For the diagnostic specifically, this link naturally restarts a fresh attempt
-      // (the standing EnsureDiagnosticComplete guard sends an incomplete Learner right
-      // back to it) rather than being a true dead end.
+      // For the first reading check, the check is kept: this link leads back to the same item (the
+      // EnsureDiagnosticComplete guard sends an unfinished Learner to it), and nothing read so far is lost.
       'buttonLabel' => 'Back to My Dashboard',
       'buttonHref' => route('learner.dashboard'),
   ])

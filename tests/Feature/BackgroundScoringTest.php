@@ -114,6 +114,22 @@ class BackgroundScoringTest extends TestCase
         ];
     }
 
+    /** A reading where only the first $right of the eight words were read right and the rest were left out. */
+    private function analysisWithOnly(int $right): array
+    {
+        $a = $this->analysis(0.0);
+        foreach ($a['accuracy']['word_feedback'] as $i => &$w) {
+            if ($i >= $right) {
+                $w['spoken'] = null;
+                $w['status'] = 'deletion';
+            }
+        }
+        unset($w);
+        $a['accuracy']['deletions'] = 8 - $right;
+
+        return $a;
+    }
+
     /** One fake for the whole test (Http::fake keeps the FIRST answer for a URL), answering whatever score was set last. */
     private function speechSays(float $accuracy): void
     {
@@ -476,30 +492,31 @@ class BackgroundScoringTest extends TestCase
 
     public function test_the_first_reading_check_advances_once_even_if_the_recording_is_sent_twice(): void
     {
-        $kid = $this->learner(['mastery_level' => null, 'reading_rung' => null, 'reading_stage' => 'starting', 'placement_answers' => null]);
+        $kid = $this->learner(['mastery_level' => null, 'reading_rung' => null]);
         $this->actingAs($kid, 'learner')->get(route('learner.diagnostic.passage'))->assertOk();
         $service = app(LearnerDiagnosticService::class);
-        $this->assertSame('letters', $service->diagnosticState($kid)['current_tier']);
+        $state = $service->diagnosticState($kid);
+        $this->assertSame('letters', $state['steps'][$state['index']]['part']);
 
-        // Five letters of six: the check goes on to the first words.
-        Http::fake(['reading.test/analyze' => Http::response($this->analysis(83.33))]);
+        // Every letter named: the check goes on to the words.
+        Http::fake(['reading.test/analyze' => Http::response($this->analysis(100.0))]);
 
         $first = $this->postJson(route('learner.diagnostic.record'), ['audio' => $this->audio(), 'client_key' => 'check-1'])->assertOk()->assertJsonPath('status', 'done');
         $again = $this->postJson(route('learner.diagnostic.record'), ['audio' => $this->audio(), 'client_key' => 'check-1'])->assertOk();
 
         $this->assertSame($first->json('id'), $again->json('id'));
-        $this->assertSame(1, $service->diagnosticState($kid)['passages_done'], 'one reading, counted once');
-        $this->assertSame(1, ReadingSession::where('learner_id', $kid->id)->count());
+        $this->assertCount(1, $service->diagnosticState($kid)['results'], 'one reading, counted once');
+        $this->assertSame(0, ReadingSession::where('learner_id', $kid->id)->count(), 'nothing is saved until the check ends');
 
         $this->get($first->json('resultUrl'))->assertOk()->assertViewIs('learner.diagnostic-encourage')->assertViewHas('passagesDone', 1);
     }
 
     public function test_the_finished_check_page_shows_the_child_and_their_level(): void
     {
-        $kid = $this->learner(['mastery_level' => null, 'reading_rung' => null, 'reading_stage' => 'starting', 'placement_answers' => null]);
+        $kid = $this->learner(['mastery_level' => null, 'reading_rung' => null]);
         $this->actingAs($kid, 'learner')->get(route('learner.diagnostic.passage'))->assertOk();
-        // Four letters of six ends the check on letters.
-        Http::fake(['reading.test/analyze' => Http::response($this->analysis(66.67))]);
+        // Four letters of eight (under the 70 line) ends the check on letters: a Non-reader on Letter Explorer.
+        Http::fake(['reading.test/analyze' => Http::response($this->analysisWithOnly(4))]);
 
         $answer = $this->postJson(route('learner.diagnostic.record'), ['audio' => $this->audio(), 'client_key' => 'end-1'])->assertOk();
 
@@ -507,6 +524,7 @@ class BackgroundScoringTest extends TestCase
             ->assertViewHas('learner', fn ($l) => $l instanceof Learner && $l->id === $kid->id)
             ->assertViewHas('finalLevel', 'Beginning');
         $this->assertSame(0, $kid->fresh()->reading_rung);
+        $this->assertSame('non', $kid->fresh()->reading_band);
     }
 
     // ------------------------------------------------------------------ the pieces

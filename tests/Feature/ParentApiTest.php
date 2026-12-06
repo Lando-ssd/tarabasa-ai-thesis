@@ -181,7 +181,7 @@ class ParentApiTest extends TestCase
         ], $over);
     }
 
-    public function test_adding_a_child_sets_the_level_from_the_answers_and_links_the_parent_as_the_creator(): void
+    public function test_adding_a_child_places_nobody_and_links_the_parent_as_the_creator(): void
     {
         [, $p, $token] = $this->parent();
 
@@ -189,9 +189,10 @@ class ParentApiTest extends TestCase
 
         $kid = Learner::findOrFail($r->json('child.id'));
         $this->assertTrue(LearnerCode::looksLikeCode($r->json('child.code')));
-        $this->assertSame('Developing', $kid->mastery_level, 'two yes answers of three');
-        $this->assertSame('blending', $kid->reading_stage);
-        $this->assertSame(['q1' => 'yes', 'q2' => 'yes', 'q3' => 'no'], $kid->placement_answers);
+        // The level comes only from the child's own first reading check; what the parent says places no one (December 2026).
+        $this->assertNull($kid->mastery_level);
+        $this->assertNull($kid->reading_stage);
+        $this->assertNull($kid->placement_answers);
         $this->assertSame(['animals'], $kid->interests);
         $this->assertTrue(Hash::check('2580', $kid->pin), 'the PIN is stored hashed');
         $this->assertNotSame('2580', $kid->pin);
@@ -199,15 +200,17 @@ class ParentApiTest extends TestCase
         $this->assertStringNotContainsString('2580', json_encode($r->json()), 'the PIN is never sent back');
     }
 
-    public function test_every_answer_not_sure_starts_at_the_neutral_level_and_three_yes_at_the_top(): void
+    public function test_an_older_app_that_still_sends_the_three_questions_is_accepted_and_the_answers_are_thrown_away(): void
     {
         [, , $token] = $this->parent();
 
         $none = $this->api($token)->postJson('/api/parent/children', $this->newChild(['q1' => 'unsure', 'q2' => 'unsure', 'q3' => 'unsure']))->assertCreated();
         $all = $this->api($token)->postJson('/api/parent/children', $this->newChild(['first_name' => 'Cy', 'q1' => 'yes', 'q2' => 'yes', 'q3' => 'yes']))->assertCreated();
+        $absent = $this->api($token)->postJson('/api/parent/children', ['first_name' => 'Di', 'last_name' => 'Santos', 'grade_level' => 'Grade 1', 'avatar_id' => '🐰', 'pin' => '2580', 'pin_confirmation' => '2580'])->assertCreated();
 
-        $this->assertSame('Developing', Learner::find($none->json('child.id'))->mastery_level);
-        $this->assertSame('Proficient', Learner::find($all->json('child.id'))->mastery_level);
+        foreach ([$none, $all, $absent] as $r) {
+            $this->assertNull(Learner::find($r->json('child.id'))->mastery_level, 'no answer, or any answer, places no child');
+        }
     }
 
     public function test_adding_a_child_is_refused_with_the_websites_messages(): void

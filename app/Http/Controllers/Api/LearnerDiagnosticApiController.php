@@ -11,7 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Mobile Learner API — the first-login diagnostic. Thin JSON wrappers
+ * Mobile Learner API: the first reading check (letters, words, then stories with questions; see LearnerDiagnosticService). Thin JSON wrappers
  * over LearnerDiagnosticService, the exact same logic
  * LearnerDiagnosticController (web) calls — see docs/HISTORY.md's "Mobile API
  * layer" entry. NOT gated by 'learner.diagnostic.api' (see routes/api.php)
@@ -43,13 +43,18 @@ class LearnerDiagnosticApiController extends Controller
                 'id' => $activity->id,
                 'title' => $activity->title,
                 'passageText' => $activity->passage_text,
-                // 'letters' (say each letter's name) or 'passage' (read the phonics text).
+                // 'letters' (say each letter's name) or 'passage' (read the words or the story).
                 'kind' => $present['kind'],
+                // Since December 2026: 'letters', 'words' or 'story', and a story's five questions (never the answers). A phone app
+                // that shows them sends the answers with the recording and `with_questions=1`; an older one reads them as before.
+                'part' => $present['part'],
+                'label' => $present['label'],
                 'prompt' => $present['prompt'],
                 'letters' => $present['letters'],
+                'questions' => $present['part'] === 'story' ? $service->questionsFor($activity) : [],
             ],
-            'passageNumber' => $state['passages_done'] + 1,
-            'maxPassages' => 3,
+            'passageNumber' => $service->itemNumber($state),
+            'maxPassages' => LearnerDiagnosticService::MAX_PASSAGES,
         ]);
     }
 
@@ -58,15 +63,27 @@ class LearnerDiagnosticApiController extends Controller
         $learner = $request->user();
         $state = $service->diagnosticState($learner);
 
-        abort_if($state === null, 403, 'No diagnostic in progress.');
+        // A check saved by an older version of the app (before December 2026) has no current item: it is as good as none.
+        abort_if($state === null || $service->currentActivityId($state) === 0, 403, 'No diagnostic in progress.');
 
         $activity = Activity::findOrFail($service->currentActivityId($state));
 
         $validated = $request->validate([
             'audio' => ['required', 'file', 'max:15360'],
+            'with_questions' => ['nullable', 'boolean'],
+            'answers' => ['nullable', 'array', 'max:10'],
+            'answers.*' => ['nullable', 'string', 'max:200'],
+            'looked_back' => ['nullable', 'array', 'max:10'],
         ]);
 
-        $outcome = $service->recordAttempt($learner, $state, $activity, $validated['audio'], $readingAi);
+        // A phone app built before December 2026 cannot show a story's questions: its stories are judged on the word reading
+        // alone, and the teacher's record says the questions were not asked.
+        $withQuestions = $request->boolean('with_questions') || array_key_exists('answers', $validated);
+
+        $outcome = $service->recordAttempt(
+            $learner, $state, $activity, $validated['audio'], $readingAi,
+            $validated['answers'] ?? [], $validated['looked_back'] ?? [], $withQuestions, 'phone',
+        );
 
         if ($outcome['status'] === 'finished') {
             return response()->json([

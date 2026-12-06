@@ -31,7 +31,11 @@ class ParentChildService
      */
     private const NAME_REGEX = '/^[\p{L}\s\'\-]+$/u';
 
-    /** How the Parent describes the child's reading today, in the order the wizard shows them. */
+    /**
+     * How a Parent used to describe the child's reading. Since December 2026 it is no longer asked (the level comes only from the
+     * child's first reading check); the list stays only for phone apps built before then, whose Add a child wizard still shows it.
+     * What such an app sends is accepted and thrown away.
+     */
     public const READING_STAGES = [
         'starting' => 'Cannot yet recognize letters',
         'letters' => 'Recognizes letters but cannot read words yet',
@@ -48,6 +52,7 @@ class ParentChildService
             'grades' => ['Grade 1', 'Grade 2', 'Grade 3'],
             'avatars' => LearnerController::AVATARS,
             'homeLanguages' => LearnerController::HOME_LANGUAGES,
+            // Only for phone apps built before December 2026 (see READING_STAGES); a newer app does not ask.
             'readingStages' => collect(self::READING_STAGES)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values()->all(),
             'supports' => collect(LearnerController::SUPPORTS)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values()->all(),
             'interests' => collect(LearnerController::INTERESTS)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values()->all(),
@@ -73,17 +78,18 @@ class ParentChildService
             // the real content, not the file name. The browser crops it to 480 by 480 pixels first, so a real one is tens of
             // kilobytes; 1 MB is a generous ceiling because the photo is kept in the database.
             'avatar_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:1024'],
-            'reading_stage' => ['required', Rule::in(array_keys(self::READING_STAGES))],
+            // Sent only by phone apps built before December 2026, and thrown away: the reading level comes only from the check.
+            'reading_stage' => ['nullable', Rule::in(array_keys(self::READING_STAGES))],
             // Learning style is no longer asked: the research does not support teaching to a style (Pashler et al., 2008).
             'home_language' => ['nullable', Rule::in(LearnerController::HOME_LANGUAGES)],
             'supports' => ['nullable', 'array'],
             'supports.*' => ['string', Rule::in(array_keys(LearnerController::SUPPORTS))],
             'interests' => ['nullable', 'array'],
             'interests.*' => ['string', Rule::in(array_keys(LearnerController::INTERESTS))],
-            // "Not sure" is 'unsure': no signal, never counted as a wrong answer.
-            'q1' => ['required', Rule::in(['yes', 'no', 'unsure'])],
-            'q2' => ['required', Rule::in(['yes', 'no', 'unsure'])],
-            'q3' => ['required', Rule::in(['yes', 'no', 'unsure'])],
+            // The three quick questions of phone apps built before December 2026: accepted and thrown away, like reading_stage.
+            'q1' => ['nullable', Rule::in(['yes', 'no', 'unsure'])],
+            'q2' => ['nullable', Rule::in(['yes', 'no', 'unsure'])],
+            'q3' => ['nullable', Rule::in(['yes', 'no', 'unsure'])],
             // The same rule a new PIN has when a guardian makes one later (PinRules): not four of the same number, not a run like 1234.
             'pin' => ['bail', 'required', 'digits:4', function (string $attribute, mixed $value, Closure $fail): void {
                 if (($why = PinRules::refusal((string) $value)) !== null) {
@@ -110,32 +116,16 @@ class ParentChildService
     /**
      * Makes the child and links the Parent as the one who created them.
      *
-     * The placement score, not the self-report, sets the starting level (Step 4.4). It is worked out here, on the server, and never
-     * trusted from the client. The raw answers are kept as given, so the first reading check can start where the Parent said the
-     * child is instead of at a neutral default.
+     * The child has NO reading level yet: it comes only from the child's own first reading check (the panel's revision, December
+     * 2026). Until then the child shows "Not checked yet" everywhere. Nothing the Parent says about the child's reading is kept.
      *
      * @param  array<string, mixed>  $validated  already checked with createRules()
      */
     public function create(User $user, array $validated, ?UploadedFile $photo = null, string $channel = 'web'): Learner
     {
-        $answers = collect([$validated['q1'], $validated['q2'], $validated['q3']]);
-        $yesCount = $answers->filter(fn ($answer) => $answer === 'yes')->count();
-        $answeredCount = $answers->filter(fn ($answer) => $answer !== 'unsure')->count();
-
-        // Only the answered questions count. If every answer was "Not sure" there is no signal, so the starting level is the neutral
-        // one and the first reading check decides.
-        $masteryLevel = match (true) {
-            $answeredCount === 0 => 'Developing',
-            $yesCount >= 3 => 'Proficient',
-            $yesCount === 2 => 'Developing',
-            default => 'Beginning',
-        };
-
         $parent = $user->parentProfile;
 
-        $placementAnswers = ['q1' => $validated['q1'], 'q2' => $validated['q2'], 'q3' => $validated['q3']];
-
-        return $this->withFreshCode(function () use ($validated, $masteryLevel, $parent, $photo, $placementAnswers, $user, $channel) {
+        return $this->withFreshCode(function () use ($validated, $parent, $photo, $user, $channel) {
             $learner = Learner::create([
                 'learner_code' => Learner::generateUniqueCode(),
                 'class_id' => null,
@@ -146,12 +136,10 @@ class ParentChildService
                 'pin' => Hash::make($validated['pin']),
                 'avatar_id' => $validated['avatar_id'],
                 'theme_color' => $validated['theme_color'] ?? 'blue',
-                'mastery_level' => $masteryLevel,
+                'mastery_level' => null,
                 'home_language' => $validated['home_language'] ?? null,
                 'supports' => array_values($validated['supports'] ?? []),
                 'interests' => array_values($validated['interests'] ?? []),
-                'reading_stage' => $validated['reading_stage'],
-                'placement_answers' => $placementAnswers,
                 'status' => 'Active',
             ]);
 

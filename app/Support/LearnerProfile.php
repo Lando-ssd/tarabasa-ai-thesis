@@ -7,28 +7,15 @@ use App\Models\Learner;
 use App\Services\ReadingProgression;
 
 /**
- * What a Teacher is shown about a learner who joins their class: what the Parent said when adding the child, where the
- * first reading check put them, and what suits them now. It is read only and made of data the app already holds; it
+ * What a Teacher is shown about a learner who joins their class: what the Parent shared when adding the child (what helps
+ * them, what they like), where the first reading check put them, and what suits them now. It is read only and made of data the app already holds; it
  * never changes anything. The point is that a teacher who has just been given a new child starts with an idea of how
  * they read, instead of with a blank page.
  *
- * The Parent's description and the reading check can disagree (a Parent may think the child reads more, or less, than
- * they do). Both are shown, with the check named as the more recent measure; neither is hidden.
+ * Since December 2026 the Parent no longer describes how the child reads: the level comes only from the check.
  */
 class LearnerProfile
 {
-    /** The Parent's own words for each option on the "How would you describe their reading?" question. */
-    public const STAGES = [
-        'starting' => 'Cannot yet recognize letters',
-        'letters' => 'Recognizes letters but cannot read words yet',
-        'blending' => 'Reads simple words',
-        'sentences' => 'Reads short sentences',
-        'independent' => 'Reads grade-level passages on their own',
-        'unsure' => 'The parent was not sure',
-    ];
-
-    public const ANSWERS = ['yes' => 'Yes', 'no' => 'No', 'unsure' => 'Not sure'];
-
     /**
      * @return array{
      *   stage: ?string, language: ?string, supports: list<string>, interests: list<string>,
@@ -43,56 +30,29 @@ class LearnerProfile
         $supports = array_values(array_filter(array_map(fn ($k) => LearnerController::SUPPORTS[$k] ?? null, (array) $learner->supports)));
         $interests = array_values(array_filter(array_map(fn ($k) => LearnerController::INTERESTS[$k] ?? null, (array) $learner->interests)));
 
-        $questions = LearnerController::PLACEMENT_QUESTIONS[$learner->grade_level] ?? [];
-        $given = is_array($learner->placement_answers) ? $learner->placement_answers : [];
-        $answers = [];
-        foreach ($questions as $i => $question) {
-            $key = 'q'.($i + 1);
-            if (isset($given[$key], self::ANSWERS[$given[$key]])) {
-                $answers[] = ['question' => $question, 'answer' => self::ANSWERS[$given[$key]]];
-            }
-        }
-
-        $checkDone = $learner->reading_rung !== null
-            || $learner->readingSessions()->where('session_type', 'Diagnostic')->exists();
+        $checkDone = $learner->mastery_level !== null && ($learner->reading_rung !== null
+            || $learner->readingSessions()->where('session_type', 'Diagnostic')->exists());
 
         $readiness = ReadingLevel::readiness($learner);
         $band = $checkDone ? ReadingLevel::band($learner) : null;
         $profile = ErrorPatterns::forLearner($learner);
 
-        $startsAt = null;
-        $startRung = null;
-        if ($learner->reading_stage !== null || $answers !== []) {
-            $key = DiagnosticPlacement::startingRung($learner);
-            $startRung = array_search($key, DiagnosticPlacement::ladder(), true);
-            $startsAt = $startRung === false ? null : ReadingLevel::stepNameForRung((int) $startRung);
-        }
-
-        // The check against what the Parent described: only said when they are clearly apart (two or more rungs).
-        $mismatch = null;
-        if ($checkDone && $learner->reading_rung !== null && $startRung !== null && $startRung !== false) {
-            $gap = (int) $learner->reading_rung - (int) $startRung;
-            if ($gap <= -2) {
-                $mismatch = "The reading check placed {$learner->first_name} lower than the parent described. The check is the more recent measure, and the activities follow it.";
-            } elseif ($gap >= 2) {
-                $mismatch = "The reading check placed {$learner->first_name} higher than the parent described. The check is the more recent measure, and the activities follow it.";
-            }
-        }
-
         return [
-            'stage' => self::STAGES[$learner->reading_stage] ?? null,
+            // The Parent no longer describes the child's reading (December 2026): the level comes only from the check. The keys
+            // stay, empty, for phone apps built before that.
+            'stage' => null,
             'language' => $learner->home_language,
             'supports' => $supports,
             'interests' => $interests,
-            'answers' => $answers,
+            'answers' => [],
             'check' => [
                 'done' => $checkDone,
                 'step' => $checkDone ? ReadingLevel::stepName($learner) : null,
                 'band' => $band ? ReadingLevel::bandLabel($band) : null,
                 'level' => $checkDone ? $learner->mastery_level : null,
             ],
-            'startsAt' => $startsAt,
-            'mismatch' => $mismatch,
+            'startsAt' => null,
+            'mismatch' => null,
             'bestFit' => self::bestFit($learner, $readiness),
             'teach' => self::teach($learner, $readiness),
             'pattern' => self::pattern($learner, $profile),

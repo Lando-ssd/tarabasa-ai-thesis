@@ -1,5 +1,5 @@
 /* =========================================================
-   The Parent app's focused screens: add a child (five steps), the "all set" page and link an
+   The Parent app's focused screens: add a child (four steps), the "all set" page and link an
    existing child. No menu bar (they are one task, start to finish), but the same look as the rest
    of the Parent app (public/css/parent-app.css): a flat pale page, white cards with a lip, the
    orange clay buttons, the game face for headings, no emoji. Used by parent/children/create,
@@ -208,6 +208,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion:reduce){ .step-enter{ animation:none; } *{ transition:none !important; } }
 
 /* ---------- consent (add a child, last step) ---------- */
+.check-note{ display:flex; flex-direction:column; gap:4px; margin:0 0 20px; padding:14px 16px; border:2px solid var(--blue-line); border-radius:16px; background:var(--blue-bg); font-size:14.5px; line-height:1.5; color:var(--ink); }
+.check-note b{ font-weight:700; color:var(--blue-ink); }
 .consent-block{ margin:22px 0 0; padding:16px 16px 4px; border:2px solid var(--blue-line); border-radius:18px; background:var(--blue-bg); text-align:left; }
 .consent-block p{ margin:0 0 10px; font-size:14px; line-height:1.55; color:var(--ink); }
 .consent-block .consent-title{ margin:0 0 6px; font:700 21px/1.2 var(--font-game); letter-spacing:.03em; text-transform:uppercase; color:var(--blue-ink); }

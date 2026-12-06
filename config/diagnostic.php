@@ -1,13 +1,10 @@
 <?php
 
 /**
- * The first-login reading check.
+ * The first reading check and the reading ladder.
  *
- * It is about where the CHILD is, not which grade they are enrolled in. The
- * Parent's own description of the child's reading picks where the check starts
- * on a ladder that runs from naming letters up to reading a full passage, and
- * the ladder is the same for every child: a Grade 3 child who cannot read yet
- * starts on letters, a Grade 2 child who reads well starts on a passage.
+ * The ladder runs from naming letters up to reading a full story and is the same for every child. The first reading check
+ * (`check` below) places each child on it; the Parent's description no longer does (December 2026).
  *
  * Every rung is fixed, curriculum-coded material from a curated bank that the
  * team wrote and a teacher should review (the letters below, and the texts in
@@ -103,26 +100,59 @@ return [
         ],
     ],
 
-    // When the check moves between rungs (the staircase), as the accuracy of the item just read.
-    // At most `max_items` items are read. `up_at` or more moves up one rung, under `down_below` moves
-    // down one rung, anything between stops the check where it is.
-    //
-    // Letters are the exception: `letters_up_at` replaces `up_at` on the letters rung only. Naming six
-    // letters aloud is the weakest thing the speech service can check (a letter name is one short
-    // sound, and H "aitch", L "el" and F "eff" are easily heard as something else), and with six
-    // letters a single miss is 83 percent. At 90 that one miss ended the whole check on the lowest
-    // step and placed a child who knows most of their letters as a Letter Explorer; at 80, five
-    // letters of six move the child on to the first words, and if the words are too hard the check
-    // steps back down by itself (under `down_below`), so being generous costs at most one extra item.
-    // The numbers are the team's own choice, not the curriculum's.
-    'staircase' => [
-        'up_at' => 90,
-        'down_below' => 70,
-        'letters_up_at' => 80,
+    /*
+     * The first reading check (December 2026, the panel's revision). Every child does the same check on their own account,
+     * whatever the Parent wrote, and the level comes ONLY from it:
+     *
+     *   Part 1  ten letters. `go_on_at` percent or more goes on, otherwise the check ends: Non-reader, Letter Explorer.
+     *   Part 2  ten short words. The same line; otherwise the check ends: Non-reader, Word Builder.
+     *   Part 3  the stories (the bank's Grade 1, 2 and 3 stories, `stories` below), lowest first. Each is read aloud, then
+     *           `questions_per_story` questions are answered (Tara reads each one; the child may look back at the story).
+     *           Independent or Instructional goes on to the next story. Frustration, or the Grade 3 story, ends the check.
+     *
+     * Basis (see /how-it-works, the reading check):
+     *  - Phil-IRI Manual 2018 (DepEd): the Oral Reading Score (words minus miscues, over words, times 100, p. 19), the miscues
+     *    that count (Table 4, p. 17 to 18), the Comprehension Score (correct over questions, times 100, p. 20), the levels of
+     *    Table 7 (p. 21, adapted from Johnson, Kress and Pikulski, 1987) and the profile of Table 8 (p. 21 to 22: the lower
+     *    of the two levels wins). It starts below the child's grade and goes up a passage at a time (p. 10 to 11, p. 15).
+     *    Phil-IRI asks 5 to 8 questions per passage (p. 2) and has literal, inferential and critical questions (p. 24).
+     *  - CRLA (DepEd, Grades 1 to 3): a first task of 10 items, where 7 to 10 correct goes to the harder task. Read in a
+     *    2022 division orientation deck found by search, NOT in the official guide. Using the same line for the words is OUR
+     *    choice.
+     *  - Ours: letters and words come before the stories (Phil-IRI has no letters part; it gives a non-reader a listening test
+     *    and no number, p. 6), words the speech checker did not hear clearly are left out (NotSure), a score between two
+     *    bands takes the lower one, and where practice starts.
+     *
+     * Phil-IRI is made for Grades 3 to 6 (Filipino) and 4 to 6 (English), p. 3. These stories and questions are the team's own
+     * and were never tried with children: a Grade 1 to 3 teacher must check them before the thesis relies on them.
+     */
+    'check' => [
+        'letters' => [
+            // Ten letters, avoiding the ones the speech model confuses (Y, Z, X, Q, U, and F directly before H). Not yet read back
+            // through the scoring service by a synthesized voice, unlike the six letter sets below.
+            ['label' => 'A', 'letters' => ['S', 'A', 'T', 'P', 'I', 'N', 'M', 'D', 'O', 'G']],
+            ['label' => 'B', 'letters' => ['C', 'K', 'E', 'H', 'R', 'M', 'B', 'F', 'L', 'A']],
+            ['label' => 'C', 'letters' => ['N', 'O', 'L', 'D', 'I', 'G', 'T', 'E', 'R', 'B']],
+        ],
+        'words' => [
+            // Ten short vowel CVC words (RL1PWS-I-5 Sound out words accurately; EN2PWS-I-3 CVC words). The first six of each set
+            // are the bank's own Short Words lists, which were read back through the scoring service.
+            ['label' => 'A', 'words' => ['dog', 'pig', 'bus', 'bed', 'top', 'bag', 'sun', 'hat', 'cup', 'ten']],
+            ['label' => 'B', 'words' => ['fox', 'box', 'big', 'run', 'mud', 'map', 'red', 'pen', 'hot', 'net']],
+            ['label' => 'C', 'words' => ['cat', 'map', 'six', 'leg', 'fan', 'log', 'hen', 'pot', 'rug', 'dig']],
+        ],
+        // Percent of the letters (or words) that goes on to the next part: 7 of 10 (CRLA's line for its first task).
+        'go_on_at' => 70,
+        // The stories, lowest first: the bank rung each grade's story comes from (config/diagnostic_bank.php).
+        'stories' => [1 => 'passage_easy', 2 => 'passage_medium', 3 => 'passage_hard'],
+        'questions_per_story' => 5,
+        // Phil-IRI Table 7 (p. 21). A score at or above a number is that level; below the instructional number is Frustration.
+        'word_reading' => ['independent' => 97, 'instructional' => 90],
+        'comprehension' => ['independent' => 80, 'instructional' => 59],
     ],
 
     'letters' => [
-        // Six letters per item, in the usual phonics teaching order (s a t p i n
+        // Used by Word Train's letters rows and by checks made before December 2026. Six letters per item, in the usual phonics teaching order (s a t p i n
         // first). Three sets, so a child who swings back to this rung, or a second
         // child on the same device, is not asked the same letters. Letters the
         // speech model reliably confuses are left out on purpose: Y (heard as
@@ -134,27 +164,6 @@ return [
             ['label' => 'B', 'letters' => ['M', 'D', 'O', 'G', 'C', 'B']],
             ['label' => 'C', 'letters' => ['H', 'R', 'E', 'F', 'L', 'K']],
         ],
-    ],
-
-    // Where the check starts for each thing a Parent can say about the child's
-    // reading, as a position on the ladder above. "Not sure" gives no signal. A
-    // child whose Parent says they "know letters and sounds" starts on the
-    // first words rung; if that goes badly the check steps down to letters by
-    // itself.
-    'stage_start' => [
-        'starting' => 0,
-        'letters' => 1,
-        'blending' => 1,
-        'sentences' => 3,
-        'independent' => 5,
-    ],
-
-    // Children added before the Parent's answers were stored have only the
-    // level that was computed from them.
-    'legacy_mastery_start' => [
-        'Beginning' => 1,
-        'Developing' => 3,
-        'Proficient' => 4,
     ],
 
     // What a check that was already running when the ladder replaced the old

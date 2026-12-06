@@ -89,16 +89,17 @@ class ActivityFitTest extends TestCase
 
     // ---------------------------------------------------------------- where the child is
 
-    public function test_a_child_without_a_check_is_placed_from_what_the_parent_said_and_the_check_wins_once_it_exists(): void
+    public function test_what_the_parent_said_places_no_child_and_the_check_places_them_once_it_exists(): void
     {
         [, $teacher] = $this->teacher();
         $class = $this->klass($teacher);
 
-        $fresh = $this->kid($class); // Grade 1, "cannot yet recognize letters", all no
-        $this->assertSame(['rung' => 0, 'source' => 'parent'], \Illuminate\Support\Arr::only(\App\Support\ReadingLevel::readiness($fresh), ['rung', 'source']));
+        // A child just added by a parent: no level, and nothing the parent wrote (an older app may still send it) places them.
+        $fresh = $this->kid($class, ['mastery_level' => null]);
+        $this->assertNull(\App\Support\ReadingLevel::readiness($fresh));
 
-        $reads = $this->kid($class, ['reading_stage' => 'sentences', 'placement_answers' => ['q1' => 'yes', 'q2' => 'yes', 'q3' => 'yes']]);
-        $this->assertSame(3, \App\Support\ReadingLevel::readiness($reads)['rung']);
+        $says = $this->kid($class, ['mastery_level' => null, 'reading_stage' => 'sentences', 'placement_answers' => ['q1' => 'yes', 'q2' => 'yes', 'q3' => 'yes']]);
+        $this->assertNull(\App\Support\ReadingLevel::readiness($says), 'three yes answers and a stage must not become a rung');
 
         $checked = $this->checked($class, 5, 'Proficient', ['reading_stage' => 'starting']);
         $this->assertSame(['rung' => 5, 'source' => 'check'], \Illuminate\Support\Arr::only(\App\Support\ReadingLevel::readiness($checked), ['rung', 'source']));
@@ -107,8 +108,6 @@ class ActivityFitTest extends TestCase
         $this->assertNull(\App\Support\ReadingLevel::readiness($nothing));
         $this->assertSame(ActivityFit::UNKNOWN, ActivityFit::forLearner($this->activity($teacher), $nothing)['verdict']);
     }
-
-    // ---------------------------------------------------------------- the rule itself
 
     public function test_the_69_word_hard_timed_reading_is_too_long_for_a_child_who_cannot_read_words_yet_but_not_for_a_strong_reader(): void
     {
@@ -325,9 +324,8 @@ class ActivityFitTest extends TestCase
         [$user, $teacher] = $this->teacher();
         $class = $this->klass($teacher);
         $kid = $this->kid(null, [
-            'first_name' => 'Maria', 'reading_stage' => 'blending', 'home_language' => 'Cebuano',
+            'first_name' => 'Maria', 'mastery_level' => null, 'home_language' => 'Cebuano',
             'supports' => ['games', 'read_aloud'], 'interests' => ['animals'],
-            'placement_answers' => ['q1' => 'yes', 'q2' => 'no', 'q3' => 'unsure'],
         ]);
         $this->actingAs($user);
 
@@ -335,40 +333,39 @@ class ActivityFitTest extends TestCase
             ->assertRedirect(route('teacher.classes.index', ['school_year' => $class->school_year, 'open' => $class->id, 'tab' => 'learner-'.$kid->id]));
 
         $page = $this->get(route('teacher.classes.index', ['school_year' => $class->school_year, 'open' => $class->id, 'tab' => 'learner-'.$kid->id]))->assertOk();
-        $page->assertSee('What the parent shared')->assertSee('Reads simple words')->assertSee('Cebuano')->assertSee('Short games')
+        $page->assertSee('What the parent shared')->assertSee('Cebuano')->assertSee('Short games')
             ->assertSee('Hearing the words read aloud')->assertSee('Animals')->assertSee('Where Maria reads now')->assertSee('What suits Maria now')
             ->assertSee('data-autoview="learner-'.$kid->id.'"', false);
-        $page->assertSee('Can your child identify and name most letters of the alphabet?')->assertSee('Not sure');
+        // The parent no longer describes the reading, so the teacher is never shown a description or three answers.
+        $page->assertDontSee('Reads simple words')->assertDontSee('Can your child identify and name most letters of the alphabet?');
     }
 
-    public function test_the_profile_says_when_the_check_and_the_parent_disagree_and_that_the_check_is_the_more_recent_measure(): void
+    public function test_the_profile_names_the_checks_step_and_never_compares_it_with_what_a_parent_said(): void
     {
         [, $teacher] = $this->teacher();
         $class = $this->klass($teacher);
-        // The parent said the child reads simple words (the check would start at rung 1); the check found letters (rung 0): gap 1, no note.
-        $close = $this->checked($class, 0, 'Beginning', ['reading_stage' => 'blending']);
-        $this->assertNull(LearnerProfile::forTeacher($close)['mismatch']);
-
-        // The parent said the child reads grade level passages; the check found letters: two or more rungs apart.
+        // An older record may still hold the parent's words (reading_stage); they are not read, so nothing can disagree with the check.
         $far = $this->checked($class, 0, 'Beginning', ['first_name' => 'Ben', 'reading_stage' => 'independent', 'placement_answers' => null]);
         $profile = LearnerProfile::forTeacher($far);
-        $this->assertStringContainsString('lower than the parent described', $profile['mismatch']);
-        $this->assertStringContainsString('more recent measure', $profile['mismatch']);
+
+        $this->assertNull($profile['mismatch']);
+        $this->assertNull($profile['stage']);
         $this->assertSame('Letter Explorer', $profile['check']['step']);
         $this->assertStringContainsString('letters', strtolower($profile['bestFit']['advice']));
     }
 
-    public function test_a_child_whose_first_check_is_not_done_is_told_where_it_will_start(): void
+    public function test_a_child_whose_first_check_is_not_done_says_so_and_is_guessed_nowhere(): void
     {
         [, $teacher] = $this->teacher();
         $class = $this->klass($teacher);
-        $kid = $this->kid($class, ['reading_stage' => 'sentences', 'placement_answers' => ['q1' => 'yes', 'q2' => 'yes', 'q3' => 'yes']]);
+        $kid = $this->kid($class, ['mastery_level' => null, 'reading_stage' => 'sentences', 'placement_answers' => ['q1' => 'yes', 'q2' => 'yes', 'q3' => 'yes']]);
 
         $profile = LearnerProfile::forTeacher($kid);
 
         $this->assertFalse($profile['check']['done']);
-        $this->assertSame('Sentence Reader', $profile['startsAt']);
-        $this->assertSame('Reads short sentences', $profile['stage']);
-        $this->assertCount(3, $profile['answers']);
+        $this->assertNull($profile['check']['step']);
+        $this->assertNull($profile['startsAt']);
+        $this->assertNull($profile['stage']);
+        $this->assertSame([], $profile['answers']);
     }
 }

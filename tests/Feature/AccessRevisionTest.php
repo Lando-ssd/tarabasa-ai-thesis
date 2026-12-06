@@ -318,7 +318,9 @@ class AccessRevisionTest extends TestCase
         $this->actingAs($user);
 
         $page = $this->get(route('parent.children.create'))->assertOk();
-        $page->assertSee('Language spoken at home')->assertSee('Cannot yet recognize letters')->assertSee('Hearing the words read aloud')
+        // The form no longer asks how the child reads (the level comes only from the child's own first reading check).
+        $page->assertSee('Hearing the words read aloud')
+            ->assertDontSee('Cannot yet recognize letters')->assertDontSee('Recognizes letters but cannot read words yet')
             ->assertDontSee('Favorite color')->assertDontSee('Learning style')->assertDontSee('Visual')->assertDontSee('Hands-on');
 
         $this->post(route('parent.children.store'), $this->childForm([
@@ -332,28 +334,30 @@ class AccessRevisionTest extends TestCase
         $this->assertSame(['read_aloud', 'games'], $kid->supports);
         $this->assertSame(['animals'], $kid->interests);
         $this->assertNull($kid->learning_style);
-        $this->assertSame(['q1' => 'yes', 'q2' => 'no', 'q3' => 'no'], $kid->placement_answers);
+        // What an older phone app still sends about the child's reading is accepted and thrown away.
+        $this->assertNull($kid->placement_answers);
+        $this->assertNull($kid->reading_stage);
     }
 
-    public function test_not_sure_is_no_signal_not_a_wrong_answer(): void
+    public function test_what_a_parent_says_about_the_reading_never_sets_a_level(): void
     {
         $this->actingAs($this->parent());
 
-        $this->post(route('parent.children.store'), $this->childForm(['first_name' => 'Allunsure', 'q1' => 'unsure', 'q2' => 'unsure', 'q3' => 'unsure', 'reading_stage' => 'unsure']))->assertOk();
-        $unsure = Learner::firstWhere('first_name', 'Allunsure');
-        $this->assertSame('Developing', $unsure->mastery_level, 'no answers at all: the neutral level, the first check decides');
+        // The new form sends nothing about reading: the child has no level until their own first check.
+        $form = $this->childForm(['first_name' => 'Newform']);
+        unset($form['reading_stage'], $form['q1'], $form['q2'], $form['q3']);
+        $this->post(route('parent.children.store'), $form)->assertOk();
+        $new = Learner::firstWhere('first_name', 'Newform');
+        $this->assertNull($new->mastery_level);
+        $this->assertNull($new->reading_band);
 
-        $this->post(route('parent.children.store'), $this->childForm(['first_name' => 'Allno', 'q1' => 'no', 'q2' => 'no', 'q3' => 'no']))->assertOk();
-        $this->assertSame('Beginning', Learner::firstWhere('first_name', 'Allno')->mastery_level);
-
-        $this->post(route('parent.children.store'), $this->childForm(['first_name' => 'Mixed', 'q1' => 'yes', 'q2' => 'yes', 'q3' => 'unsure']))->assertOk();
-        $this->assertSame('Developing', Learner::firstWhere('first_name', 'Mixed')->mastery_level);
-
-        // The first reading check starts nowhere lower than the Parent's own words when every
-        // question was "Not sure".
-        $this->assertSame('phonics_easy', \App\Support\DiagnosticPlacement::startingRung(Learner::firstWhere('first_name', 'Mixed')->setAttribute('reading_stage', 'letters')));
-        $allUnsure = $unsure->setAttribute('reading_stage', 'blending');
-        $this->assertSame(config('diagnostic.stage_start.blending'), array_search(\App\Support\DiagnosticPlacement::startingRung($allUnsure), \App\Support\DiagnosticPlacement::ladder()));
+        // An older phone app still sends its three questions and a stage: kept for nothing, whatever the answers.
+        foreach ([['Allyes', 'yes', 'yes', 'yes'], ['Allno', 'no', 'no', 'no'], ['Allunsure', 'unsure', 'unsure', 'unsure']] as [$name, $a, $b, $c]) {
+            $this->post(route('parent.children.store'), $this->childForm(['first_name' => $name, 'q1' => $a, 'q2' => $b, 'q3' => $c]))->assertOk();
+            $kid = Learner::firstWhere('first_name', $name);
+            $this->assertNull($kid->mastery_level, "{$name}: three answers of {$a} must not make a level");
+            $this->assertNull($kid->placement_answers);
+        }
     }
 
     public function test_the_form_rejects_unknown_languages_supports_and_answers(): void

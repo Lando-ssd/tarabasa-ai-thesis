@@ -63,10 +63,11 @@ return [
         ['Bea', 'Fernandez', 'Grade 1', 'rosal', 0, 'steady'],
         ['Miguel', 'Castillo', 'Grade 1', 'rosal', 0, 'strong'],
         ['Nicole', 'Rivera', 'Grade 1', 'rosal', 0, 'new'],
+        // Word Builder (rung 1) is also a Non-reader: the first check ended on the words, so these two sit with the non-readers.
+        ['Juan', 'dela Cruz', 'Grade 1', 'rosal', 1, 'steady'],
+        ['Ashley', 'Navarro', 'Grade 1', 'rosal', 1, 'strong'],
 
         ['Nathaniel', 'Santos', 'Grade 1', 'sampaguita', 2, 'ready'],
-        ['Juan', 'dela Cruz', 'Grade 1', 'sampaguita', 1, 'steady'],
-        ['Ashley', 'Navarro', 'Grade 1', 'sampaguita', 1, 'strong'],
         ['Daniel', 'Torres', 'Grade 1', 'sampaguita', 2, 'weak'],
         ['Andrea', 'Flores', 'Grade 1', 'sampaguita', 3, 'strong'],
         ['Ethan', 'Gonzales', 'Grade 1', 'sampaguita', 3, 'steady'],
@@ -168,7 +169,7 @@ return [
         // The steps (0 letters to 6) of a class of readers, by grade. Nobody sits two Phil-IRI levels from the middle of the
         // class, and where a class has Independent readers they are most of it (ClassLevel).
         'steps' => [
-            'Grade 1' => [3, 2, 2, 1, 3, 2, 1, 3, 2, 2, 1, 3],
+            'Grade 1' => [3, 2, 2, 2, 3, 2, 2, 3, 2, 2, 2, 3],
             'Grade 2' => [4, 3, 3, 2, 4, 3, 2, 3, 4, 2, 3, 3],
             'Grade 3' => [5, 5, 4, 5, 5, 3, 5, 4, 5, 3, 5, 4],
         ],

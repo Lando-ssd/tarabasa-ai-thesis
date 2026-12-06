@@ -70,7 +70,7 @@ class LearnerController extends Controller
         $parent = $request->user()->parentProfile;
 
         $learners = $parent->learners()
-            ->with('schoolClass')
+            ->with(['schoolClass', 'readingChecks'])
             ->orderBy('first_name')
             ->get();
 
@@ -96,7 +96,6 @@ class LearnerController extends Controller
     public function create(Request $request): View
     {
         return view('parent.children.create', [
-            'placementQuestions' => self::PLACEMENT_QUESTIONS,
             'avatars' => self::AVATARS,
         ]);
     }
