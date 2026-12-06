@@ -373,6 +373,8 @@ class DataErasureService
             DB::table('classes')->whereIn('id', $classIds)->delete();
         }
 
+        DB::table('school_years')->where('teacher_id', $id)->delete();
+
         $teacher->delete();
     }
 

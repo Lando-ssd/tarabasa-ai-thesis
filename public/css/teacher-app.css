@@ -85,11 +85,13 @@ h3{ margin:0; font:700 22px/1.15 var(--font-game); }
 .av.sm{ width:30px; height:30px; font-size:16px; }
 
 /* ---------- inputs ---------- */
-input[type="text"], input[type="search"], input[type="number"], input[type="email"], input[type="password"], select, textarea{ width:100%; padding:11px 14px; border-radius:14px; border:2px solid var(--line); background:#fff; font:inherit; color:var(--ink); }
+input[type="text"], input[type="search"], input[type="number"], input[type="email"], input[type="password"], input[type="date"], select, textarea{ width:100%; padding:11px 14px; border-radius:14px; border:2px solid var(--line); background:#fff; font:inherit; color:var(--ink); }
 select{ appearance:none; padding-right:38px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M6 9l6 6 6-6' stroke='%23587086' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; cursor:pointer; }
 textarea{ min-height:76px; resize:vertical; }
 input:focus, textarea:focus, select:focus{ outline:none; border-color:var(--blue); box-shadow:0 0 0 4px rgba(28,126,214,.14); }
 input[readonly]{ background:var(--bg); color:var(--muted); }
+input[type="date"]{ min-height:48px; box-sizing:border-box; }
+input[type="date"]:disabled{ background:var(--bg); color:var(--muted); }
 input.error{ border-color:var(--danger); }
 .field{ margin-bottom:14px; } .field label{ display:block; margin-bottom:6px; font:600 16px/1 var(--font-game); letter-spacing:.06em; text-transform:uppercase; color:#4f6376; }
 .field .opt{ text-transform:none; letter-spacing:0; color:var(--soft); font-weight:500; font-family:'Inter',sans-serif; font-size:13px; }
@@ -832,3 +834,15 @@ table.rep{ width:100%; border-collapse:collapse; font-size:13.5px; } table.rep t
   .tb-headchip{ margin-left:0; flex-basis:100%; }
 }
 @media (max-width:600px){ .tb-shots{ grid-template-columns:1fr; } }
+
+/* School year strip (Classes) and the dates windows: the dates a teacher typed and where the year stands today. */
+.ystrip{ display:flex; align-items:center; gap:8px 14px; flex-wrap:wrap; margin:0 0 14px; font-size:15px; color:var(--muted); }
+.ystrip .yd{ font-weight:600; color:var(--ink); }
+.ystrip .btn{ margin-left:auto; }
+.codecheck.warn{ color:var(--amber); background:var(--amber-bg); border-color:#f0dca8; }
+.codecheck[hidden]{ display:none; }
+[data-year-dates] .codecheck{ margin:0 0 14px; }
+.kd{ margin:8px 0 0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 14px; }
+.kd dt{ font-size:13px; color:var(--soft); text-transform:uppercase; letter-spacing:.08em; }
+.kd dd{ margin:2px 0 0; font-weight:600; color:var(--ink); }
+@media (max-width:600px){ .ystrip .btn{ margin-left:0; } .kd{ grid-template-columns:1fr; } }

@@ -5,7 +5,8 @@
   one learner's history. Creating a class is a window too. Nothing needs scrolling to find.
 
   A Pending teacher sees this locked and explained (approval gates touching real learners, not
-  visibility); a past school year is read only, enforced again on the server.
+  visibility). What a school year allows comes from the dates the teacher typed for it
+  (App\Support\SchoolYears) and is enforced again on the server.
 --}}
 @extends('layouts.teacher-shell')
 
@@ -13,10 +14,22 @@
 
 @php
     $isActive = $teacher->status === 'Active';
-    $canCreate = $isActive && ! $isPastYear;
+    $canCreate = $isActive;
     $gradeChips = ['All', ...$teacher->gradesAllowed()];
-    $yearState = fn ($y) => $y === $currentSchoolYear ? ['Current', 'ok'] : (\App\Models\SchoolClass::isYearPast($y) ? ['Past, read only', ''] : ['Upcoming', 'amber']);
-    [$selLabel, $selClass] = $yearState($selectedYear);
+    // One pill per school year state, read from the dates (never worked out here).
+    $stateTone = ['upcoming' => 'amber', 'running' => 'ok', 'moveup' => 'blue', 'ended' => 'amber', 'locked' => ''];
+    $yearState = fn (array $i) => [$i['name'], $stateTone[$i['state']] ?? ''];
+    [$selLabel, $selClass] = $yearState($yearInfo);
+    $fmt = fn (string $ymd) => \App\Support\SchoolYears::show(\App\Support\SchoolYears::day($ymd));
+    $left = $yearInfo['days_left'];
+    $dayWord = fn (?int $n) => $n === null ? '' : $n.' '.($n === 1 ? 'day' : 'days');
+    $yearNote = match ($yearInfo['state']) {
+        'upcoming' => 'Opens in '.$dayWord($left),
+        'running' => $dayWord($left).' left',
+        'moveup' => 'Move-up open, '.$dayWord($left).' left',
+        'ended' => 'Read-only in '.$dayWord($left),
+        default => '',
+    };
     $levelNames = ['Non-reader', 'Frustration', 'Instructional', 'Independent'];
 @endphp
 
@@ -24,7 +37,7 @@
 <div class="head">
   <div>
     <h1>Classes</h1>
-    <p class="sub">Open a class to see its learners and activities, add a learner, or edit it.</p>
+    <p class="sub">Open a class to see its learners and activities.</p>
   </div>
   <div class="head-actions">
     @if ($canCreate)
@@ -67,7 +80,7 @@
       <button type="button" class="sy-btn" aria-haspopup="listbox" aria-expanded="false" data-sy-btn><small>School year</small> {{ $selectedYear }} <span class="pill {{ $selClass }}">{{ $selLabel }}</span>@include('learner._badge-icon', ['icon' => 'caret-down', 'class' => 'ico'])</button>
       <div class="sy-menu" role="listbox" aria-label="School year" data-sy-menu hidden>
         @foreach ($availableYears as $year)
-          @php [$yl, $yc] = $yearState($year); @endphp
+          @php [$yl, $yc] = $yearState($yearInfos[$year]); @endphp
           <a class="sy-opt" role="option" aria-selected="{{ $year === $selectedYear ? 'true' : 'false' }}" href="{{ route('teacher.classes.index', ['school_year' => $year]) }}">SY {{ $year }} <span class="pill {{ $yc }}">{{ $yl }}</span></a>
         @endforeach
       </div>
@@ -80,19 +93,20 @@
     @endforeach
   </div>
 
-  @if ($isPastYear)
-    <div class="alert amber" style="padding:10px 16px">
-      <span class="alert-ico" style="width:36px;height:36px;font-size:20px">@include('learner._badge-icon', ['icon' => 'lock-simple', 'class' => 'ico'])</span>
-      <div><b style="font-size:19px">A past school year is read only</b><span class="d">You can look, but not change anything.</span></div>
-    </div>
-  @endif
+  {{-- Where this school year stands today, from the two dates the teacher typed. --}}
+  <div class="ystrip">
+    <span class="yd">{{ $fmt($yearInfo['starts_on']) }} to {{ $fmt($yearInfo['ends_on']) }}</span>
+    @if ($yearInfo['estimated'])<span class="pill amber" title="No dates typed yet">Estimated</span>@endif
+    @if ($yearNote !== '')<span class="yl">{{ $yearNote }}</span>@endif
+    @if ($isActive && $yearInfo['can']['edit_dates'])<button type="button" class="btn ghost small" data-open="yearDlg">Edit dates</button>@endif
+  </div>
 
   @if ($classes->isEmpty())
     <div class="card empty-hero">
       <div class="empty-ico">@include('learner._badge-icon', ['icon' => 'chalkboard-teacher', 'class' => 'ico'])</div>
       <h2>No classes here</h2>
-      <p>{{ $isPastYear ? "No classes were recorded for SY {$selectedYear}." : "No classes yet for SY {$selectedYear}. Create your first class to get started." }}</p>
-      @if ($canCreate)<div class="actions" style="justify-content:center"><button type="button" class="btn" data-open="newClassDlg">Create a class</button></div>@endif
+      <p>No classes in SY {{ $selectedYear }}.</p>
+      @if ($canCreate)<div class="actions" style="justify-content:center"><button type="button" class="btn" data-open="newClassDlg">New class</button></div>@endif
     </div>
   @else
     <div class="ctiles">
@@ -133,6 +147,9 @@
 @if ($isActive)
   @push('dialogs')
     @include('teacher.classes._new')
+    @if ($yearInfo['can']['edit_dates'])
+      @include('teacher.classes._year-dates', ['info' => $yearInfo])
+    @endif
     @foreach ($classes as $c)
       @include('teacher.classes._window', ['class' => $c])
     @endforeach

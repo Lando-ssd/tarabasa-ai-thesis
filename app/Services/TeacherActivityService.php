@@ -159,7 +159,7 @@ class TeacherActivityService
         if (isset($targets['class_id'])) {
             $class = SchoolClass::where('teacher_id', $teacher->id)->find($targets['class_id']);
             abort_if(! $class, 403, 'That class is not yours.');
-            abort_if(SchoolClass::isYearPast($class->school_year), 403, 'Past school year classes are read-only.');
+            $class->ensureAllows('assign');
         }
 
         if (isset($targets['group_tag'])) {
@@ -205,7 +205,7 @@ class TeacherActivityService
     public function assignToClass(Teacher $teacher, SchoolClass $class, int $activityId, ?string $band): array
     {
         abort_if($class->teacher_id !== $teacher->id, 403);
-        abort_if(SchoolClass::isYearPast($class->school_year), 403, 'Past school year classes are read-only.');
+        $class->ensureAllows('assign');
 
         $activity = Activity::where('created_by_teacher_id', $teacher->id)->where('status', 'Approved')->find($activityId);
 
@@ -315,14 +315,14 @@ class TeacherActivityService
     }
 
     /**
-     * A class a request may be written for ("write it for my class"): the teacher's own, from the current school year, of the grade
+     * A class a request may be written for ("write it for my class"): the teacher's own, from a school year that is running, of the grade
      * asked for. Anything else is refused with a plain message (a forged id gets the same answer as a wrong grade).
      */
     public function classForGeneration(int $teacherId, int $classId, string $grade): SchoolClass
     {
         $class = SchoolClass::where('teacher_id', $teacherId)->find($classId);
 
-        if (! $class || SchoolClass::isYearPast($class->school_year)) {
+        if (! $class || ! $class->allows('assign')) {
             throw ValidationException::withMessages(['class_id' => 'Choose one of your classes from this school year.']);
         }
 

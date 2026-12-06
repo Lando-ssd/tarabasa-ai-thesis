@@ -62,7 +62,7 @@ export function ClassScreen({ id, onBack, onLearner, onEdit, onDeleted, refreshK
           />
 
           {flash ? <Notice tone="info" text={flash} /> : null}
-          {card!.readOnly ? <Notice tone="info" text="This is a past school year, so it can only be read." /> : null}
+          {card!.readOnly ? <Notice tone="info" text={data.year ? `${data.year.name}. This class can only be read.` : 'This is a past school year, so it can only be read.'} /> : null}
 
           {tab === 'learners' ? (
             <>

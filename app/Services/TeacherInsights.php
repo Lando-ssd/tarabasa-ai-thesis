@@ -43,7 +43,7 @@ class TeacherInsights
             return collect([$one]);
         }
 
-        return $own->where('school_year', SchoolClass::currentSchoolYear())->values();
+        return $own->whereIn('school_year', app(\App\Support\SchoolYears::class)->currentLabels($teacher->id))->values();
     }
 
     /** @return array{0: ?Carbon, 1: ?Carbon, 2: ?Carbon} start of the period, start of the one before, now (all UTC) */

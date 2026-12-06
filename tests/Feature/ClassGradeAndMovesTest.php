@@ -130,12 +130,11 @@ class ClassGradeAndMovesTest extends TestCase
         $this->assertFalse(array_key_exists('multigrade', SchoolClass::firstWhere('name', 'Solo')->getAttributes()), 'there is no multigrade setting any more');
         $html = $this->get(route('teacher.classes.index'))->getContent();
         $this->assertStringNotContainsString('name="multigrade"', $html);
-        $this->assertStringNotContainsString('Grades cannot be merged in one class', $html, 'a one-grade teacher does not need the reminder');
+        $this->assertStringNotContainsString('One grade per class.', $html, 'a one-grade teacher does not need the reminder');
 
         [$multi, $tm] = $this->teacher(['Grade 1', 'Grade 2']);
         $page = $this->actingAs($multi)->get(route('teacher.classes.index'))->assertOk()->getContent();
-        $this->assertStringContainsString('One class, one grade.', $page);
-        $this->assertStringContainsString('Grades cannot be merged in one class', $page);
+        $this->assertStringContainsString('One grade per class.', $page);
         $this->assertStringNotContainsString('name="multigrade"', $page);
         $this->assertStringContainsString('<option >Grade 1</option>', str_replace('<option>', '<option >', $page));
 

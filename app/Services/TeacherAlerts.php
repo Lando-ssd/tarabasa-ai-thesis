@@ -77,7 +77,7 @@ class TeacherAlerts
     public function forTeacher(Teacher $teacher, bool $withSuggestions = true): Collection
     {
         $classes = SchoolClass::where('teacher_id', $teacher->id)
-            ->where('school_year', SchoolClass::currentSchoolYear())
+            ->currentFor($teacher->id)
             ->with('learners')
             ->get();
 

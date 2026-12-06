@@ -946,3 +946,69 @@
     evaluate();
   });
 })();
+
+/* =====================================================
+   School year dates: typed by the teacher (the New class window and the Edit dates window).
+   As both dates are typed the page asks the server whether they would be kept (the same check the save makes) and says the
+   answer: the school year they make, or what is wrong. A year that is a little short or long is only a warning. The server
+   checks again on save, so this is a convenience, not the rule. In the New class window a teacher who already has school years
+   picks one from the list; "New school year" shows the two date fields.
+   ===================================================== */
+(function () {
+  var forms = document.querySelectorAll('form[data-year-check-url]');
+  if (!forms.length) { return; }
+
+  forms.forEach(function (form) {
+    var start = form.querySelector('input[name="starts_on"]');
+    var end = form.querySelector('input[name="ends_on"]');
+    var note = form.querySelector('[data-year-note]');
+    var text = note && note.querySelector('[data-year-text]');
+    var wrap = form.querySelector('[data-year-new]');
+    var pick = form.querySelector('[data-year-select]');
+    if (!start || !end || !note || !text) { return; }
+
+    var timer = null, seq = 0;
+
+    function say(kind, msg) {
+      note.className = 'codecheck ' + kind;
+      text.textContent = msg || '';
+      note.hidden = !msg;
+      [].slice.call(form.querySelectorAll('[data-year-server]')).forEach(function (s) { s.hidden = true; });
+    }
+
+    function evaluate() {
+      var mine = ++seq;
+      clearTimeout(timer);
+      if (start.disabled || !start.value || !end.value) { say('', ''); return; }
+
+      say('wait', 'Checking the dates...');
+      timer = setTimeout(function () {
+        var q = '?starts_on=' + encodeURIComponent(start.value) + '&ends_on=' + encodeURIComponent(end.value);
+        var keep = form.getAttribute('data-year-keep');
+        if (keep) { q += '&school_year=' + encodeURIComponent(keep); }
+        fetch(form.getAttribute('data-year-check-url') + q, { credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+          .then(function (r) { return r.status === 429 ? { ok: false, message: 'Too many checks. Wait a minute.' } : r.json(); })
+          .then(function (j) {
+            if (mine !== seq) { return; }
+            if (!j || !j.ok) { say('bad', (j && j.message) || 'Check the dates.'); return; }
+            say(j.warn ? 'warn' : 'ok', j.warn || ('SY ' + j.label));
+          })
+          .catch(function () { if (mine === seq) { say('', ''); } });
+      }, 250);
+    }
+
+    function sync() {
+      if (!pick || !wrap) { return; }
+      var isNew = pick.value === '';
+      wrap.hidden = !isNew;
+      start.disabled = !isNew; end.disabled = !isNew;
+      if (isNew) { say('', ''); evaluate(); }
+    }
+
+    start.addEventListener('input', evaluate);
+    end.addEventListener('input', evaluate);
+    if (pick) { pick.addEventListener('change', function () { sync(); if (pick.value === '') { start.focus(); } }); }
+    sync();
+    evaluate();
+  });
+})();

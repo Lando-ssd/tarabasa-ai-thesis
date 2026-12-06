@@ -60,6 +60,9 @@ class TestDataTest extends TestCase
         $this->assertSame(3, Teacher::count());
         $this->assertSame(1, Teacher::where('status', 'Pending')->count());
         $this->assertSame(5, SchoolClass::count());
+        // The classes' school year is typed dates, once per teacher who has a class, so every class of a teacher agrees.
+        $this->assertSame(SchoolClass::distinct()->count('teacher_id'), \App\Models\TeacherSchoolYear::count());
+        $this->assertSame(['2026-2027'], SchoolClass::distinct()->pluck('school_year')->all());
         $this->assertSame(20, User::count(), '3 teachers and 17 parents');
         $this->assertSame(33, Learner::count());
         $this->assertSame(3, Learner::whereNull('class_id')->count(), 'the three waiting for a live step');
@@ -137,7 +140,7 @@ class TestDataTest extends TestCase
         $this->assertSame(20, app(TestDataService::class)->remove());
 
         $this->assertSame([$keep->id, $lookalike->id], User::orderBy('id')->pluck('id')->all());
-        foreach (['learners', 'classes', 'reading_sessions', 'reading_checks', 'activity_assignments', 'open_repository_listings', 'parent_learners', 'learner_badges', 'personal_word_bank'] as $table) {
+        foreach (['learners', 'classes', 'reading_sessions', 'reading_checks', 'activity_assignments', 'open_repository_listings', 'parent_learners', 'learner_badges', 'personal_word_bank', 'school_years'] as $table) {
             if (Schema::hasTable($table)) {
                 $this->assertDatabaseCount($table, 0);
             }

@@ -63,7 +63,11 @@ export function Promotions({ active, onBack }: { active: boolean; onBack: () => 
             {tab === 'release' ? (
               <>
                 <Small>Releasing takes a child out of your class. They stay an active learner until a teacher with a class of the next grade claims them.</Small>
-                {data.release.length === 0 ? <P style={{ textAlign: 'center', paddingVertical: space[16] }}>You have no class this school year.</P> : null}
+                {data.release.length === 0 ? (
+                  <P style={{ textAlign: 'center', paddingVertical: space[16] }}>
+                    {data.year && (data.year.state === 'upcoming' || data.year.state === 'running') ? `Release opens ${data.year.key_dates['Move-up opens']}.` : data.year ? 'Learners appear here when the school year is ending.' : 'You have no class this school year.'}
+                  </P>
+                ) : null}
                 {data.release.map((c) => (
                   <Panel key={c.id} style={{ gap: space[8] }}>
                     <H2>

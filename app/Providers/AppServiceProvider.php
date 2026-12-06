@@ -20,7 +20,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // A teacher's school years are remembered for one request (or one queued job), then forgotten.
+        $this->app->scoped(\App\Support\SchoolYears::class);
     }
 
     /**

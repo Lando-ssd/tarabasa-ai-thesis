@@ -156,7 +156,7 @@ class AccountProfileService
 
         // Classes of a grade the teacher no longer handles stay as they are, but cannot take new learners.
         $left = SchoolClass::where('teacher_id', $teacher->id)
-            ->where('school_year', SchoolClass::currentSchoolYear())
+            ->currentFor($teacher->id)
             ->whereNotIn('grade_level', $grades)
             ->get();
 

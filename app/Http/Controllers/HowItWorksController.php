@@ -64,6 +64,7 @@ class HowItWorksController extends Controller
         $stepsText = fn (int $from, int $to) => collect(range($from, $to))->map($stepName)->implode(', ');
 
         return view('how-it-works', [
+            'schoolYear' => config('school_year'),
             'progression' => $progression,
             'minWords' => $minWords,
             'limits' => $limits,

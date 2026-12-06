@@ -6,6 +6,7 @@ use App\Models\Learner;
 use App\Models\PromotionRecord;
 use App\Models\SchoolClass;
 use App\Services\TeacherPromotionService;
+use App\Support\SchoolYears;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -24,12 +25,18 @@ class PromotionController extends Controller
     public function index(Request $request): View
     {
         $teacher = $request->user()->teacher;
-        $currentSchoolYear = SchoolClass::currentSchoolYear();
+        $years = app(SchoolYears::class);
 
-        $myCurrentClasses = SchoolClass::where('teacher_id', $teacher->id)
-            ->where('school_year', $currentSchoolYear)
-            ->orderBy('name')
-            ->get();
+        // Release only opens in the last days of a school year (and a while after it ended); claiming into a class is open whenever the
+        // class's year still takes learners. The two lists are different classes, so the page keeps them apart.
+        $myCurrentClasses = SchoolClass::where('teacher_id', $teacher->id)->allowing($teacher->id, 'release')->orderBy('name')->get();
+        $claimClasses = SchoolClass::where('teacher_id', $teacher->id)->allowing($teacher->id, 'receive')->orderBy('name')->get();
+
+        // When release opens, for a screen that has nothing to release yet: the move-up window of the year the teacher is in.
+        $current = $years->summary($teacher->id, $years->primaryLabel($teacher->id));
+        $releaseOpens = $myCurrentClasses->isEmpty() && in_array($current['state'], [SchoolYears::UPCOMING, SchoolYears::RUNNING], true)
+            ? $current['key_dates']['Move-up opens']
+            : null;
 
         $releasableLearners = Learner::whereIn('class_id', $myCurrentClasses->pluck('id'))
             ->orderBy('first_name')
@@ -45,18 +52,18 @@ class PromotionController extends Controller
             ->orderBy('released_at')
             ->get();
 
-        // Only this Teacher's own current-year classes of the required
-        // next_grade are valid claim targets for each record.
+        // Only this Teacher's own classes of the required next_grade, in a
+        // school year that still takes learners, are valid claim targets.
         $matchingClassesByRecord = $pendingRecords->mapWithKeys(
             fn (PromotionRecord $record) => [
-                $record->id => $myCurrentClasses->where('grade_level', $record->next_grade)->whereIn('grade_level', $teacher->gradesAllowed())->values(),
+                $record->id => $claimClasses->where('grade_level', $record->next_grade)->whereIn('grade_level', $teacher->gradesAllowed())->values(),
             ]
         );
 
         // A record whose grade this teacher has a class for but no longer handles: said on the screen instead of an empty list.
         $notHandled = $pendingRecords->mapWithKeys(
             fn (PromotionRecord $record) => [
-                $record->id => $myCurrentClasses->where('grade_level', $record->next_grade)->isNotEmpty() && ! in_array($record->next_grade, $teacher->gradesAllowed(), true),
+                $record->id => $claimClasses->where('grade_level', $record->next_grade)->isNotEmpty() && ! in_array($record->next_grade, $teacher->gradesAllowed(), true),
             ]
         );
 
@@ -70,6 +77,8 @@ class PromotionController extends Controller
             'teacher' => $teacher,
             'tab' => $request->query('tab') === 'claim' ? 'claim' : 'release',
             'myCurrentClasses' => $myCurrentClasses,
+            'releaseOpens' => $releaseOpens,
+            'currentYear' => $current,
             'releasableLearners' => $releasableLearners,
             'pendingRecords' => $pendingRecords,
             'notHandled' => $notHandled,

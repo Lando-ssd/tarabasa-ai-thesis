@@ -23,7 +23,8 @@ class TeacherPromotionService
         $class = $learner->schoolClass;
 
         abort_unless($class && $class->teacher_id === $teacher->id, 403, 'That learner is not in one of your classes.');
-        abort_if(SchoolClass::isYearPast($class->school_year), 403, 'Past school year classes are read-only.');
+        // Learners are released to the next grade when the year is winding down (its last days, or just after it ended), not before.
+        $class->ensureAllows('release');
 
         $gradeNumber = (int) substr($learner->grade_level, 6);
         abort_if($gradeNumber >= 3, 403, 'Grade 3 has no next grade — this Learner cannot be released for promotion.');
@@ -43,7 +44,7 @@ class TeacherPromotionService
 
     /**
      * Claim: the class AND the learner's grade are both set from the claimed class (the grade is never typed). The class is re-verified on
-     * the server (ownership, grade match, school year in progress). Two teachers pressing Claim at the same moment: only one can win; the
+     * the server (ownership, grade match, a school year that can still take learners). Two teachers pressing Claim at the same moment: only one can win; the
      * record is locked and read again inside the lock.
      *
      * @return array{record: PromotionRecord, class: SchoolClass}
@@ -54,7 +55,7 @@ class TeacherPromotionService
 
         $class = SchoolClass::where('teacher_id', $teacher->id)
             ->where('id', $classId)
-            ->where('school_year', SchoolClass::currentSchoolYear())
+            ->allowing($teacher->id, 'receive')
             ->first();
 
         abort_unless($class && $class->grade_level === $record->next_grade, 403, 'That class is not a valid claim target.');

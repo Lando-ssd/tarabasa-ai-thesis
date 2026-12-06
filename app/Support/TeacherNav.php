@@ -22,7 +22,7 @@ class TeacherNav
 
         $grades = $teacher
             ? SchoolClass::where('teacher_id', $teacher->id)
-                ->where('school_year', SchoolClass::currentSchoolYear())
+                ->currentFor($teacher->id)
                 ->pluck('grade_level')
                 ->unique()
                 ->intersect($teacher->gradesAllowed())   // a grade the teacher no longer handles cannot be claimed into

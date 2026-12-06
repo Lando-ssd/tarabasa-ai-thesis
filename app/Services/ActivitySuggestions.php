@@ -194,7 +194,7 @@ class ActivitySuggestions
     public function weekly(Teacher $teacher, int $limit = 3): Collection
     {
         $classes = SchoolClass::where('teacher_id', $teacher->id)
-            ->where('school_year', SchoolClass::currentSchoolYear())
+            ->currentFor($teacher->id)
             ->with('learners')
             ->orderBy('name')
             ->get();

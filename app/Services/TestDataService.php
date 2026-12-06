@@ -10,6 +10,7 @@ use App\Models\OpenRepositoryListing;
 use App\Models\ReadingSession;
 use App\Models\SchoolClass;
 use App\Models\Teacher;
+use App\Models\TeacherSchoolYear;
 use App\Models\User;
 use App\Support\ClassLevel;
 use App\Support\DiagnosticPlacement;
@@ -406,9 +407,16 @@ class TestDataService
 
     private function makeClass(Teacher $teacher, string $section, string $grade): SchoolClass
     {
+        // The school year is the dates a teacher typed (App\Support\SchoolYears): made-up dates, one row per teacher, so every class agrees.
+        $year = config('test_data.school_year');
+        TeacherSchoolYear::firstOrCreate(
+            ['teacher_id' => $teacher->id, 'label' => $year['label']],
+            ['starts_on' => $year['starts_on'], 'ends_on' => $year['ends_on']],
+        );
+
         return SchoolClass::create([
             'teacher_id' => $teacher->id, 'name' => $section, 'grade_level' => $grade, 'section' => $section,
-            'group_tag' => null, 'school_year' => SchoolClass::currentSchoolYear(),
+            'group_tag' => null, 'school_year' => $year['label'],
         ]);
     }
 

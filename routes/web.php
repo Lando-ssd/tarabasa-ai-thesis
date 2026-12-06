@@ -237,6 +237,9 @@ Route::middleware(['auth', 'teacher'])->prefix('teacher')->name('teacher.')->gro
     Route::get('/classes', [ClassController::class, 'index'])->name('classes.index');
     Route::post('/classes', [ClassController::class, 'store'])->middleware('teacher.active')->name('classes.store');
     Route::put('/classes/{class}', [ClassController::class, 'update'])->middleware('teacher.active')->name('classes.update');
+    // The first and last day of a school year, typed by the teacher (App\Support\SchoolYears).
+    Route::get('/school-years/check', [ClassController::class, 'checkYearDates'])->middleware(['teacher.active', 'throttle:120,1,check-school-year'])->name('school-years.check');
+    Route::put('/school-years/{label}', [ClassController::class, 'changeYearDates'])->where('label', '\d{4}-\d{4}')->middleware('teacher.active')->name('school-years.update');
     Route::post('/classes/{class}/join-learner', [ClassController::class, 'joinLearner'])->middleware('teacher.active')->name('classes.join-learner');
     // Asked as a code is typed: can it be added to this class? (yes or no, with the reason; nothing is changed)
     Route::post('/classes/{class}/check-learner', [ClassController::class, 'checkLearner'])->middleware(['teacher.active', 'throttle:120,1,check-learner'])->name('classes.check-learner');

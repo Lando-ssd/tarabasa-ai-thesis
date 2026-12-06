@@ -11,6 +11,7 @@ use App\Services\TeacherClassService;
 use App\Support\ActivityFit;
 use App\Support\GradeMatch;
 use App\Support\ReadingLevel;
+use App\Support\SchoolYears;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,32 +34,23 @@ class ClassController extends Controller
     public function index(Request $request): View
     {
         $teacher = $request->user()->teacher;
-        $currentSchoolYear = SchoolClass::currentSchoolYear();
+        $years = app(SchoolYears::class);
+        $currentSchoolYear = $years->primaryLabel($teacher->id);
 
-        $availableYears = SchoolClass::where('teacher_id', $teacher->id)
-            ->select('school_year')
-            ->distinct()
-            ->orderByDesc('school_year')
-            ->pluck('school_year')
-            ->values();
-
-        // The current year is always selectable, even before the Teacher
-        // has created a single class in it yet.
-        if (! $availableYears->contains($currentSchoolYear)) {
-            $availableYears = $availableYears->push($currentSchoolYear)->sortByDesc(fn ($year) => $year)->values();
-        }
-
-        // The dropdown always offers the next school year too, so a class can be set up ahead.
-        $nextStart = (int) explode('-', $currentSchoolYear)[0] + 1;
-        $nextYear = $nextStart.'-'.($nextStart + 1);
-        if (! $availableYears->contains($nextYear)) {
-            $availableYears = $availableYears->push($nextYear)->sortByDesc(fn ($year) => $year)->values();
+        // The years the teacher has: the ones they typed dates for and the ones their classes belong to. A new year is made by typing its
+        // dates in the New class window, so nothing is offered that the teacher did not make (no guessed "next year").
+        $availableYears = $years->labels($teacher->id);
+        if ($availableYears->isEmpty()) {
+            $availableYears = collect([$currentSchoolYear]);
         }
 
         $selectedYear = $request->query('school_year', $currentSchoolYear);
         if (! $availableYears->contains($selectedYear)) {
-            $selectedYear = $currentSchoolYear;
+            $selectedYear = $availableYears->contains($currentSchoolYear) ? $currentSchoolYear : $availableYears->first();
         }
+
+        $yearInfo = $years->summary($teacher->id, $selectedYear);
+        $yearInfos = $availableYears->mapWithKeys(fn (string $y) => [$y => $years->summary($teacher->id, $y)]);
 
         $classes = SchoolClass::where('teacher_id', $teacher->id)
             ->where('school_year', $selectedYear)
@@ -66,11 +58,10 @@ class ClassController extends Controller
             ->orderBy('name')
             ->get();
 
-        // Only a year strictly BEFORE the current one is a locked historical
-        // record. A future year (a class set up ahead of time, per the
-        // SchoolYear patch) is not "current" but must stay fully editable —
-        // it's the opposite of a past year, not a second flavor of it.
-        $isPastYear = SchoolClass::isYearPast($selectedYear);
+        // What the teacher may still do in this year comes from its dates (App\Support\SchoolYears): change classes, give activities,
+        // release learners. A year that is read-only (or has ended) shows its classes and nothing to change.
+        $isPastYear = ! $yearInfo['can']['manage'];
+        $canAssign = $yearInfo['can']['assign'];
 
         $approved = Activity::where('created_by_teacher_id', $teacher->id)
             ->where('status', 'Approved')
@@ -93,10 +84,10 @@ class ClassController extends Controller
                 'groups' => $groups,
                 'flags' => ReadingLevel::levelChecks($c->learners),
                 'hasLevels' => $hasLevels,
-                'suggestions' => ($isPastYear || ! $hasLevels) ? [] : collect($groups)
+                'suggestions' => (! $canAssign || ! $hasLevels) ? [] : collect($groups)
                     ->map(fn ($g, $key) => $g->isEmpty() ? collect() : $suggestions->forGroup($teacher, $c, $key, $g))
                     ->all(),
-                'starter' => ($isPastYear || $hasLevels) ? collect() : $suggestions->starterForClass($teacher, $c),
+                'starter' => (! $canAssign || $hasLevels) ? collect() : $suggestions->starterForClass($teacher, $c),
             ];
         }
 
@@ -108,11 +99,11 @@ class ClassController extends Controller
                 'id' => $l->id, 'name' => $l->first_name.' '.$l->last_name, 'code' => $l->learner_code,
                 'classId' => $c->id, 'className' => $c->name, 'sy' => $c->school_year,
             ]))->values(),
-            'approved' => $approved->map(function (Activity $a) use ($classes, $isPastYear) {
+            'approved' => $approved->map(function (Activity $a) use ($classes, $canAssign) {
                 // How this activity fits each class (only when it is not a plain fit), so the Assign window can say so
                 // before the button is pressed. The server checks again when it is pressed.
                 $fit = [];
-                if (! $isPastYear) {
+                if ($canAssign) {
                     foreach ($classes as $c) {
                         $f = GradeMatch::forAudience($a, $c->learners, 'this class', [$c]);
                         if (in_array($f['verdict'], [ActivityFit::BLOCKED, ActivityFit::CAUTION], true)) {
@@ -140,6 +131,9 @@ class ClassController extends Controller
             'currentSchoolYear' => $currentSchoolYear,
             'isCurrentYear' => $selectedYear === $currentSchoolYear,
             'isPastYear' => $isPastYear,
+            'canAssign' => $canAssign,
+            'yearInfo' => $yearInfo,
+            'yearInfos' => $yearInfos,
             'classActivities' => $classActivities,
             'insights' => $insights,
             'approvedActivities' => $approved,
@@ -170,13 +164,13 @@ class ClassController extends Controller
     }
 
     /**
-     * Edit an existing class — Teacher Actor Prompt Step 6: current and
-     * future school years stay fully editable, past years never do.
+     * Edit an existing class — Teacher Actor Prompt Step 6: a school year
+     * can be changed until it ends (then it can only be read, and its dates and classes deleted).
      * School Year itself is deliberately not editable here — a Class is
      * never edited into "becoming" next year's class (Step 6), so changing
      * years means creating a new Class via store(), not updating this one.
      * Guarded by 'teacher.active' middleware plus an explicit ownership +
-     * past-year check here, since route-model binding alone doesn't stop
+     * school-year check here, since route-model binding alone doesn't stop
      * a Teacher from passing another Teacher's class ID.
      */
     public function update(Request $request, SchoolClass $class): RedirectResponse
@@ -184,7 +178,7 @@ class ClassController extends Controller
         $teacher = $request->user()->teacher;
 
         abort_if($class->teacher_id !== $teacher->id, 403);
-        abort_if(SchoolClass::isYearPast($class->school_year), 403, 'Past school year classes are read-only.');
+        $class->ensureAllows('manage');
 
         $validated = $request->validate($this->classes->updateRules($teacher, $class), $this->classes->updateMessages($teacher));
 
@@ -207,7 +201,7 @@ class ClassController extends Controller
         $teacher = $request->user()->teacher;
 
         abort_if($class->teacher_id !== $teacher->id, 403);
-        abort_if(SchoolClass::isYearPast($class->school_year), 403, 'Past school year classes are read-only.');
+        $class->ensureAllows('manage');
 
         $validated = $request->validate([
             'learner_code' => ['required', 'string'],
@@ -244,7 +238,7 @@ class ClassController extends Controller
         $teacher = $request->user()->teacher;
 
         abort_if($class->teacher_id !== $teacher->id, 403);
-        abort_if(SchoolClass::isYearPast($class->school_year), 403, 'Past school year classes are read-only.');
+        $class->ensureAllows('manage');
 
         $validated = $request->validate(['learner_code' => ['required', 'string', 'max:30']]);
 
@@ -273,7 +267,7 @@ class ClassController extends Controller
         $teacher = $request->user()->teacher;
 
         abort_if($class->teacher_id !== $teacher->id, 403);
-        abort_if(SchoolClass::isYearPast($class->school_year), 403, 'Past school year classes are read-only.');
+        $class->ensureAllows('assign');
 
         $validated = $request->validate([
             // A reading group of this class (made automatically from reading levels): only the
@@ -359,6 +353,42 @@ class ClassController extends Controller
             : "Class \"{$name}\" deleted. {$released} ".($released === 1 ? 'learner was' : 'learners were').' released, not deleted: their accounts and readings stay with their families, and their parents were told.';
 
         return redirect()->route('teacher.classes.index', ['school_year' => $year])->with('status', $message);
+    }
+
+    /**
+     * Change the first and last day of a school year (the "Edit dates" window). Every class of that year follows, and so does what the
+     * year allows (SchoolYears). A refusal comes back under `ends_on`, next to the field.
+     */
+    public function changeYearDates(Request $request, string $label): RedirectResponse
+    {
+        $teacher = $request->user()->teacher;
+
+        $validated = $request->validate([
+            'starts_on' => ['required', 'date_format:Y-m-d'],
+            'ends_on' => ['required', 'date_format:Y-m-d'],
+        ], [
+            'starts_on.required' => 'Type both dates.',
+            'ends_on.required' => 'Type both dates.',
+            'starts_on.date_format' => 'Type both dates.',
+            'ends_on.date_format' => 'Type both dates.',
+        ]);
+
+        $this->classes->changeYearDates($teacher, $label, $validated['starts_on'], $validated['ends_on']);
+
+        return redirect()->route('teacher.classes.index', ['school_year' => $label])->with('status', "Dates saved for SY {$label}.");
+    }
+
+    /** Would these dates be kept? Asked as they are typed, so a slip is said at once. Nothing is saved. */
+    public function checkYearDates(Request $request): JsonResponse
+    {
+        $keep = $request->query('school_year');
+
+        return response()->json(app(SchoolYears::class)->check(
+            $request->user()->teacher->id,
+            $request->query('starts_on'),
+            $request->query('ends_on'),
+            is_string($keep) && $keep !== '' ? $keep : null,
+        ));
     }
 
     /** Back to the Classes screen with the same class window open again, on the right tab. */

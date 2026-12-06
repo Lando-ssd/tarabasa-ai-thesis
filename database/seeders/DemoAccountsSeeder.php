@@ -58,13 +58,18 @@ class DemoAccountsSeeder extends Seeder
         $teacher->free_generation_credits_remaining = $teacher->exists ? $teacher->free_generation_credits_remaining : 2;
         $teacher->save();
 
-        $class = SchoolClass::where('teacher_id', $teacher->id)->where('school_year', SchoolClass::currentSchoolYear())->first()
+        // The demo teacher's school year, with the two dates typed as a teacher would (App\Support\SchoolYears).
+        $label = SchoolClass::currentSchoolYear();
+        $from = (int) explode('-', $label)[0];
+        \App\Models\TeacherSchoolYear::firstOrCreate(['teacher_id' => $teacher->id, 'label' => $label], ['starts_on' => "{$from}-06-08", 'ends_on' => ($from + 1).'-04-08']);
+
+        $class = SchoolClass::where('teacher_id', $teacher->id)->where('school_year', $label)->first()
             ?? SchoolClass::create([
                 'teacher_id' => $teacher->id,
                 'name' => 'Sampaguita',
                 'grade_level' => 'Grade 1',
                 'section' => 'Sampaguita',
-                'school_year' => SchoolClass::currentSchoolYear(),
+                'school_year' => $label,
             ]);
 
         $parentUser = $this->user('demo.parent@example.com', 'Carla', 'Domingo', 'Parent', $password);

@@ -11,6 +11,7 @@ use App\Models\Teacher;
 use App\Models\User;
 use App\Support\ClassLevel;
 use App\Support\LearnerCode;
+use App\Support\SchoolYears;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -31,7 +32,8 @@ class TeacherClassService
      *
      * What a new class needs. The grade must be one the Teacher says they handle (Profile), so a forged request cannot open a
      * class for another grade. A class is never edited into "becoming" next year's class (SchoolYear_Addition.txt): every
-     * school year is a brand new row, so the school year is only given here, at creation.
+     * school year is a brand new row, so the school year is only given here, at creation: as the two dates the teacher types
+     * (the label is worked out from them) or, for a year they already have and for an older phone app, as the label alone.
      */
     public function createRules(Teacher $teacher): array
     {
@@ -39,7 +41,9 @@ class TeacherClassService
             'grade_level' => ['required', Rule::in($teacher->gradesAllowed())],
             'section' => ['required', 'string', 'max:255'],
             'group_tag' => ['nullable', 'string', 'max:255'],
-            'school_year' => ['required', 'string', 'max:20'],
+            'school_year' => ['nullable', 'string', 'max:20', 'required_without_all:starts_on,ends_on'],
+            'starts_on' => ['nullable', 'date_format:Y-m-d', 'required_with:ends_on'],
+            'ends_on' => ['nullable', 'date_format:Y-m-d', 'required_with:starts_on'],
         ];
     }
 
@@ -47,6 +51,11 @@ class TeacherClassService
     {
         return [
             'grade_level.in' => 'You handle '.implode(' and ', $teacher->gradesAllowed()).'. Change the grades you handle in Profile to open a class for another grade.',
+            'school_year.required_without_all' => 'Pick a school year or type its first and last day.',
+            'starts_on.required_with' => 'Type both dates.',
+            'ends_on.required_with' => 'Type both dates.',
+            'starts_on.date_format' => 'Type both dates.',
+            'ends_on.date_format' => 'Type both dates.',
         ];
     }
 
@@ -74,7 +83,81 @@ class TeacherClassService
             throw ValidationException::withMessages(['section' => $refusal]);
         }
 
-        return SchoolClass::create(['teacher_id' => $teacher->id, ...$validated, 'name' => $validated['section']]);
+        return DB::transaction(function () use ($teacher, $validated) {
+            $label = $this->yearFor($teacher, $validated);
+
+            return SchoolClass::create([
+                'teacher_id' => $teacher->id,
+                'grade_level' => $validated['grade_level'],
+                'section' => $validated['section'],
+                'group_tag' => $validated['group_tag'] ?? null,
+                'school_year' => $label,
+                'name' => $validated['section'],
+            ]);
+        });
+    }
+
+    /**
+     * The school year label a new class goes into. With two typed dates the year is kept (once per teacher and label, so every class of
+     * the year agrees) and the label comes from them. With a label alone the year must be one the teacher has, or an older app's estimate.
+     * A year that has not opened its classes any more (ended, read-only) takes no new class.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function yearFor(Teacher $teacher, array $validated): string
+    {
+        $years = app(SchoolYears::class);
+        $starts = $validated['starts_on'] ?? null;
+        $ends = $validated['ends_on'] ?? null;
+        $given = $validated['school_year'] ?? null;
+
+        if ($starts && $ends) {
+            $check = $years->check($teacher->id, $starts, $ends);
+
+            if (! $check['ok']) {
+                throw ValidationException::withMessages(['ends_on' => $check['message']]);
+            }
+
+            $label = $check['label'];
+
+            if ($given && $given !== $label) {
+                throw ValidationException::withMessages(['ends_on' => "These dates make SY {$label}."]);
+            }
+
+            $typed = $years->typed($teacher->id, $label);
+
+            if ($typed && ($typed['start']->toDateString() !== $starts || $typed['end']->toDateString() !== $ends)) {
+                throw ValidationException::withMessages(['ends_on' => "SY {$label} has other dates. Pick it from the list, or change its dates."]);
+            }
+
+            if (! $typed) {
+                $years->save($teacher->id, $starts, $ends);
+            }
+        } else {
+            $label = (string) $given;
+
+            if (! preg_match('/^(\d{4})-(\d{4})$/', $label, $m) || (int) $m[2] !== (int) $m[1] + 1) {
+                throw ValidationException::withMessages(['school_year' => 'Pick a school year.']);
+            }
+        }
+
+        if (! SchoolYears::allows('manage', $years->state($teacher->id, $label))) {
+            throw ValidationException::withMessages(['school_year' => 'A class cannot be opened in this school year.']);
+        }
+
+        return $label;
+    }
+
+    /** Change the first and last day of one of a teacher's school years. Every class of that year follows. */
+    public function changeYearDates(Teacher $teacher, string $label, string $startsOn, string $endsOn): array
+    {
+        $years = app(SchoolYears::class);
+
+        abort_unless($years->labels($teacher->id)->contains($label), 404);
+
+        $years->save($teacher->id, $startsOn, $endsOn, $label);
+
+        return $years->summary($teacher->id, $label);
     }
 
     /**
@@ -242,7 +325,7 @@ class TeacherClassService
     public function move(Teacher $teacher, SchoolClass $class, Learner $learner, int $toClassId): SchoolClass
     {
         abort_if($class->teacher_id !== $teacher->id, 403);
-        abort_if(SchoolClass::isYearPast($class->school_year), 403, 'Past school year classes are read-only.');
+        $class->ensureAllows('manage');
         abort_if($learner->class_id !== $class->id, 404);
 
         $target = SchoolClass::where('teacher_id', $teacher->id)
@@ -269,12 +352,12 @@ class TeacherClassService
      * what was given to the class or to its reading groups stops reaching them (what was given to the learner directly still does), and
      * the Learner Code can be used again to add them to this class or another of their grade. Deleting a CHILD is for the guardians and
      * the Admin (DataErasureService), never for a teacher. The guardians are told, so a child never leaves a class without them knowing.
-     * A class of a past school year is a locked record and cannot lose a learner.
+     * A class of a read-only school year is a locked record and cannot lose a learner.
      */
     public function removeLearner(User $user, Teacher $teacher, SchoolClass $class, Learner $learner): void
     {
         abort_if($class->teacher_id !== $teacher->id, 403);
-        abort_if(SchoolClass::isYearPast($class->school_year), 403, 'Past school year classes are read-only.');
+        $class->ensureAllows('manage');
         abort_if($learner->class_id !== $class->id, 404);
 
         DB::transaction(function () use ($user, $teacher, $class, $learner) {
@@ -303,14 +386,14 @@ class TeacherClassService
      * (the "force"): every learner is released first, not deleted, exactly as removeLearner() does, and every guardian is told. The
      * assignments made to the class itself go with it, and nothing else points at them (a reading is kept with the child, not the class).
      * A promotion record that names the class keeps the history and just forgets the class (the foreign key sets it to null).
-     * A class of a past school year is a locked record and is never deleted. Returns how many learners were released.
+     * A class of a read-only school year is a locked record and is never deleted. Returns how many learners were released.
      *
      * @throws ValidationException with the message under `confirm_name`
      */
     public function delete(User $user, Teacher $teacher, SchoolClass $class, ?string $typedName): int
     {
         abort_if($class->teacher_id !== $teacher->id, 403);
-        abort_if(SchoolClass::isYearPast($class->school_year), 403, 'Past school year classes are read-only and cannot be deleted.');
+        $class->ensureAllows('delete');
 
         $learners = $class->learners()->get();
 

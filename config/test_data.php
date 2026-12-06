@@ -23,6 +23,10 @@ return [
 
     'school_name' => 'TaraBasa Test School',
 
+    // The school year every made-up class belongs to: dates typed as a teacher would (DepEd's SY 2026-2027 opening and closing; found by
+    // search only). Made-up teachers get the same row so their classes agree. After mid 2027 these classes read as a finished year: change the dates here.
+    'school_year' => ['label' => '2026-2027', 'starts_on' => '2026-06-08', 'ends_on' => '2027-04-08'],
+
     // key => [first, last, grades handled, status]
     'teachers' => [
         'rosario' => ['Rosario', 'Mendoza', ['Grade 1', 'Grade 2'], 'Active'],

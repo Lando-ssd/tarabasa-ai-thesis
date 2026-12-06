@@ -107,6 +107,9 @@ Route::middleware(['auth:sanctum', 'token.actor:teacher'])->prefix('teacher')->n
         Route::post('/promotions/{record}/claim', [TeacherMoreApiController::class, 'claim'])->whereNumber('record')->name('promotions.claim');
 
         Route::post('/classes', [TeacherApiController::class, 'storeClass'])->name('classes.store');
+        // The first and last day of a school year, typed by the teacher (SchoolYears): checked as they type, then kept.
+        Route::get('/school-years/check', [TeacherApiController::class, 'checkYearDates'])->middleware('throttle:120,1,check-school-year')->name('school-years.check');
+        Route::put('/school-years/{label}', [TeacherApiController::class, 'changeYearDates'])->where('label', '\d{4}-\d{4}')->name('school-years.update');
         Route::put('/classes/{class}', [TeacherApiController::class, 'updateClass'])->whereNumber('class')->name('classes.update');
         Route::post('/classes/{class}/learners', [TeacherApiController::class, 'joinLearner'])->whereNumber('class')->middleware('throttle:60,1,api-classes-learners')->name('classes.learners.join');
         Route::post('/classes/{class}/learners/check', [TeacherApiController::class, 'checkLearner'])->whereNumber('class')->middleware('throttle:120,1,check-learner')->name('classes.learners.check');

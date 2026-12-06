@@ -15,6 +15,7 @@ use App\Services\TeacherInsights;
 use App\Services\TeacherPromotionService;
 use App\Support\LearnerClock;
 use App\Support\ReadingLevel;
+use App\Support\SchoolYears;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -150,16 +151,20 @@ class TeacherMoreApiController extends Controller
 
     // ------------------------------------------------------------------ promotions
 
-    /** Release and Claim: who can be released for the next grade (Grade 1 and 2 learners in this year's classes), and every learner waiting to be claimed. */
+    /** Release and Claim: who can be released for the next grade (Grade 1 and 2 learners in classes whose school year is ending), and every learner waiting to be claimed. */
     public function promotions(Request $request): JsonResponse
     {
         $teacher = $request->user()->teacher;
-        $classes = SchoolClass::where('teacher_id', $teacher->id)->where('school_year', SchoolClass::currentSchoolYear())->orderBy('name')->get();
+        $release = SchoolClass::where('teacher_id', $teacher->id)->allowing($teacher->id, 'release')->orderBy('name')->get();
+        $classes = SchoolClass::where('teacher_id', $teacher->id)->allowing($teacher->id, 'receive')->orderBy('name')->get();
+        $years = app(SchoolYears::class);
+        $current = $years->summary($teacher->id, $years->primaryLabel($teacher->id));
 
         $pending = PromotionRecord::where('status', 'Pending')->with(['learner', 'releasedByTeacher.user'])->orderBy('released_at')->get();
 
         return response()->json([
-            'release' => $classes->map(fn (SchoolClass $c) => [
+            'year' => $current,
+            'release' => $release->map(fn (SchoolClass $c) => [
                 'id' => $c->id,
                 'name' => $c->name,
                 'grade' => $c->grade_level,
@@ -206,7 +211,7 @@ class TeacherMoreApiController extends Controller
     private function mineThisYear(Teacher $teacher, Learner $learner): void
     {
         $ok = SchoolClass::where('teacher_id', $teacher->id)
-            ->where('school_year', SchoolClass::currentSchoolYear())
+            ->currentFor($teacher->id)
             ->where('id', $learner->class_id)
             ->exists();
 

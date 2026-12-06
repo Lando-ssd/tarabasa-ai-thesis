@@ -233,6 +233,7 @@
       <li><b>One grade per class.</b> A Grade 1 class is only for Grade 1 learners, Grade 2 for Grade 2, Grade 3 for Grade 3, even when a teacher handles more than one grade. The code is checked as it is typed, so the Add button stays off with the reason until the child can be added.</li>
       <li><b>Grades are confirmed by the school.</b> Which grade a teacher teaches is decided by the school. Taking a grade away saves at once. Adding a grade is a request that the Admin confirms with the school before the teacher can open a class for it.</li>
       <li><b>Non-readers and readers are kept in separate classes.</b> A child whose first reading check stopped at the letters or the words (a Non-reader) cannot be added or moved into a class that has a child who can read, and a child who can read cannot join a class of non-readers. A child who has not had the check yet can join any class. If a later check shows a mix, the class list tells the teacher who to move. The app never moves a child by itself.</li>
+      <li><b>A school year follows the dates the teacher types.</b> A teacher types the first and last day of the school year when opening a class. The last <span class="num">{{ $schoolYear['move_up_days'] }}</span> days are the move-up window, when learners can be released to the next grade. After the last day the year stays open for <span class="num">{{ $schoolYear['grace_days'] }}</span> more days, then it is read only. Giving activities stops when the year ends, and nothing can be added to a year that has not opened. There is no calendar set by the Admin. A class made before this existed is taken as 1 June to 31 May and marked estimated until its dates are typed.</li>
       <li><b>Each grade writes its own skills.</b> When a teacher asks the AI for new activities, each skill starts at a grade:
         @foreach ($skillFrom as $skill => $from){{ $skill }} from Grade {{ $from }}{{ $loop->last ? '.' : ', ' }}@endforeach
         Grade 1 builds the foundation first, and comprehension is written for Grade 3. Activities written before this rule are kept.</li>
@@ -241,7 +242,7 @@
       </li>
     </ul>
     <span class="k">Where it comes from</span>
-    <p>The curriculum is written grade by grade (MATATAG, DepEd Order No. 10, s. 2024). In a DepEd school the school head assigns who teaches which grade. A DepEd multigrade class (two or more grades under one teacher) is not modelled: a teacher who handles several grades opens one class for each.</p>
+    <p>The curriculum is written grade by grade (MATATAG, DepEd Order No. 10, s. 2024). In a DepEd school the school head assigns who teaches which grade. A DepEd multigrade class (two or more grades under one teacher) is not modelled: a teacher who handles several grades opens one class for each. DepEd announces the opening and closing of each school year by order and the dates change from year to year, so the app asks the teacher and does not keep one date. The <span class="num">{{ $schoolYear['move_up_days'] }}</span> and <span class="num">{{ $schoolYear['grace_days'] }}</span> days are the team's own choice.</p>
   </div>
 
   <h2 id="syllables">11. The syllable method</h2>
@@ -371,6 +372,7 @@
     <li>Ehri (2005): the phases children go through in learning to read words, from knowing letter sounds, to sounding a word out, to reading it by sight. It is behind the idea that letter knowledge and sounding out come before fluent reading. It does not set the order of letters, words, sentences and stories, which is the team's own use of the curriculum.</li>
     <li>Pearson and Gallagher (1983): gradual release of responsibility, behind the teaching notes shown to teachers.</li>
     <li>Republic Act No. 10173, the Data Privacy Act of 2012, behind the privacy and deletion rules.</li>
+    <li>DepEd orders on the school calendar (DepEd Order No. 12, s. 2025 for SY 2025-2026 and DepEd Order No. 9, s. 2026 for SY 2026-2027): the opening and closing dates differ each year. Found by search, not read in full: check the original before quoting.</li>
   </ul>
   <h3>For the syllable method (section 11)</h3>
   <ul>

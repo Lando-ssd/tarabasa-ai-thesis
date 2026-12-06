@@ -12,7 +12,10 @@
 --}}
 @php
     $c = $class;
-    $past = \App\Models\SchoolClass::isYearPast($c->school_year);
+    // What this class's school year allows (App\Support\SchoolYears): change it, give it activities, delete it. Each hides its own buttons.
+    $past = ! $c->allows('manage');
+    $canAssign = $c->allows('assign');
+    $canDelete = $c->allows('delete');
     $acts = $classActivities[$c->id];
     $auto = false; $startView = 'learners';
     if ($openClassId === $c->id) { $auto = true; $startView = $openTab; }
@@ -109,9 +112,9 @@
       </div>
       <footer class="win-foot">
         <button type="button" class="btn ghost small" data-close>Close</button>
-        @unless ($past)
+        @if ($canDelete)
           <button type="button" class="btn small ghost danger spacer one-line" data-goto="delete">@include('learner._badge-icon', ['icon' => 'trash', 'class' => 'ico']) Delete class</button>
-        @endunless
+        @endif
       </footer>
     </section>
 
@@ -147,7 +150,7 @@
                 @empty
                   <p class="pg-empty">Nobody in this group right now.</p>
                 @endforelse
-                @unless ($past)
+                @if ($canAssign)
                   @if ($ins['groups'][$key]->isNotEmpty())
                     <div class="sugg-h">@include('learner._badge-icon', ['icon' => 'lightbulb', 'class' => 'ico']) Suggested for this group</div>
                     @forelse ($ins['suggestions'][$key] ?? [] as $sg)
@@ -156,7 +159,7 @@
                       <p class="pg-empty">None of your approved activities is short enough for this group, or they have all been given. Generate Easy activities for this grade and approve them, and they will be suggested here.</p>
                     @endforelse
                   @endif
-                @endunless
+                @endif
               </div>
             @endforeach
           </div>
@@ -181,14 +184,14 @@
         @if ($isTarget && old('view') === 'acts' && $errors->has('activity_id'))<div class="form-error-banner" role="alert">{{ $errors->first('activity_id') }}</div>@endif
         <div class="toolbar">
           <span class="note" style="flex:1">{{ $acts->isEmpty() ? '' : $acts->count().' '.($acts->count() === 1 ? 'activity' : 'activities').' for this class.' }}</span>
-          @unless ($past)
+          @if ($canAssign)
             <button type="button" class="btn small" data-goto="assign" data-assign-open>@include('learner._badge-icon', ['icon' => 'paper-plane-tilt', 'class' => 'ico']) Assign activity</button>
-          @endunless
+          @endif
         </div>
-        @if ($nLearners === 0 && ! $past)
+        @if ($nLearners === 0 && $canAssign)
           <div class="help">@include('learner._badge-icon', ['icon' => 'info', 'class' => 'ico'])<div><b>This class has no learners yet, and you can still assign.</b> Activities you assign now reach each learner as soon as they join with their code. Nothing has to be repeated.</div></div>
         @endif
-        @if ($ins['starter']->isNotEmpty() && ! $past)
+        @if ($ins['starter']->isNotEmpty() && $canAssign)
           <div class="sugg-h" style="margin-top:0">@include('learner._badge-icon', ['icon' => 'lightbulb', 'class' => 'ico']) Suggested for {{ $c->grade_level }}@if ($c->group_tag), {{ $c->group_tag }} focus @endif</div>
           <div class="sugg-strip">
             @foreach ($ins['starter'] as $sg)
@@ -200,7 +203,7 @@
           <div class="card empty-hero" style="box-shadow:none">
             <div class="empty-ico">@include('learner._badge-icon', ['icon' => 'books', 'class' => 'ico'])</div>
             <h2>No activities yet</h2>
-            <p>{{ $past ? 'Nothing was assigned to this class in that school year.' : 'Assign an approved activity and every learner in this class can read it.' }}</p>
+            <p>{{ ! $canAssign ? 'Nothing was assigned to this class in that school year.' : 'Assign an approved activity and every learner in this class can read it.' }}</p>
           </div>
         @else
           <div class="alist">
@@ -218,7 +221,7 @@
       <footer class="win-foot"><button type="button" class="btn ghost small" data-close>Close</button></footer>
     </section>
 
-    @unless ($past)
+    @if ($canAssign)
       {{-- ---------- assign an activity ---------- --}}
       <section class="win-view" data-view="assign" @if ($startView !== 'assign') hidden @endif>
         <header class="win-head">
@@ -248,7 +251,9 @@
           <button type="button" class="btn ghost small" data-goto="acts">Cancel</button>
         </footer>
       </section>
+    @endif
 
+    @unless ($past)
       {{-- ---------- add a learner ---------- --}}
       <section class="win-view" data-view="add" @if ($startView !== 'add') hidden @endif>
         <header class="win-head">
@@ -330,7 +335,9 @@
           <button type="button" class="btn ghost small" data-goto="learners">Cancel</button>
         </footer>
       </section>
+    @endunless
 
+    @if ($canDelete)
       {{-- ---------- delete the class ---------- --}}
       @php
           $impact = app(\App\Services\TeacherClassService::class)->deletionImpact($c);
@@ -375,7 +382,7 @@
           <button type="button" class="btn ghost small" data-goto="learners">Cancel</button>
         </footer>
       </section>
-    @endunless
+    @endif
 
     {{-- ---------- one learner ---------- --}}
     @foreach ($c->learners as $l)

@@ -199,6 +199,8 @@ class TeacherMoreApiTest extends TestCase
         $class = $this->schoolClass($t, 'Grade 1');
         $mia = $this->child($class, 'Mia');
         $g3 = $this->child($this->schoolClass($t, 'Grade 2', 'Dahlia'), 'Gus', 4, 'Grade 2');
+        // Release only opens in the last days of the school year.
+        $this->moveUpWindow($t);
 
         $list = $this->api($token)->getJson('/api/teacher/promotions')->assertOk();
         $sampaguita = collect($list->json('release'))->firstWhere('name', 'Sampaguita');

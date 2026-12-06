@@ -85,7 +85,7 @@ class TeacherRoster
             'section' => $class->section,
             'groupTag' => $class->group_tag,
             'schoolYear' => $class->school_year,
-            'readOnly' => SchoolClass::isYearPast($class->school_year),
+            'readOnly' => ! $class->allows('manage'),
             'learnerCount' => $class->learners->count(),
             'activityCount' => isset($activitiesByClass[$class->id]) ? $activitiesByClass[$class->id]->count() : 0,
             'groups' => collect(ReadingLevel::GROUPS)->map(fn ($g, $key) => ['key' => $key, 'title' => $g['title'], 'sub' => $g['sub'], 'count' => $groups[$key]->count()])->values()->all(),

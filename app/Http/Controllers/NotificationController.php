@@ -96,7 +96,7 @@ class NotificationController extends Controller
     private function authorizeLearner(\App\Models\Teacher $teacher, Learner $learner): void
     {
         $ok = SchoolClass::where('teacher_id', $teacher->id)
-            ->where('school_year', SchoolClass::currentSchoolYear())
+            ->currentFor($teacher->id)
             ->where('id', $learner->class_id)
             ->exists();
 

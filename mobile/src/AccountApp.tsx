@@ -76,7 +76,7 @@ function TeacherApp({ account: initial, onSignOut, onDeleted }: Props) {
   const [actRoute, setActRoute] = useState<ActivitiesRoute>({ name: 'list' });
   const [moreRoute, setMoreRoute] = useState<MoreRoute>('menu');
   // The grades this teacher handles and the current school year come from the Classes list, so a new class is made with the server's own idea of "this year".
-  const [meta, setMeta] = useState<Pick<ClassList, 'grades' | 'currentSchoolYear'> | null>(null);
+  const [meta, setMeta] = useState<{ grades: string[]; currentSchoolYear: string; years: { label: string; name: string }[]; canTypeDates: boolean } | null>(null);
   // Bumped when a class (or an activity) changes, so the list and the page behind fetch again when they come back into view.
   const [refresh, setRefresh] = useState(0);
   const [actRefresh, setActRefresh] = useState(0);
@@ -213,6 +213,8 @@ function TeacherApp({ account: initial, onSignOut, onDeleted }: Props) {
           card={route.name === 'edit' ? route.card : null}
           grades={meta.grades}
           schoolYear={route.name === 'edit' ? route.card.schoolYear : meta.currentSchoolYear}
+          years={meta.years}
+          canTypeDates={meta.canTypeDates}
           onBack={() => setRoute(route.name === 'edit' ? { name: 'class', id: route.card.id } : { name: 'list' })}
           onSaved={(card) => {
             setRefresh((n) => n + 1);
@@ -236,7 +238,15 @@ function TeacherApp({ account: initial, onSignOut, onDeleted }: Props) {
             setClassFlash(null);
             setRoute({ name: 'new' });
           }}
-          onLoaded={(list) => setMeta({ grades: list.grades, currentSchoolYear: list.currentSchoolYear })}
+          onLoaded={(list) =>
+            setMeta({
+              grades: list.grades,
+              currentSchoolYear: list.currentSchoolYear,
+              // The years that still take a new class, as the server says. An older server sends no yearInfo: then only the current year is offered, by its label alone.
+              years: list.yearInfo ? Object.values(list.yearInfo).filter((y) => y.can.manage).map((y) => ({ label: y.label, name: y.name })) : [],
+              canTypeDates: !!list.yearInfo,
+            })
+          }
         />
       );
     }

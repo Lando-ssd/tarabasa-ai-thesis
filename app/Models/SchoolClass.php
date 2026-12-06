@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\SchoolYears;
 use Illuminate\Database\Eloquent\Model;
 
 class SchoolClass extends Model
@@ -45,10 +46,17 @@ class SchoolClass extends Model
         return $this->hasMany(Learner::class, 'class_id');
     }
 
+    protected static function booted(): void
+    {
+        // A class makes (or ends) a school year label, so what a teacher's years are changes with it.
+        static::saved(fn () => app(SchoolYears::class)->forget());
+        static::deleted(fn () => app(SchoolYears::class)->forget());
+    }
+
     /**
-     * Philippine school years typically run June through March/April, so
-     * the "current" year rolls over in June rather than on the calendar
-     * new year (SchoolYear_Addition.txt, Part 2).
+     * The label of the school year a class made today would belong to by the OLD fixed rule (1 June). The app does not use it any
+     * more: a teacher types the dates and SchoolYears reads them. It stays only as the label of a year with no typed dates, for
+     * tests and for an older phone app that sends a label and no dates.
      */
     public static function currentSchoolYear(): string
     {
@@ -58,16 +66,44 @@ class SchoolClass extends Model
         return "{$startYear}-" . ($startYear + 1);
     }
 
-    /**
-     * Only a year strictly BEFORE the current one is a locked historical
-     * record — shared by the index filter and the Edit/Join-Learner
-     * backend guards so all three enforce the exact same boundary.
-     */
-    public static function isYearPast(string $schoolYear): bool
+    /** upcoming, running, moveup, ended or locked, from the dates of this class's school year (typed, or estimated). */
+    public function schoolYearState(): string
     {
-        $yearStart = (int) explode('-', $schoolYear)[0];
-        $currentYearStart = (int) explode('-', self::currentSchoolYear())[0];
+        return app(SchoolYears::class)->state((int) $this->teacher_id, (string) $this->school_year);
+    }
 
-        return $yearStart < $currentYearStart;
+    /** May the teacher do this (an action in config/school_year.php) in this class, given where its school year is today? */
+    public function allows(string $action): bool
+    {
+        return SchoolYears::allows($action, $this->schoolYearState());
+    }
+
+    /** Stop a request that asks for something this class's school year does not allow (the same rule the screens use to hide the button). */
+    public function ensureAllows(string $action): void
+    {
+        abort_unless($this->allows($action), 403, match ($this->schoolYearState()) {
+            SchoolYears::UPCOMING => 'This school year has not opened yet.',
+            SchoolYears::ENDED => 'This school year has ended.',
+            SchoolYears::LOCKED => 'This school year is read-only.',
+            default => 'Not now.',
+        });
+    }
+
+    /** A class of a finished school year is a record: it can be read and nothing else. */
+    public function isReadOnly(): bool
+    {
+        return $this->schoolYearState() === SchoolYears::LOCKED;
+    }
+
+    /** The classes of the school year a teacher is working in now (in session or moving up; between years the next one or the one just ended). */
+    public function scopeCurrentFor($query, int $teacherId)
+    {
+        return $query->whereIn('school_year', app(SchoolYears::class)->currentLabels($teacherId));
+    }
+
+    /** The classes whose school year lets a teacher do this. */
+    public function scopeAllowing($query, int $teacherId, string $action)
+    {
+        return $query->whereIn('school_year', app(SchoolYears::class)->labelsAllowing($teacherId, $action));
     }
 }

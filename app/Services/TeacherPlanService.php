@@ -115,7 +115,7 @@ class TeacherPlanService
 
     private function currentClasses(Teacher $teacher)
     {
-        return SchoolClass::where('teacher_id', $teacher->id)->where('school_year', '>=', SchoolClass::currentSchoolYear());
+        return SchoolClass::where('teacher_id', $teacher->id)->whereIn('school_year', app(\App\Support\SchoolYears::class)->openLabels($teacher->id));
     }
 
     public function classesUsed(Teacher $teacher): int

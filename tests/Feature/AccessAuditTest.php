@@ -184,7 +184,7 @@ class AccessAuditTest extends TestCase
         $values = [
             'activity' => $this->f['actA']->id, 'class' => $this->f['cA']->id, 'learner' => $this->f['lA']->id, 'notification' => $this->f['notifA']->id,
             'generation' => $this->f['gen']->id, 'listing' => $this->f['listing']->id, 'record' => $this->f['promo']->id, 'teacher' => $this->f['tA']->id,
-            'user' => $this->f['uA']->id, 'game' => 'word-builder', 'token' => 'sometoken', 'id' => 1, 'hash' => 'abc', 'kind' => 'id',
+            'user' => $this->f['uA']->id, 'game' => 'word-builder', 'label' => '2026-2027', 'token' => 'sometoken', 'id' => 1, 'hash' => 'abc', 'kind' => 'id',
         ];
 
         return '/'.preg_replace_callback('/\{(\w+)\??\}/', fn ($m) => $values[$m[1]] ?? '1', $route->uri());

@@ -56,7 +56,7 @@
     <select id="ovClass" name="class" class="mini wide" onchange="this.form.submit()">
       <option value="all" @selected($classChoice === null)>All my classes</option>
       @foreach ($pickerClasses as $pc)
-        <option value="{{ $pc->id }}" @selected($classChoice === $pc->id)>{{ $pc->name }}{{ $pc->school_year !== \App\Models\SchoolClass::currentSchoolYear() ? ' ('.$pc->school_year.')' : '' }}</option>
+        <option value="{{ $pc->id }}" @selected($classChoice === $pc->id)>{{ $pc->name }}{{ ! in_array($pc->school_year, \App\Support\SchoolYears::make()->currentLabels(auth()->user()->teacher->id), true) ? ' ('.$pc->school_year.')' : '' }}</option>
       @endforeach
     </select>
     <label class="sr" for="ovPeriod">Period</label>
@@ -337,7 +337,7 @@
             <div class="toolbar"><div class="search">@include('learner._badge-icon', ['icon' => 'magnifying-glass', 'class' => 'ico'])<label class="sr" for="pickQ">Search learners</label><input type="search" id="pickQ" placeholder="Find a learner" autocomplete="off"></div></div>
             <div class="chips" style="margin-bottom:12px">
               @foreach ($pickerClasses as $pc)
-                <button type="button" class="chip plain" data-class-chip="{{ $pc->id }}" aria-pressed="false">{{ $pc->name }}@if ($pc->school_year !== \App\Models\SchoolClass::currentSchoolYear()) ({{ $pc->school_year }})@endif<span class="n">{{ $learners->where('class_id', $pc->id)->count() }}</span></button>
+                <button type="button" class="chip plain" data-class-chip="{{ $pc->id }}" aria-pressed="false">{{ $pc->name }}@if (! in_array($pc->school_year, \App\Support\SchoolYears::make()->currentLabels(auth()->user()->teacher->id), true)) ({{ $pc->school_year }})@endif<span class="n">{{ $learners->where('class_id', $pc->id)->count() }}</span></button>
               @endforeach
               <span class="note" data-searching hidden style="align-self:center">Searching all your classes</span>
             </div>

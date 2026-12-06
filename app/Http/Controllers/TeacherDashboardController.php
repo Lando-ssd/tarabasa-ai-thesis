@@ -31,7 +31,7 @@ class TeacherDashboardController extends Controller
         $activities = Activity::where('created_by_teacher_id', $teacher->id)->get(['id', 'status']);
 
         $classes = SchoolClass::where('teacher_id', $teacher->id)
-            ->where('school_year', SchoolClass::currentSchoolYear())
+            ->currentFor($teacher->id)
             ->withCount('learners')
             ->orderBy('name')
             ->get();

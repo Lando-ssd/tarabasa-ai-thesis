@@ -93,7 +93,7 @@ class TeacherActivityApiController extends Controller
         // Where an approved activity can be given, and how well it suits each place (ActivityFit): said next to each choice, and
         // checked again on the server when Assign is pressed.
         if ($activity->status === 'Approved') {
-            $classes = SchoolClass::where('teacher_id', $teacher->id)->orderBy('name')->get()->reject(fn ($c) => SchoolClass::isYearPast($c->school_year))->values();
+            $classes = SchoolClass::where('teacher_id', $teacher->id)->orderBy('name')->get()->filter(fn ($c) => $c->allows('assign'))->values();
             $learners = Learner::whereIn('class_id', $classes->pluck('id'))->with(['schoolClass', 'readingSessions'])->orderBy('first_name')->get();
             $tags = $classes->pluck('group_tag')->filter()->unique()->values();
             $fit = fn (array $f) => ['verdict' => $f['verdict'], 'note' => $f['note'] ?? null, 'reason' => $f['reason'] ?? null];
@@ -218,7 +218,7 @@ class TeacherActivityApiController extends Controller
             'have' => $have,
             'baseSeconds' => ActivityGeneration::BASE_SECONDS,
             'extraSeconds' => ActivityGeneration::EXTRA_SECONDS_PER_TEXT,
-            'classes' => SchoolClass::where('teacher_id', $teacher->id)->orderBy('name')->get()->reject(fn ($c) => SchoolClass::isYearPast($c->school_year))
+            'classes' => SchoolClass::where('teacher_id', $teacher->id)->orderBy('name')->get()->filter(fn ($c) => $c->allows('assign'))
                 ->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'grade' => $c->grade_level])->values(),
             'generation' => ($notice = ActivityGeneration::noticeFor($teacher->id)) ? $notice->toStatus() : null,
         ]);

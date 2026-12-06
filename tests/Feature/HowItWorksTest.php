@@ -211,6 +211,18 @@ class HowItWorksTest extends TestCase
         }
     }
 
+    public function test_the_school_year_rule_follows_its_config_and_says_the_numbers_are_the_teams_own(): void
+    {
+        config(['school_year.move_up_days' => 21, 'school_year.grace_days' => 45]);
+
+        $html = $this->get('/how-it-works')->assertOk()->getContent();
+
+        $this->assertStringContainsString('The last <span class="num">21</span> days are the move-up window', $html);
+        $this->assertStringContainsString('open for <span class="num">45</span> more days', $html);
+        $this->assertStringContainsString('There is no calendar set by the Admin', $html);
+        $this->assertStringContainsString("the team's own choice", $html);
+    }
+
     public function test_the_copy_follows_the_app_rules_no_emoji_and_no_dashes(): void
     {
         $html = $this->get('/how-it-works')->getContent();

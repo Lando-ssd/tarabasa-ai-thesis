@@ -190,9 +190,9 @@ class ActivityController extends Controller
             'have' => $this->haveCounts($activities),
             'generation' => ActivityGeneration::noticeFor($teacher->id),
             'openGenerate' => $request->boolean('generate') || old('form') === 'generate',
-            // The classes a request can be written for: this school year's, with the grade each one holds.
+            // The classes a request can be written for: the ones in a running school year, with the grade each one holds.
             'genClasses' => SchoolClass::where('teacher_id', $teacher->id)->orderBy('name')->get()
-                ->reject(fn ($c) => SchoolClass::isYearPast($c->school_year))
+                ->filter(fn ($c) => $c->allows('assign'))
                 ->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'grade' => $c->grade_level])
                 ->values(),
         ]);
@@ -208,7 +208,7 @@ class ActivityController extends Controller
         $teacher = $request->user()->teacher;
 
         $classes = SchoolClass::where('teacher_id', $teacher->id)->orderBy('name')->get()
-            ->reject(fn ($class) => SchoolClass::isYearPast($class->school_year))
+            ->filter(fn ($class) => $class->allows('assign'))
             ->values();
 
         $learners = Learner::whereIn('class_id', $classes->pluck('id'))->with(['schoolClass', 'readingSessions'])->orderBy('first_name')->get();

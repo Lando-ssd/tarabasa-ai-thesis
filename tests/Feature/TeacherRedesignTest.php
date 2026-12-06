@@ -115,6 +115,7 @@ class TeacherRedesignTest extends TestCase
         $this->get(route('teacher.analytics.index'))->assertOk()->assertSee('Reading levels')->assertSee('Words missed most')->assertSee('Assigned activities')->assertSee('Download class report');
         $this->get(route('teacher.analytics.index', ['mode' => 'learner']))->assertOk()->assertSee('Days in a row')->assertSee('Recent sessions');
         $this->get(route('teacher.analytics.index', ['mode' => 'group']))->assertOk()->assertSee('phonics-focus')->assertSee('Who needs help first');
+        $this->moveUpWindow($teacher);
         $this->get(route('teacher.promotions.index'))->assertOk()->assertSee('To Grade 3');
         $this->get(route('teacher.promotions.index', ['tab' => 'claim']))->assertOk();
         $this->get(route('teacher.notifications.index'))->assertOk()->assertSee('Session summary');
@@ -382,9 +383,10 @@ class TeacherRedesignTest extends TestCase
         $this->put(route('teacher.classes.update', $class), ['section' => 'Sampaguita 2', 'grade_level' => 'Grade 1', 'group_tag' => ''])->assertRedirect();
         $this->assertSame('Sampaguita 2', $class->fresh()->name);
 
+        // A school year that finished long ago is read only: no change is accepted, and the page offers no way to edit its dates.
         $past = $this->klass($teacher, ['school_year' => '2019-2020']);
         $this->put(route('teacher.classes.update', $past), ['name' => 'Nope', 'section' => 'x', 'grade_level' => 'Grade 1'])->assertStatus(403);
-        $this->get(route('teacher.classes.index', ['school_year' => '2019-2020']))->assertOk()->assertSee('A past school year is read only')->assertDontSee('data-open="newClassDlg"', false);
+        $this->get(route('teacher.classes.index', ['school_year' => '2019-2020']))->assertOk()->assertSee('Read-only')->assertDontSee('data-open="yearDlg"', false);
     }
 
     // ------------------------------------------------------------- promotions
@@ -398,6 +400,12 @@ class TeacherRedesignTest extends TestCase
         $final = $this->learner($this->klass($teacher, ['name' => 'Three', 'grade_level' => 'Grade 3']), ['grade_level' => 'Grade 3']);
         $this->actingAs($user);
 
+        // Before the last days of the year there is nothing to release, and a release is refused.
+        $this->get(route('teacher.promotions.index'))->assertOk()->assertSee('Release opens')->assertDontSee('Final year');
+        $this->post(route('teacher.promotions.release', $kid))->assertStatus(403);
+        $this->assertSame($g1->id, $kid->fresh()->class_id);
+
+        $this->moveUpWindow($teacher);
         $this->get(route('teacher.promotions.index'))->assertSee('Final year')->assertSee('data-next="Grade 2"', false);
         $this->post(route('teacher.promotions.release', $kid))->assertRedirect();
         $this->assertNull($kid->fresh()->class_id);
@@ -421,6 +429,7 @@ class TeacherRedesignTest extends TestCase
         $weak->forceFill(['mastery_level' => 'Beginning', 'reading_rung' => 2])->save();
         $strong->forceFill(['mastery_level' => 'Proficient', 'reading_rung' => 5])->save();
         $new->forceFill(['mastery_level' => null, 'reading_rung' => null])->save();
+        $this->moveUpWindow($teacher);
         $this->actingAs($user);
 
         $this->get(route('teacher.promotions.index'))->assertOk()

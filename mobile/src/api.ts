@@ -602,12 +602,43 @@ export type ClassCard = {
   groups: { key: 'support' | 'instructional' | 'independent'; title: string; sub: string; count: number }[];
 };
 
-export type ClassList = { schoolYear: string; currentSchoolYear: string; /** Every school year this teacher has classes in, newest first. */ years?: string[]; readOnly: boolean; grades: string[]; classes: ClassCard[] };
+/**
+ * Where one school year stands today, from the two dates the teacher typed. The server works out the state and what it allows, and
+ * the phone only shows it (an older server sends none of this, so every field that uses it falls back to the old behaviour).
+ */
+export type SchoolYearInfo = {
+  label: string;
+  state: 'upcoming' | 'running' | 'moveup' | 'ended' | 'locked';
+  /** The words for the state: Upcoming, Current, Move-up open, Ended, Read-only. */
+  name: string;
+  /** True while the teacher has not typed the dates (taken as 1 June to 31 May). */
+  estimated: boolean;
+  starts_on: string;
+  ends_on: string;
+  days_left: number | null;
+  key_dates: Record<string, string>;
+  can: { manage: boolean; assign: boolean; release: boolean; receive: boolean; edit_dates: boolean; delete: boolean; read: boolean };
+};
+
+export type ClassList = {
+  schoolYear: string;
+  currentSchoolYear: string;
+  /** Every school year this teacher has, newest first. */
+  years?: string[];
+  /** The state and what is allowed for each of those years, and for the one on screen. */
+  yearInfo?: Record<string, SchoolYearInfo>;
+  year?: SchoolYearInfo;
+  readOnly: boolean;
+  grades: string[];
+  classes: ClassCard[];
+};
 
 export type ClassDetail = {
   class: ClassCard;
   canAdd: boolean;
-  /** Deleting the class takes an Active teacher and a school year in progress. Optional so an older server just hides the button. */
+  /** Where this class's school year stands (older servers send none). */
+  year?: SchoolYearInfo;
+  /** Deleting the class takes an Active teacher and a school year that is not read only. Optional so an older server just hides the button. */
   canDelete?: boolean;
   /** What deleting would change, counted by the server: the learners released (not deleted) and the activities given to this class itself. */
   deletion?: { learners: number; activities: number };
@@ -668,7 +699,21 @@ export const teacherClass = (id: number) => request<ClassDetail>(`/api/teacher/c
 
 export const teacherLearner = (classId: number, learnerId: number) => request<LearnerPage>(`/api/teacher/classes/${classId}/learners/${learnerId}`);
 
-export const createClass = (body: ClassBody & { school_year: string }) => request<{ class: ClassCard }>('/api/teacher/classes', json(body));
+/** A new class goes into a school year the teacher already has (`school_year`), or into a new one made by typing its two dates (`starts_on`, `ends_on`). */
+export const createClass = (body: ClassBody & { school_year?: string; starts_on?: string; ends_on?: string }) => request<{ class: ClassCard }>('/api/teacher/classes', json(body));
+
+/** Would these two dates be kept as a school year? Asked as they are typed; nothing is saved. `message` is a refusal, `warn` only a caution. */
+export type YearCheck = { ok: boolean; message: string | null; warn: string | null; label: string | null };
+export const checkSchoolYear = (startsOn: string, endsOn: string, label?: string) =>
+  request<YearCheck>(`/api/teacher/school-years/check?starts_on=${encodeURIComponent(startsOn)}&ends_on=${encodeURIComponent(endsOn)}${label ? `&school_year=${encodeURIComponent(label)}` : ''}`);
+
+/** Change the first and last day of one of the teacher's school years; every class of that year follows. */
+export const changeSchoolYear = (label: string, startsOn: string, endsOn: string) =>
+  request<{ year: SchoolYearInfo }>(`/api/teacher/school-years/${encodeURIComponent(label)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ starts_on: startsOn, ends_on: endsOn }),
+  });
 
 export const moveLearner = (classId: number, learnerId: number, toClassId: number) =>
   request<{ message: string; class: { id: number; name: string } }>(`/api/teacher/classes/${classId}/learners/${learnerId}/move`, json({ to_class_id: toClassId }));
@@ -881,6 +926,8 @@ export type ClassOutcome = {
 };
 
 export type PromotionsData = {
+  /** Where the teacher's school year stands, so the screen can say when release opens (an older server sends none). */
+  year?: SchoolYearInfo;
   release: { id: number; name: string; grade: string; learners: { id: number; name: string; nextGrade: string | null }[] }[];
   claim: { id: number; name: string; nextGrade: string; releasedBy: string | null; releasedAt: string | null; classes: { id: number; name: string }[]; note?: string | null }[];
   claimable: number;

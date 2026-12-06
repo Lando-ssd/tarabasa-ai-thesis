@@ -11,6 +11,7 @@ use App\Services\TeacherClassService;
 use App\Support\ClassLevel;
 use App\Support\LearnerProfile;
 use App\Support\ReadingLevel;
+use App\Support\SchoolYears;
 use App\Support\TeacherNav;
 use App\Support\TeacherRoster;
 use Illuminate\Http\JsonResponse;
@@ -36,11 +37,12 @@ class TeacherApiController extends Controller
 
         $support = app(TeacherAlerts::class)->forTeacher($teacher, withSuggestions: false)->where('kind', 'support')->values();
         $activities = Activity::where('created_by_teacher_id', $teacher->id)->get(['id', 'status']);
-        $classes = SchoolClass::where('teacher_id', $teacher->id)->where('school_year', SchoolClass::currentSchoolYear())->withCount('learners')->get();
+        $years = app(SchoolYears::class);
+        $classes = SchoolClass::where('teacher_id', $teacher->id)->currentFor($teacher->id)->withCount('learners')->get();
         $counts = TeacherNav::counts($user);
 
         return response()->json([
-            'schoolYear' => SchoolClass::currentSchoolYear(),
+            'schoolYear' => $years->primaryLabel($teacher->id),
             'counts' => [
                 'classes' => $classes->count(),
                 'learners' => (int) $classes->sum('learners_count'),
@@ -58,27 +60,55 @@ class TeacherApiController extends Controller
         ]);
     }
 
-    /** This school year's classes (or another year's, read only), with what the Classes screen's cards show. */
+    /** This school year's classes (or another year's), with what the Classes screen's cards show and where each school year stands today. */
     public function classes(Request $request): JsonResponse
     {
         $teacher = $request->user()->teacher;
-        $current = SchoolClass::currentSchoolYear();
-        $year = (string) $request->query('school_year', $current);
+        $years = app(SchoolYears::class);
+        $current = $years->primaryLabel($teacher->id);
+        $asked = (string) $request->query('school_year', $current);
+        $year = preg_match('/^\d{4}-\d{4}$/', $asked) ? $asked : $current;
 
         $classes = SchoolClass::where('teacher_id', $teacher->id)->where('school_year', $year)->with('learners')->orderBy('name')->get();
         $byClass = $this->classes->activitiesByClass($teacher->id, $classes);
 
-        // Every school year this teacher has classes in, newest first, with this one always among them (so the picker never loses it).
-        $years = SchoolClass::where('teacher_id', $teacher->id)->distinct()->pluck('school_year')->push($current)->unique()->sortDesc()->values();
+        // Every school year this teacher has, newest first, with this one always among them (so the picker never loses it).
+        $labels = $years->labels($teacher->id)->push($current)->push($year)->unique()->sortDesc()->values();
+        $summary = $years->summary($teacher->id, $year);
 
         return response()->json([
             'schoolYear' => $year,
             'currentSchoolYear' => $current,
-            'years' => $years,
-            'readOnly' => SchoolClass::isYearPast($year),
+            'years' => $labels,
+            // The state, the dates and what may still be done in each year; the phone shows these words and never works them out.
+            'yearInfo' => $labels->mapWithKeys(fn (string $l) => [$l => $years->summary($teacher->id, $l)]),
+            'year' => $summary,
+            'readOnly' => ! $summary['can']['manage'],
             'grades' => $teacher->gradesAllowed(),
             'classes' => $classes->map(fn (SchoolClass $c) => TeacherRoster::classCard($c, $byClass))->values(),
         ]);
+    }
+
+    /** Change the first and last day of one of this teacher's school years. */
+    public function changeYearDates(Request $request, string $label): JsonResponse
+    {
+        $teacher = $request->user()->teacher;
+
+        $validated = $request->validate([
+            'starts_on' => ['required', 'date_format:Y-m-d'],
+            'ends_on' => ['required', 'date_format:Y-m-d'],
+        ]);
+
+        return response()->json(['year' => $this->classes->changeYearDates($teacher, $label, $validated['starts_on'], $validated['ends_on'])]);
+    }
+
+    /** Would these dates be kept? Asked as the teacher types them, so a slip is said at once and nothing is saved. */
+    public function checkYearDates(Request $request): JsonResponse
+    {
+        $teacher = $request->user()->teacher;
+        $keep = $request->query('school_year');
+
+        return response()->json(app(SchoolYears::class)->check($teacher->id, $request->query('starts_on'), $request->query('ends_on'), is_string($keep) && $keep !== '' ? $keep : null));
     }
 
     /** One class: its learners (with a tag for those who need you), its reading groups and what it has been given. */
@@ -96,10 +126,11 @@ class TeacherApiController extends Controller
         return response()->json([
             'class' => TeacherRoster::classCard($class, $byClass),
             // Putting a learner in needs an Active Teacher, a class from this year onward, and a grade the Teacher still handles.
-            'canAdd' => $teacher->status === 'Active' && ! SchoolClass::isYearPast($class->school_year) && in_array($class->grade_level, $teacher->gradesAllowed(), true),
-            // Deleting the class takes an Active teacher and a school year in progress (a past year is a locked record). `deletion` is what
+            'canAdd' => $teacher->status === 'Active' && $class->allows('manage') && in_array($class->grade_level, $teacher->gradesAllowed(), true),
+            // Deleting the class takes an Active teacher and a school year that is not read-only. `deletion` is what
             // it would change, counted by the server so the phone says the same as the website: the learners released, the activities lost.
-            'canDelete' => $teacher->status === 'Active' && ! SchoolClass::isYearPast($class->school_year),
+            'canDelete' => $teacher->status === 'Active' && $class->allows('delete'),
+            'year' => app(SchoolYears::class)->summary($teacher->id, $class->school_year),
             'deletion' => $this->classes->deletionImpact($class),
             'generalLevel' => ['label' => $general['label'], 'source' => $general['source']],
             'learners' => $class->learners->sortBy(fn (Learner $l) => mb_strtolower($l->last_name.' '.$l->first_name))->map(fn (Learner $l) => TeacherRoster::learner($l, $tags, $flags))->values(),
@@ -186,7 +217,7 @@ class TeacherApiController extends Controller
         $class->load('learners');
 
         // Moving a child takes an Active teacher and a school year in progress; the choices are this teacher's other classes of the child's grade.
-        $canMove = $teacher->status === 'Active' && ! SchoolClass::isYearPast($class->school_year);
+        $canMove = $teacher->status === 'Active' && $class->allows('manage');
 
         return response()->json([
             'learner' => TeacherRoster::learner($learner, TeacherRoster::tags($teacher), ReadingLevel::levelChecks($class->learners)),
@@ -194,7 +225,7 @@ class TeacherApiController extends Controller
             'class' => ['id' => $class->id, 'name' => $class->name, 'section' => $class->section],
             'profile' => LearnerProfile::forTeacher($learner),
             'canMove' => $canMove,
-            // Taking the child out of this class takes the same: an Active teacher and a school year in progress.
+            // Taking the child out of this class takes the same: an Active teacher and a school year that still allows changes.
             'canRemove' => $canMove,
             'moveTargets' => $canMove ? $this->classes->moveTargets($teacher, $class, $learner)->map(fn (SchoolClass $c) => ['id' => $c->id, 'name' => $c->name, 'grade' => $c->grade_level, 'section' => $c->section])->values() : [],
         ]);
@@ -221,7 +252,8 @@ class TeacherApiController extends Controller
     public function deleteClass(Request $request, SchoolClass $class): JsonResponse
     {
         $user = $request->user();
-        $this->mine($request, $class, writing: true);
+        // Deleting is allowed in a few more states than changing (a year that just ended), so the service decides.
+        $this->mine($request, $class);
 
         $validated = $request->validate(['confirm_name' => ['nullable', 'string', 'max:255']]);
 
@@ -247,10 +279,12 @@ class TeacherApiController extends Controller
         return response()->json(['message' => "{$learner->first_name} {$learner->last_name} moved to \"{$target->name}\".", 'class' => ['id' => $target->id, 'name' => $target->name]]);
     }
 
-    /** The class must be this Teacher's own, and (to change it) not from a past school year. A forged id gets the same 404 as a missing one. */
+    /** The class must be this Teacher's own, and (to change it) in a school year that still lets a teacher change a class. A forged id gets the same 404 as a missing one. */
     private function mine(Request $request, SchoolClass $class, bool $writing = false): void
     {
         abort_if($class->teacher_id !== $request->user()->teacher->id, 404);
-        abort_if($writing && SchoolClass::isYearPast($class->school_year), 403, 'Past school year classes are read-only.');
+        if ($writing) {
+            $class->ensureAllows('manage');
+        }
     }
 }

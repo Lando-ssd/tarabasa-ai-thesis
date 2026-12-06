@@ -38,7 +38,7 @@
     <div class="card empty-hero">
       <div class="empty-ico">@include('learner._badge-icon', ['icon' => 'graduation-cap', 'class' => 'ico'])</div>
       <h2>Nothing to release yet</h2>
-      <p>Learners in your classes for this school year show up here, ready to move up a grade.</p>
+      <p>{{ $releaseOpens ? "Release opens {$releaseOpens}." : 'Learners appear here when the school year is ending.' }}</p>
     </div>
   @else
     <div data-class-picker="#promoList" data-default="{{ $myCurrentClasses->first(fn ($c) => $releasableLearners->get($c->id, collect())->isNotEmpty())->id ?? $myCurrentClasses->first()->id }}">
