@@ -39,6 +39,20 @@ class LetterNames
     /** The most letters one heard word may stand for ("hrefl" is not a word anyone says as one). */
     private const MAX_LUMP = 4;
 
+    /** The letter a heard word is the name of ("bee" is B), or null when it names no single letter. */
+    public static function letterFor(string $word): ?string
+    {
+        $word = self::word($word);
+
+        foreach (range('a', 'z') as $letter) {
+            if (in_array($word, self::forms($letter), true)) {
+                return strtoupper($letter);
+            }
+        }
+
+        return null;
+    }
+
     /** True for an item where the child names single letters: a 'phonics' item whose every reference word is one letter. */
     public static function appliesTo(Activity $activity): bool
     {

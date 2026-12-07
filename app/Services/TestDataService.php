@@ -544,9 +544,14 @@ class TestDataService
             }
             $total = (int) $activity->word_count;
             $percent = round($right / max(1, $total) * 100, 1);
+            // The last ones are the missed ones, so the parent's "Why this step" window has something to show.
+            $items = [];
+            foreach (preg_split('/\s+/', trim((string) $activity->passage_text), -1, PREG_SPLIT_NO_EMPTY) as $i => $word) {
+                $items[] = ['text' => $word, 'state' => $i < $right ? 'right' : 'missed', 'heard' => null];
+            }
             $results[] = [
                 'part' => $part, 'activity_id' => $activity->id, 'title' => $activity->title, 'correct' => $right, 'total' => $total,
-                'notSure' => 0, 'percent' => $percent, 'passed' => $percent >= (float) config('diagnostic.check.go_on_at'),
+                'notSure' => 0, 'percent' => $percent, 'passed' => $percent >= (float) config('diagnostic.check.go_on_at'), 'items' => $items,
             ];
         }
 
@@ -572,6 +577,15 @@ class TestDataService
             $comprehensionBand = $comprehension === null ? null : PhilIri::comprehensionBand($comprehension);
             $seconds = (int) round($words * 60 / (35 + $grade * 10 + $seed % 9));
 
+            // Longer words of the story, spread through it, stand for the ones read differently.
+            preg_match_all("/[A-Za-z']{4,}/", (string) $story->passage_text, $long);
+            $long = array_values(array_unique(array_map('strtolower', $long[0])));
+            $missed = [];
+            for ($k = 0; $k < min($miscues, count($long)); $k++) {
+                $word = $long[($seed + $k * 3) % count($long)];
+                $missed[$word] = ['word' => $word, 'heard' => null];
+            }
+
             $results[] = [
                 'part' => 'story', 'grade' => $grade, 'activity_id' => $story->id, 'title' => $story->title,
                 'words' => $words, 'counted' => $words, 'notSure' => 0,
@@ -581,6 +595,7 @@ class TestDataService
                 'comprehension' => $comprehension, 'comprehensionBand' => $comprehensionBand,
                 'profile' => PhilIri::profile($wordBand, $comprehensionBand),
                 'seconds' => $seconds, 'speed' => PhilIri::speed($words, $seconds),
+                'missed' => array_values($missed),
             ];
         }
 

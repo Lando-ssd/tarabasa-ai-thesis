@@ -110,7 +110,7 @@ function ChildRow({ c, onPress }: { c: api.ParentChildRow; onPress: () => void }
  * The child's card: the Learner Code in big letters and a QR code that holds the code only (never the PIN). A teacher scans it to
  * add the child to a class. The QR is drawn by the server, so no outside service ever sees the code.
  */
-export function ChildCard({ child, onBack, onProgress, onNewPin, onArchive }: { child: api.ParentChild; onBack: () => void; onProgress: () => void; onNewPin: () => void; onArchive: () => void }) {
+export function ChildCard({ child, onBack, onProgress, onWhy, onNewPin, onArchive }: { child: api.ParentChild; onBack: () => void; onProgress: () => void; onWhy: () => void; onNewPin: () => void; onArchive: () => void }) {
   const { data, error, reload } = useLoad(() => api.childCard(child.id), [child.id]);
 
   return (
@@ -132,6 +132,7 @@ export function ChildCard({ child, onBack, onProgress, onNewPin, onArchive }: { 
               <Small style={{ textAlign: 'center' }}>{t('Show this to the teacher so they can add :name to the class. The PIN is never in the QR code.', { name: data.firstName })}</Small>
             </Panel>
             <Btn label={t("See :name's progress", { name: data.firstName })} icon="chart-bar" onPress={onProgress} />
+            {data.hasCheck ? <Btn label={t('Why this step')} icon="list-checks" tone="ghost" onPress={onWhy} /> : null}
             {/* Forgot the PIN? Only a guardian can make a new one (the child has no email, and a brother could reset a PIN they do not know). */}
             <Btn label={t('New PIN')} icon="key" tone="ghost" onPress={onNewPin} accessibilityHint={t('New PIN for :name', { name: data.firstName })} />
             {/* At the very end of the card, away from the everyday buttons. It opens a screen that says what changes; nothing is deleted. */}

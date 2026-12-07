@@ -1,23 +1,16 @@
 {{--
-  How a child's first reading check worked out the level: every number, with the formula it came from. The teacher reads it
-  like Phil-IRI's rating sheet and summary (Forms 3 and 4, Phil-IRI Manual 2018 p. 7), the parent reads the same numbers in
-  plainer words. The child never sees this (the child sees only their step).
+  The teacher's record of how a child's first reading check worked out the level: every number, with the formula it came from,
+  like Phil-IRI's rating sheet and summary (Forms 3 and 4, Phil-IRI Manual 2018 p. 7). A parent has their own window
+  (parent/children/_why-step) and the child sees only their step.
 
-  Expects: $check (App\Models\ReadingCheck), $learner, $audience ('teacher' or 'parent').
+  Expects: $check (App\Models\ReadingCheck) and $learner.
   The arithmetic is App\Support\PhilIri's; the lines come from config/diagnostic.php (`check`).
 --}}
 @php
-  $teacher = ($audience ?? 'parent') === 'teacher';
   $name = $learner->first_name;
   $grade = max(1, min(3, (int) preg_replace('/\D/', '', (string) $check->grade_level)));
   $goOn = (float) config('diagnostic.check.go_on_at');
   $line = config('diagnostic.check');
-  $bandWords = [
-      'independent' => 'reads on their own',
-      'instructional' => 'reads with some help',
-      'frustration' => 'finds this hard for now',
-      'non' => 'is still learning letters and words',
-  ];
   $kindLabel = ['literal' => 'Literal', 'inferential' => 'Inferential', 'critical' => 'Critical'];
   $stories = $check->stories ?? [];
   $parts = collect($check->parts ?? [])->keyBy('part');
@@ -46,8 +39,6 @@
   .cr tr:last-child td{ border-bottom:0; }
   .cr td.own{ font-weight:700; }
   .cr-fx{ display:block; color:#5b6f83; font-size:12.5px; }
-  .cr-story{ padding:12px 14px; border-radius:14px; border:1.5px solid #dbe7f3; background:#fff; display:grid; gap:4px; }
-  .cr-story.own{ border-color:#9ccbf5; }
   .cr details{ border-radius:12px; }
   .cr summary{ cursor:pointer; font-weight:600; color:#0f5fae; min-height:32px; display:flex; align-items:center; }
   .cr-q{ margin:6px 0 0; padding:0; list-style:none; display:grid; gap:6px; }
@@ -61,20 +52,20 @@
 <div class="cr">
   <div class="cr-sum">
     @if ($check->band === 'non')
-      <b>{{ $teacher ? 'Non-reader' : $name.' '.$bandWords['non'] }}.</b>
-      <span>{{ $name }} did not reach the stories: {{ ! $parts->has('words') ? 'the letters part ended the check' : 'the words part ended the check' }}. {{ $teacher ? 'Phil-IRI gives a non-reader a listening test and no number (p. 6); this app has no listening test yet.' : '' }}</span>
+      <b>Non-reader.</b>
+      <span>{{ $name }} did not reach the stories: {{ ! $parts->has('words') ? 'the letters part ended the check' : 'the words part ended the check' }}. Phil-IRI gives a non-reader a listening test and no number (p. 6); this app has no listening test yet.</span>
     @elseif ($own)
-      <b><span class="cr-band {{ $check->band }}">{{ \App\Support\PhilIri::label($check->band) }}</span> {{ $teacher ? 'on the Grade '.$grade.' story, '.$name."'s own grade." : $name.' '.$bandWords[$check->band].' at a Grade '.$grade.' level.' }}</b>
-      <span>{{ $teacher ? 'Phil-IRI reports the level on the grade level passage (Manual p. 10 to 11).' : 'The level comes from the story of '.$name."'s own grade." }}</span>
+      <b><span class="cr-band {{ $check->band }}">{{ \App\Support\PhilIri::label($check->band) }}</span> on the Grade {{ $grade }} story, {{ $name }}'s own grade.</b>
+      <span>Phil-IRI reports the level on the grade level passage (Manual p. 10 to 11).</span>
     @else
-      <b><span class="cr-band frustration">Frustration</span> {{ $teacher ? 'before the Grade '.$grade.' story.' : $name.' '.$bandWords['frustration'].'.' }}</b>
-      <span>The check stopped on an easier story, so {{ $name }} did not read the Grade {{ $grade }} story. {{ $teacher ? 'A passage below grade level at Frustration means the grade level passage is at Frustration too.' : '' }}</span>
+      <b><span class="cr-band frustration">Frustration</span> before the Grade {{ $grade }} story.</b>
+      <span>The check stopped on an easier story, so {{ $name }} did not read the Grade {{ $grade }} story. A passage below grade level at Frustration means the grade level passage is at Frustration too.</span>
     @endif
-    <span>{{ $teacher ? 'Practice starts on' : $name.' starts on' }} <b>{{ $stepName }}</b> ({{ strtolower($rungLabel) }}){{ $teacher ? ': the hardest story without Frustration, or short sentences when the Grade 1 story was Frustration.' : '.' }}</span>
+    <span>Practice starts on <b>{{ $stepName }}</b> ({{ strtolower($rungLabel) }}): the hardest story without Frustration, or short sentences when the Grade 1 story was Frustration.</span>
   </div>
 
   <div>
-    <h4>{{ $teacher ? 'Parts 1 and 2: letters and words (7 of 10 goes on)' : 'Letters and words' }}</h4>
+    <h4>Parts 1 and 2: letters and words (7 of 10 goes on)</h4>
     <div class="cr-parts">
       @foreach (['letters' => 'Letters', 'words' => 'Words'] as $key => $title)
         @php $p = $parts->get($key); @endphp
@@ -93,8 +84,7 @@
 
   @if ($stories)
     <div>
-      <h4>{{ $teacher ? 'Part 3: stories (Phil-IRI Table 7 and Table 8)' : 'The stories' }}</h4>
-      @if ($teacher)
+      <h4>Part 3: stories (Phil-IRI Table 7 and Table 8)</h4>
         <div class="cr-tablewrap">
           <table>
             <thead><tr><th>Story</th><th>Miscues</th><th>Word reading</th><th>Questions</th><th>Comprehension</th><th>Level</th><th>Speed</th></tr></thead>
@@ -131,28 +121,10 @@
             </details>
           @endif
         @endforeach
-      @else
-        <div style="display:grid; gap:8px">
-          @foreach ($stories as $s)
-            <div class="cr-story {{ (int) $s['grade'] === $grade ? 'own' : '' }}">
-              <b>Grade {{ $s['grade'] }} story, {{ $s['title'] }}{{ (int) $s['grade'] === $grade ? ' ('.$name."'s grade)" : '' }}</b>
-              <span>Read {{ max(0, $s['counted'] - $s['miscues']['total']) }} of {{ $s['counted'] }} words right: {{ $fmt($s['wordScore']) }}%.</span>
-              @if ($s['questions'])
-                <span>Answered {{ $s['questions']['correct'] }} of {{ $s['questions']['total'] }} questions: {{ $fmt($s['comprehension']) }}%.</span>
-              @endif
-              <span>Level for this story: <b>{{ \App\Support\PhilIri::label($s['profile']) }}</b> ({{ $bandWords[$s['profile']] }}).{{ $s['speed'] !== null ? ' Speed: '.$s['speed'].' words a minute.' : '' }}</span>
-            </div>
-          @endforeach
-        </div>
-      @endif
     </div>
   @endif
 
   <p class="cr-note">
-    @if ($teacher)
       Word reading = (words − miscues) ÷ words × 100 (Phil-IRI Manual 2018, p. 19). Comprehension = correct ÷ questions × 100 (p. 20). Table 7 (p. 21): Independent {{ $line['word_reading']['independent'] }}% and up and {{ $line['comprehension']['independent'] }}% and up; Instructional {{ $line['word_reading']['instructional'] }}% and up and {{ $line['comprehension']['instructional'] }}% and up; below that, Frustration. Table 8: the lower of the two. A score between two ranges takes the lower one (ours). Self-corrections may be counted as miscues by the speech checker. This is not the Phil-IRI test: the stories and questions are the team's own and Phil-IRI is made for Grades 3 to 6. Checked {{ $check->finished_at?->timezone('Asia/Manila')->format('M j, Y g:i A') }}{{ $check->channel === 'phone' ? ', on the phone app' : '' }}.
-    @else
-      How the level is decided: each story gets the lower of two scores, the words read right and the questions answered right, using DepEd's Phil-IRI tables. The level shown is from the story of {{ $name }}'s grade. After this check, {{ $name }}'s level moves only through new readings. Checked {{ $check->finished_at?->timezone('Asia/Manila')->format('M j, Y') }}.
-    @endif
   </p>
 </div>

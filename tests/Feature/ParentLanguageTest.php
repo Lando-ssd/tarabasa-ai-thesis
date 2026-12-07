@@ -27,6 +27,7 @@ class ParentLanguageTest extends TestCase
         'resources/views/partials/profile-photo-card.blade.php',
         'app/Support/ParentInsights.php',
         'app/Support/ParentWords.php',
+        'app/Support/CheckExplanation.php',
         'app/Services/ArchiveService.php',
         'app/Http/Controllers/LearnerController.php',
         'app/Services/LearnerPinService.php',

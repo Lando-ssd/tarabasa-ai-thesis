@@ -8,6 +8,7 @@ use App\Models\Notification;
 use App\Models\ReadingCheck;
 use App\Models\ReadingSession;
 use App\Support\DiagnosticPlacement;
+use App\Support\LetterNames;
 use App\Support\NotSure;
 use App\Support\PhilIri;
 use App\Support\ReadingLevel;
@@ -283,6 +284,12 @@ class LearnerDiagnosticService
         $counted = max(0, $total - $notSure);
         $percent = $counted > 0 ? round($correct / $counted * 100, 1) : 0.0;
 
+        $items = [];
+        foreach ($this->onThePage($activity, $feedback) as [$text, $entry]) {
+            $state = ! empty($entry['unsure']) ? 'unsure' : (($entry['status'] ?? 'correct') === 'correct' ? 'right' : 'missed');
+            $items[] = ['text' => $text, 'state' => $state, 'heard' => $state === 'missed' ? $this->heardAs($step['part'], $entry) : null];
+        }
+
         return [
             'part' => $step['part'],
             'activity_id' => $activity->id,
@@ -292,8 +299,41 @@ class LearnerDiagnosticService
             'notSure' => $notSure,
             'percent' => $percent,
             'passed' => $percent >= (float) config('diagnostic.check.go_on_at'),
+            'items' => $items,
             'session' => $this->sessionFields($result, $percent, null),
         ];
+    }
+
+    /**
+     * The words as the child saw them, each with what the checker said about it. Added words are left out: they are not on the page.
+     *
+     * @param  list<array<string, mixed>>  $feedback
+     * @return list<array{0: string, 1: array<string, mixed>}>
+     */
+    private function onThePage(Activity $activity, array $feedback): array
+    {
+        $entries = array_values(array_filter($feedback, fn ($e) => ($e['status'] ?? 'correct') !== 'insertion'));
+
+        $words = preg_split('/\s+/', trim((string) ($activity->passage_text ?: $activity->reference_text)), -1, PREG_SPLIT_NO_EMPTY);
+        $words = array_values(array_filter(
+            array_map(fn (string $w) => (string) preg_replace('/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/u', '', $w), $words),
+            fn (string $w) => $w !== '',
+        ));
+        $same = count($words) === count($entries);
+
+        return array_map(fn (array $e, int $i) => [$same ? $words[$i] : (string) ($e['reference'] ?? ''), $e], $entries, array_keys($entries));
+    }
+
+    /** What was heard instead of a missed word, or null when nothing was. A letter's name is written back as the letter. */
+    private function heardAs(string $part, array $entry): ?string
+    {
+        $heard = trim((string) ($entry['spoken'] ?? ''));
+
+        if (($entry['status'] ?? null) === 'deletion' || $heard === '') {
+            return null;
+        }
+
+        return $part === 'letters' ? (LetterNames::letterFor($heard) ?? $heard) : $heard;
     }
 
     /**
@@ -338,6 +378,13 @@ class LearnerDiagnosticService
             $questions = ['correct' => $correct, 'total' => count($items), 'items' => $items];
         }
 
+        $missed = [];
+        foreach ($this->onThePage($activity, $result['accuracy']['word_feedback'] ?? []) as [$text, $entry]) {
+            if (empty($entry['unsure']) && in_array($entry['status'] ?? 'correct', ['substitution', 'deletion'], true)) {
+                $missed[] = ['word' => $text, 'heard' => $this->heardAs('story', $entry)];
+            }
+        }
+
         $seconds = PhilIri::secondsFrom($result['word_timestamps'] ?? null);
         $speed = PhilIri::speed($count['words'], $seconds)
             ?? (isset($result['speed']['wcpm']) ? (int) round((float) $result['speed']['wcpm']) : null);
@@ -359,6 +406,7 @@ class LearnerDiagnosticService
             'profile' => PhilIri::profile($wordBand, $comprehensionBand),
             'seconds' => $seconds,
             'speed' => $speed,
+            'missed' => $missed,
             'session' => $this->sessionFields($result, $wordScore, $comprehension),
         ];
     }

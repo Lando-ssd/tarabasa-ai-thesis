@@ -145,6 +145,7 @@ Route::middleware(['auth:sanctum', 'token.actor:parent', 'parent.language'])->pr
     Route::post('/children', [ParentApiController::class, 'storeChild'])->middleware('throttle:10,1,api-children')->name('children.store');
     Route::post('/children/link', [ParentApiController::class, 'linkChild'])->middleware('throttle:20,1,api-children-link')->name('children.link');
     Route::get('/children/{learner}/card', [ParentApiController::class, 'card'])->whereNumber('learner')->name('children.card');
+    Route::get('/children/{learner}/check', [ParentApiController::class, 'check'])->whereNumber('learner')->name('children.check');
 
     Route::get('/progress', [ParentApiController::class, 'progress'])->name('progress');
 

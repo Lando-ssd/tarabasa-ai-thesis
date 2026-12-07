@@ -8,6 +8,7 @@ use App\Models\Notification;
 use App\Models\OpenRepositoryListing;
 use App\Models\ParentAccount;
 use App\Models\Payment;
+use App\Models\ReadingCheck;
 use App\Models\ReadingSession;
 use App\Services\ArchiveService;
 use App\Services\LearnerPinService;
@@ -15,6 +16,7 @@ use App\Services\ParentChildService;
 use App\Services\ParentRepositoryService;
 use App\Services\ParentScreenSettings;
 use App\Services\PaymentService;
+use App\Support\CheckExplanation;
 use App\Support\ChildSummary;
 use App\Support\LearnerClock;
 use App\Support\LearnerQr;
@@ -162,7 +164,17 @@ class ParentApiController extends Controller
             'firstName' => $learner->first_name,
             'code' => $learner->learner_code,
             'qrSvg' => LearnerQr::svg($learner->learner_code, 240),
+            'hasCheck' => ReadingCheck::latestFor($learner) !== null,
         ]);
+    }
+
+    /** "Why this step": the child's first reading check explained, in the same words and numbers as the website's window. */
+    public function check(Request $request, Learner $learner): JsonResponse
+    {
+        $this->own($request, $learner);
+        $check = ReadingCheck::latestFor($learner);
+
+        return response()->json(['check' => $check ? CheckExplanation::build($check, $learner) : null]);
     }
 
     /**

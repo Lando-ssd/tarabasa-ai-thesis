@@ -63,13 +63,15 @@
         </dialog>
         @php $chk = $learner->readingChecks->whereNotNull('finished_at')->sortByDesc('finished_at')->first(); @endphp
         @if ($chk)
-          <button type="button" class="btn small check-btn" data-qr-open="chk-{{ $learner->id }}">@include('learner._badge-icon', ['icon' => 'list-checks', 'class' => 'ico']) {{ __('Reading check result') }}</button>
+          @php $why = \App\Support\CheckExplanation::build($chk, $learner); @endphp
+          <button type="button" class="btn small check-btn" data-qr-open="chk-{{ $learner->id }}">@include('learner._badge-icon', ['icon' => 'list-checks', 'class' => 'ico']) {{ __('Why this step') }}</button>
           <dialog id="chk-{{ $learner->id }}" class="qr-dlg chk-dlg" aria-labelledby="chk-title-{{ $learner->id }}" @if (request('check') == $learner->id) data-open @endif>
             <div class="qr-in chk-in">
               <button type="button" class="qr-x" data-qr-close aria-label="{{ __('Close') }}">@include('learner._badge-icon', ['icon' => 'x', 'class' => 'ico'])</button>
-              <h3 id="chk-title-{{ $learner->id }}">{{ __(":name's first reading check", ['name' => $learner->first_name]) }}</h3>
-              @include('partials.check-record', ['check' => $chk, 'learner' => $learner, 'audience' => 'parent'])
-              <div class="qr-actions"><button type="button" class="btn ghost small" data-qr-close>{{ __('Close') }}</button></div>
+              <span class="wy-eyebrow">{{ $why['eyebrow'] }}</span>
+              <h3 id="chk-title-{{ $learner->id }}">{{ $why['title'] }}</h3>
+              @include('parent.children._why-step', ['why' => $why])
+              <div class="qr-actions"><button type="button" class="btn ghost small" data-qr-close>{{ $why['headings']['close'] }}</button></div>
             </div>
           </dialog>
         @elseif ($learner->mastery_level === null)

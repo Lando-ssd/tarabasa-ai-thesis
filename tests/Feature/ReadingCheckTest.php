@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\Activity;
 use App\Models\Learner;
+use App\Models\ParentAccount;
 use App\Models\ReadingCheck;
 use App\Models\ReadingSession;
+use App\Models\User;
 use App\Services\LearnerDiagnosticService;
 use App\Support\DiagnosticPlacement;
 use App\Support\LearnerCode;
@@ -296,6 +298,89 @@ class ReadingCheckTest extends TestCase
         $state = $this->state($kid);
         $this->assertSame('instructional', $state['results'][2]['wordBand']);
         $this->assertSame(2, $state['results'][2]['miscues']['substitution']);
+    }
+
+    // ------------------------------------------------------------- "Why this step", the parent's window
+
+    public function test_the_record_keeps_which_letters_words_and_story_words_were_missed(): void
+    {
+        $kid = $this->learner('Grade 1');
+
+        $this->read($kid, missed: 2, miss: 'substitution');   // letters: 8 of 10, goes on
+        $this->read($kid, missed: 1);                          // words: 9 of 10, one left out
+        $this->read($kid, missed: 4, miss: 'substitution');    // the Grade 1 story, too many mistakes
+
+        $record = ReadingCheck::latestFor($kid);
+        $letters = collect($record->parts)->firstWhere('part', 'letters');
+        $words = collect($record->parts)->firstWhere('part', 'words');
+
+        $this->assertCount(10, $letters['items']);
+        $this->assertSame(['right' => 8, 'missed' => 2], collect($letters['items'])->countBy('state')->all());
+        $this->assertSame('zzz', collect($letters['items'])->firstWhere('state', 'missed')['heard']);
+        $this->assertNull(collect($words['items'])->firstWhere('state', 'missed')['heard'], 'a word left out was not heard as anything');
+        $this->assertCount(4, $record->stories[0]['missed']);
+        $this->assertSame('zzz', $record->stories[0]['missed'][0]['heard']);
+    }
+
+    public function test_a_parent_sees_why_the_step_in_plain_words_on_the_website_and_the_phone(): void
+    {
+        [$user, $token] = $this->guardian($kid = $this->learner('Grade 1'));
+        $this->read($kid);
+        $this->read($kid);
+        $this->read($kid, missed: 2, miss: 'substitution', questionsRight: 4);   // Grade 1 story, just right
+        $this->read($kid, missed: 12, miss: 'substitution');                     // Grade 2 story, too hard: the check ends
+
+        $this->app['auth']->forgetGuards();
+        $page = $this->actingAs($user)->get(route('parent.children.index'))->assertOk()
+            ->assertSee('Why this step')
+            ->assertSee("Why {$kid->first_name} is a Story Reader")
+            ->assertSee('Just right')
+            ->assertSee('To practise at home')
+            ->getContent();
+        foreach (['Instructional', 'Independent', 'Frustration', 'Non-reader'] as $schoolWord) {
+            $this->assertStringNotContainsString($schoolWord, $page, "{$schoolWord} is the teacher's word, not the parent's");
+        }
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson("/api/parent/children/{$kid->id}/card")->assertOk()->assertJsonPath('hasCheck', true);
+        $check = $this->withToken($token)->getJson("/api/parent/children/{$kid->id}/check")->assertOk()
+            ->assertJsonPath('check.title', "Why {$kid->first_name} is a Story Reader")
+            ->assertJsonPath('check.stepNo', 4)
+            ->assertJsonPath('check.stories.0.band', 'just')
+            ->json('check');
+        $this->assertCount(4, $check['rubric']);
+        $this->assertSame('hard', $check['stories'][1]['band']);
+        $this->assertCount(12, $check['stories'][1]['missed']);
+        $this->assertNotEmpty($check['home']);
+        $this->assertCount(5, $check['stories'][0]['questions']['items']);
+
+        // In the parent's own language, with the step name left as the child sees it.
+        $user->parentProfile->update(['ui_language' => 'ceb']);
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson("/api/parent/children/{$kid->id}/check")->assertOk()
+            ->assertJsonPath('check.title', "Nganong Story Reader si {$kid->first_name}");
+    }
+
+    public function test_another_family_cannot_open_the_check_and_a_child_with_none_has_nothing_to_open(): void
+    {
+        [, $mine] = $this->guardian($kid = $this->learner());
+        [, $other] = $this->guardian($this->learner());
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($mine)->getJson("/api/parent/children/{$kid->id}/check")->assertOk()->assertJsonPath('check', null);
+        $this->app['auth']->forgetGuards();
+        $this->withToken($other)->getJson("/api/parent/children/{$kid->id}/check")->assertNotFound();
+    }
+
+    /** A parent linked to this child: [the account, a phone token]. */
+    private function guardian(Learner $kid): array
+    {
+        $n = ++$this->seq;
+        $user = User::create(['first_name' => 'Carla', 'last_name' => "Why{$n}", 'email' => "why{$n}@example.com", 'password' => 'Passw0rd!', 'user_type' => 'Parent']);
+        $user->forceFill(['email_verified_at' => now()])->save();
+        ParentAccount::create(['user_id' => $user->id])->learners()->attach($kid->id, ['relationship' => 'Mother', 'is_creator' => true, 'linked_at' => now()]);
+
+        return [$user, $user->createToken('mobile')->plainTextToken];
     }
 
     // ------------------------------------------------------------- the phone

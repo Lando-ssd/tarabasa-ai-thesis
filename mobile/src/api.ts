@@ -1139,7 +1139,47 @@ export const addChild = (body: NewChild) => request<{ child: ParentChild; messag
 export const linkChild = (body: { learner_code: string; pin: string; relationship: string; guardian_confirm: boolean }) =>
   request<{ child: ParentChild; message: string }>('/api/parent/children/link', json(body));
 
-export const childCard = (id: number) => request<{ name: string; firstName: string; code: string; qrSvg: string }>(`/api/parent/children/${id}/card`);
+export const childCard = (id: number) => request<{ name: string; firstName: string; code: string; qrSvg: string; hasCheck?: boolean }>(`/api/parent/children/${id}/card`);
+
+/** "Why this step": the first reading check explained, in the parent's language (the server's App\Support\CheckExplanation). */
+export const childCheck = (id: number) => request<{ check: CheckWhy | null }>(`/api/parent/children/${id}/check`);
+
+export type CheckBand = 'easy' | 'just' | 'hard';
+
+export type CheckMeasure = { score: string; math: string; scale: { band: CheckBand; label: string; range: string; here: boolean }[] };
+
+export type CheckStory = {
+  grade: number;
+  title: string;
+  sub: string;
+  band: CheckBand;
+  bandLabel: string;
+  words: CheckMeasure;
+  questions: (CheckMeasure & { items: { kind: string; question: string; chose: string; correct: boolean; verdict: string; lookedBack: string | null }[] }) | null;
+  missedTitle: string;
+  missed: { word: string; note: string }[];
+  stopped: boolean;
+};
+
+export type CheckWhy = {
+  eyebrow: string;
+  title: string;
+  stepNo: number;
+  stepOf: string;
+  step: string;
+  line: string;
+  starts: string;
+  compare: string;
+  headings: Record<'steps' | 'step' | 'can' | 'saw' | 'how' | 'wordsRight' | 'questionsRight' | 'lower' | 'seeQuestions' | 'next' | 'home' | 'homeNote' | 'legend' | 'close', string>;
+  bands: Record<CheckBand, string>;
+  rubric: { no: number; name: string; can: string; saw: string; here: boolean }[];
+  parts: { title: string; sub: string; items: { text: string; missed: boolean; note: string | null }[]; score: string; math: string; leftOut: string | null; need: string; passed: boolean; status: string }[];
+  stories: CheckStory[];
+  notReached: string | null;
+  next: string[];
+  home: string[];
+  basis: string;
+};
 
 /**
  * A guardian makes a new PIN for a child who forgot theirs. `generate` returns the PIN once in `pin` (null for `choose`, which the guardian

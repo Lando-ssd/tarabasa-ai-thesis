@@ -508,7 +508,7 @@
             <button type="button" class="x" data-close aria-label="Close">@include('learner._badge-icon', ['icon' => 'x', 'class' => 'ico'])</button>
           </header>
           <div class="win-body">
-            @include('partials.check-record', ['check' => $chk, 'learner' => $l, 'audience' => 'teacher'])
+            @include('partials.check-record', ['check' => $chk, 'learner' => $l])
           </div>
           <footer class="win-foot">
             <button type="button" class="btn ghost small" data-goto="learner-{{ $l->id }}">Back</button>

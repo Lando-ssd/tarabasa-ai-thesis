@@ -281,7 +281,7 @@ input.error{ border-color:var(--danger); }
 .ra-title:hover{ text-decoration:underline; }
 .ra-title:focus-visible, .ra-more:focus-visible, .ra-close:focus-visible{ outline:3px solid #f39b3d; outline-offset:2px; }
 .ra-more{ background:none; border:0; padding:6px; cursor:pointer; color:var(--blue-ink); font:600 15px/1.2 'Inter',system-ui,sans-serif; text-decoration:underline; }
-.ra-win{ border:0; padding:0; border-radius:22px; width:min(94vw,520px); max-height:min(90vh,760px); background:#fff; color:var(--ink); box-shadow:0 30px 70px -20px rgba(15,40,70,.45); }
+.ra-win{ border:0; padding:0; border-radius:22px; width:min(94vw,520px); max-height:min(calc(90vh / var(--tz,1)),760px); background:#fff; color:var(--ink); box-shadow:0 30px 70px -20px rgba(15,40,70,.45); }
 .ra-win::backdrop{ background:rgba(15,35,60,.55); }
 .ra-box{ display:flex; flex-direction:column; gap:12px; padding:20px 22px 22px; }
 .ra-head{ display:flex; gap:12px; align-items:flex-start; justify-content:space-between; }
@@ -321,19 +321,76 @@ a.me-av{ text-decoration:none; }
 .qr-in p{ margin:0 0 14px; color:var(--muted); font-size:14px; line-height:1.5; }
 .qr-actions{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
 /* The first reading check's result (partials/check-record, parent words): wider than the QR window, and left aligned. */
-.chk-dlg{ width:min(94vw,620px); max-height:90vh; }
-.chk-in{ text-align:left; max-height:90vh; overflow-y:auto; }
+.chk-dlg{ width:min(94vw,760px); max-height:calc(90vh / var(--tz,1)); }
+.chk-in{ text-align:left; max-height:calc(90vh / var(--tz,1)); overflow-y:auto; }
 .chk-in h3{ padding-right:44px; }
 .chk-in .qr-actions{ margin-top:14px; }
-.chk-in p.cr-note{ margin:0; }
 .check-btn{ align-self:flex-start; }
+/* "Why this step" (parent/children/_why-step): the first reading check explained. */
+.wy-eyebrow{ display:block; padding-right:44px; font:600 13px/1.2 var(--font-game); letter-spacing:.12em; text-transform:uppercase; color:var(--soft); }
+.wy{ display:grid; gap:18px; font-size:14.5px; line-height:1.45; }
+.wy section{ min-width:0; }
+.wy h4{ margin:0 0 8px; font:700 19px/1.15 var(--font-game); }
+.wy small{ display:block; color:var(--muted); font-size:12.5px; line-height:1.35; }
+.wy-result{ display:grid; gap:4px; padding:16px; border-radius:18px; background:var(--blue-bg); border:2px solid #cfe3f7; }
+.wy-ladder{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-bottom:4px; }
+.wy-ladder i{ height:9px; border-radius:99px; background:#cfdbe8; }
+.wy-ladder i.on{ background:var(--blue-line); } .wy-ladder i.now{ background:var(--blue); }
+.wy .wy-small{ color:var(--muted); font-size:13px; }
+.wy-step{ font:700 30px/1.05 var(--font-game); }
+.wy-compare{ margin-top:4px; padding:8px 12px; border-radius:12px; background:#fff; }
+.wy-rubric{ display:grid; border:2px solid var(--line); border-radius:16px; overflow:hidden; }
+.wy-row{ display:grid; grid-template-columns:170px 1fr 1fr; gap:10px; padding:10px 12px; border-bottom:1px solid var(--line); }
+.wy-row:last-child{ border-bottom:0; }
+.wy-row.wy-head{ background:#f6f9fc; color:var(--muted); font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+.wy-row.here{ background:var(--orange-bg); box-shadow:inset 4px 0 0 var(--orange); }
+.wy-row > b{ display:flex; align-items:flex-start; gap:8px; font:700 17px/1.2 var(--font-game); }
+.wy-row > b i{ flex:none; width:22px; height:22px; display:grid; place-items:center; border-radius:50%; background:#fff; border:2px solid var(--line); font-style:normal; font-size:13px; }
+.wy-how{ display:grid; gap:10px; }
+.wy-card{ display:grid; gap:8px; align-content:start; min-width:0; padding:14px; border-radius:16px; border:2px solid var(--line); background:#fff; }
+.wy-card.stop{ border-color:#f2c48a; }
+.wy-card.skip{ border-style:dashed; color:var(--muted); }
+.wy-card.home{ background:var(--blue-bg); border-color:#cfe3f7; }
+.wy-card h4{ margin:0; }
+.wy-card ul{ margin:0; padding-left:18px; display:grid; gap:6px; }
+.wy-top{ display:flex; gap:10px; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; }
+.wy-top > div{ min-width:0; flex:1 1 200px; } .wy-top b{ font:700 18px/1.2 var(--font-game); }
+.wy-chip{ display:inline-block; padding:3px 10px; border-radius:99px; font-weight:700; font-size:12.5px; white-space:nowrap; }
+.wy-chip.easy{ background:#e3f6ef; color:#126b56; } .wy-chip.just{ background:#e6f0ff; color:#1b4f9c; } .wy-chip.hard{ background:#fff1dc; color:#8a4b06; }
+.wy-tiles{ display:flex; flex-wrap:wrap; gap:6px; }
+.wy-tiles > span{ display:grid; justify-items:center; min-width:38px; padding:6px 9px; border-radius:11px; border:1.5px solid var(--line); background:#fff; text-align:center; }
+.wy-tiles > span > b{ font:700 18px/1.1 var(--font-game); }
+.wy-tiles > span.miss{ border-color:#e9a24a; background:#fff6ea; } .wy-tiles > span.unsure{ border-style:dashed; }
+.wy-math{ display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; font-variant-numeric:tabular-nums; }
+.wy-math b{ font:700 24px/1 var(--font-game); } .wy-math span{ color:var(--muted); }
+.wy-two{ display:grid; grid-template-columns:repeat(auto-fit, minmax(min(240px,100%),1fr)); gap:10px; }
+.wy-meas{ display:grid; gap:6px; min-width:0; align-content:start; }
+.wy-scale{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
+.wy-scale span{ padding:6px; border-radius:10px; background:#f2f6fa; color:var(--muted); font-size:11.5px; line-height:1.3; text-align:center; }
+.wy-scale b{ display:block; font-size:12px; }
+.wy-scale span.at{ outline:2px solid var(--ink); color:var(--ink); }
+.wy-scale span.at.easy{ background:#e3f6ef; } .wy-scale span.at.just{ background:#e6f0ff; } .wy-scale span.at.hard{ background:#fff1dc; }
+.wy-legend, .wy-lower{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:0; }
+.chk-in .wy-legend{ margin:0; font-size:13px; }
+.wy-missed{ display:grid; gap:6px; }
+.wy summary{ cursor:pointer; min-height:34px; display:flex; align-items:center; font-weight:600; color:var(--blue-ink); }
+.wy-q{ margin:4px 0 0; padding:0; list-style:none; display:grid; gap:6px; }
+.wy-q li{ display:grid; gap:2px; padding:8px 10px; border-radius:10px; background:#f6f9fc; }
+.wy-q .ok{ color:#126b56; } .wy-q .no{ color:#a33; }
+.chk-in p.wy-basis{ margin:0; font-size:12.5px; }
+.wy-row span small{ display:none; }
+@media (max-width:640px){
+  .wy-row{ grid-template-columns:1fr; gap:4px; }
+  .wy-row.wy-head{ display:none; }
+  .wy-row span small{ display:inline; margin-right:5px; font-weight:700; }
+}
 .check-wait{ margin:0; padding:10px 12px; border-radius:12px; background:var(--blue-bg, #eaf4ff); font-size:13.5px; line-height:1.45; color:var(--muted); }
 .qr-x{ position:absolute; top:12px; right:12px; width:38px; height:38px; display:grid; place-items:center; border:2px solid var(--line); border-radius:12px; background:#fff; color:var(--muted); cursor:pointer; font-size:20px; }
 .code-row .btn.small{ white-space:nowrap; }
 
 /* ---------- New PIN window (My children): forgot a child's PIN ---------- */
 .pin-dlg{ width:min(94vw,440px); }
-.pin-in{ text-align:left; max-height:92vh; overflow:auto; }
+.pin-in{ text-align:left; max-height:calc(92vh / var(--tz,1)); overflow:auto; }
 .pin-in h3{ padding-right:46px; margin-bottom:6px; }
 .pin-lead{ margin:0 0 14px; color:var(--muted); font-size:15px; }
 .pin-form{ display:flex; flex-direction:column; gap:14px; }
@@ -461,8 +518,12 @@ a.me-av{ text-decoration:none; }
 .ps-seg button[aria-pressed="true"]{ background:var(--ink); border-color:var(--ink); color:#fff; }
 .ps-menu p{ margin:0; font-size:12.5px; color:var(--muted); }
 .ps-phone{ display:none; }
-html[data-text="large"] .wrap{ zoom:1.12; }
-html[data-text="larger"] .wrap{ zoom:1.25; }
+html[data-text="large"]{ --tz:1.12; }
+html[data-text="larger"]{ --tz:1.25; }
+.wrap{ zoom:var(--tz,1); }
+/* Long words in a bigger size may wrap, and a card never forces the page wider than the phone. */
+html[data-text="large"] .pill, html[data-text="larger"] .pill{ white-space:normal; line-height:1.2; }
+html[data-text="large"] .grid3, html[data-text="larger"] .grid3{ grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr)); }
 @media (max-width:900px){
   .ps-row{ display:none; }
   .ps-phone{ display:block; margin-left:auto; margin-right:10px; }
