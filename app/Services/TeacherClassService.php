@@ -267,7 +267,8 @@ class TeacherClassService
             return ['ok' => false, 'reason' => 'format', 'message' => 'Type the last 5 characters of the Learner Code, like 48293.'];
         }
 
-        $matches = LearnerCode::matching(LearnerCode::looksLikeCode($typed) ? $typed : $tail);
+        // An archived child is not found by code: the family has to restore the profile first.
+        $matches = LearnerCode::matching(LearnerCode::looksLikeCode($typed) ? $typed : $tail)->reject(fn (Learner $l) => $l->isArchived())->values();
 
         if ($matches->count() > 1) {
             return ['ok' => false, 'reason' => 'ambiguous', 'message' => 'More than one learner ends in those characters. Type the whole code, like TB26-48293.'];
@@ -366,67 +367,47 @@ class TeacherClassService
         });
     }
 
-    /**
-     * What deleting this class would change, counted for the window to show BEFORE the button is pressed: the learners who would be
-     * released and the activities given to this class itself (or to one of its reading groups) that would go with it. An activity given
-     * through a focus group stays, because that group is shared with the Teacher's other classes.
-     *
-     * @return array{learners: int, activities: int}
-     */
-    public function deletionImpact(SchoolClass $class): array
+    /** What archiving this class would change, counted for the window to show BEFORE the button is pressed: the learners who leave it. */
+    public function archiveImpact(SchoolClass $class): array
     {
-        return [
-            'learners' => $class->learners()->count(),
-            'activities' => ActivityAssignment::where('class_id', $class->id)->distinct()->count('activity_id'),
-        ];
+        return ['learners' => $class->learners()->count()];
     }
 
     /**
-     * Delete a class. An EMPTY class is simply removed. A class that still has learners is only deleted when the Teacher types its name
-     * (the "force"): every learner is released first, not deleted, exactly as removeLearner() does, and every guardian is told. The
-     * assignments made to the class itself go with it, and nothing else points at them (a reading is kept with the child, not the class).
-     * A promotion record that names the class keeps the history and just forgets the class (the foreign key sets it to null).
-     * A class of a read-only school year is a locked record and is never deleted. Returns how many learners were released.
-     *
-     * @throws ValidationException with the message under `confirm_name`
+     * Archive a class (replaces deleting it: the panel asked for no hard delete). The class is hidden and kept with its readings'
+     * history, its activities and what was given to it. Its learners are released, not deleted, exactly as removeLearner() does, so
+     * another class can add them again with their Learner Codes; every guardian is told. Restoring the class (restore()) does not put
+     * the learners back: they are added again by code. A class of a read-only school year is a locked record and is not archived.
+     * `$by` is 'account' when archiving a teacher's whole account does it, so signing in again can bring back only those.
+     * Returns how many learners were released.
      */
-    public function delete(User $user, Teacher $teacher, SchoolClass $class, ?string $typedName): int
+    public function archive(User $user, Teacher $teacher, SchoolClass $class, string $by = 'teacher'): int
     {
         abort_if($class->teacher_id !== $teacher->id, 403);
-        $class->ensureAllows('delete');
+        $class->ensureAllows('archive');
 
         $learners = $class->learners()->get();
 
-        if ($learners->isNotEmpty() && ! $this->sameName($typedName, $class->name)) {
-            $n = $learners->count();
-
-            throw ValidationException::withMessages([
-                'confirm_name' => "Type the section exactly as it is written, {$class->name}, to delete the class and release {$n} ".($n === 1 ? 'learner' : 'learners').'.',
-            ]);
-        }
-
-        DB::transaction(function () use ($user, $teacher, $class, $learners) {
+        DB::transaction(function () use ($user, $teacher, $class, $learners, $by) {
             foreach ($learners as $learner) {
                 $learner->update(['class_id' => null]);
                 $this->tellGuardiansLeft($user, $teacher, $class, $learner, 'is no longer in');
             }
 
-            ActivityAssignment::where('class_id', $class->id)->delete();
-            // A basis recorded as "written for this class" would point at nothing, and an id can be reused: let go of it.
-            DB::table('activity_generations')->where('class_id', $class->id)->update(['class_id' => null]);
-
-            $class->delete();
+            $class->forceFill(['archived_at' => now(), 'archived_by' => $by])->save();
         });
 
         return $learners->count();
     }
 
-    /** The same name, ignoring capital letters and the spaces around and between the words, so a careful typist is not refused for a slip of case. */
-    private function sameName(?string $typed, string $name): bool
+    /** Bring an archived class back. It is the teacher's own class; anyone else's gets "not found". Its learners are added again by code. */
+    public function restore(Teacher $teacher, int $classId): SchoolClass
     {
-        $clean = fn (string $s) => mb_strtolower(trim(preg_replace('/\s+/u', ' ', $s)));
+        $class = SchoolClass::withArchived()->where('teacher_id', $teacher->id)->whereNotNull('archived_at')->findOrFail($classId);
 
-        return $typed !== null && $clean($typed) !== '' && $clean($typed) === $clean($name);
+        $class->forceFill(['archived_at' => null, 'archived_by' => null])->save();
+
+        return $class;
     }
 
     /** One short sentence to every guardian of the child, who already read the same kind of sentence when the child was added. */

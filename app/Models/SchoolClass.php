@@ -25,6 +25,8 @@ class SchoolClass extends Model
         'school_year',
     ];
 
+    protected $casts = ['archived_at' => 'datetime'];
+
     /**
      * Can a learner of this grade be in this class? A class holds ONE grade, its own, with no exception: a Grade 1 class
      * is only for Grade 1 learners, Grade 2 for Grade 2, Grade 3 for Grade 3, even when its teacher handles several
@@ -48,6 +50,10 @@ class SchoolClass extends Model
 
     protected static function booted(): void
     {
+        // An archived class is hidden everywhere without each query having to remember it (see ArchiveService and
+        // TeacherClassService::archive). Only the Archived list, a restore and an erasure ask for it with withArchived().
+        static::addGlobalScope('notArchived', fn ($query) => $query->whereNull('classes.archived_at'));
+
         // A class makes (or ends) a school year label, so what a teacher's years are changes with it.
         static::saved(fn () => app(SchoolYears::class)->forget());
         static::deleted(fn () => app(SchoolYears::class)->forget());
@@ -64,6 +70,23 @@ class SchoolClass extends Model
         $startYear = $now->month >= 6 ? $now->year : $now->year - 1;
 
         return "{$startYear}-" . ($startYear + 1);
+    }
+
+    /** A query that also reaches archived classes (the Archived list, restoring, erasing a teacher's account). */
+    public static function withArchived(): \Illuminate\Database\Eloquent\Builder
+    {
+        return static::withoutGlobalScope('notArchived');
+    }
+
+    /** The classes a teacher archived (or that archiving their account took with it), newest first. */
+    public static function archivedOf(int $teacherId): \Illuminate\Database\Eloquent\Collection
+    {
+        return static::withArchived()->where('teacher_id', $teacherId)->whereNotNull('archived_at')->orderByDesc('archived_at')->get();
+    }
+
+    public function isArchived(): bool
+    {
+        return $this->archived_at !== null;
     }
 
     /** upcoming, running, moveup, ended or locked, from the dates of this class's school year (typed, or estimated). */

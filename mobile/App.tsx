@@ -179,7 +179,7 @@ function App() {
             }}
           />
         ) : state.phase === 'account' ? (
-          <AccountApp account={state.account} onSignOut={() => leave()} onDeleted={(message) => leave(message, false)} />
+          <AccountApp account={state.account} onSignOut={() => leave()} onArchived={(message) => leave(message, false)} />
         ) : (
           <SignedIn key={state.learner.firstName} initial={state} onSignOut={() => leave()} />
         )}

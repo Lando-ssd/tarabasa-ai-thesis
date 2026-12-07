@@ -36,7 +36,7 @@ return [
         'release' => ['moveup', 'ended'],                           // release learners to the next grade
         'receive' => ['upcoming', 'running', 'moveup'],             // receive learners who moved up
         'edit_dates' => ['upcoming', 'running', 'moveup', 'ended'], // change the first and last day
-        'delete' => ['upcoming', 'running', 'moveup', 'ended'],     // delete a class
+        'archive' => ['upcoming', 'running', 'moveup', 'ended'],    // archive a class (restoring one is allowed in any state)
         'read' => ['upcoming', 'running', 'moveup', 'ended', 'locked'],
     ],
 

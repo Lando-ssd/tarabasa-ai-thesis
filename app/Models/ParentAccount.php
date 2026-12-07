@@ -24,7 +24,19 @@ class ParentAccount extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** The children shown to this parent: the ones not archived. Archived children are in archivedLearners(); allLearners() has both. */
     public function learners(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->allLearners()->whereNull('learners.archived_at');
+    }
+
+    public function archivedLearners(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->allLearners()->whereNotNull('learners.archived_at')->orderByDesc('learners.archived_at');
+    }
+
+    /** Every child linked to this parent, archived or not. For restoring and for erasing an account, where none may be missed. */
+    public function allLearners(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
     {
         return $this->belongsToMany(Learner::class, 'parent_learners', 'parent_id', 'learner_id')
             ->withPivot(['relationship', 'is_creator', 'linked_at']);

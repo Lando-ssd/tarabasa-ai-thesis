@@ -30,6 +30,15 @@ class EnsureLearnerLoggedIn
         }
 
         $learner = $guard->user();
+
+        // A profile the family archived while this child was signed in: end the sign in now.
+        if ($learner->isArchived()) {
+            $guard->logout();
+            $request->session()->forget('learner_pin_stamp');
+
+            return redirect()->route('learner.login')->with('status', 'This profile is archived. Ask your grown-up to restore it.');
+        }
+
         $stamp = LearnerPinService::stamp($learner);
         $known = $request->session()->get('learner_pin_stamp');
 

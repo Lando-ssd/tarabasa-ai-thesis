@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\AccountAuthService;
+use App\Services\ArchiveService;
 use App\Services\AccountLoginRefused;
 use App\Support\EmailAddress;
 use Illuminate\Http\Request;
@@ -200,10 +201,13 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => $refused->getMessage()]);
         }
 
+        // An archived account is brought back by signing in (with what archiving it took; see ArchiveService).
+        $restored = app(ArchiveService::class)->restoreAccount($user);
+
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
-        return $this->redirectForUserType($user);
+        return $this->redirectForUserType($user)->with($restored ? ['status' => 'Welcome back. Your account is restored.'] : []);
     }
 
     private function redirectForUserType(User $user)
@@ -286,9 +290,11 @@ class AuthController extends Controller
                 ->withErrors(['email' => $blockedReason]);
         }
 
+        $restored = app(ArchiveService::class)->restoreAccount($user);
+
         Auth::login($user);
         $request->session()->regenerate();
 
-        return $this->redirectForUserType($user);
+        return $this->redirectForUserType($user)->with($restored ? ['status' => 'Welcome back. Your account is restored.'] : []);
     }
 }

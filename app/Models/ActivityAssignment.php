@@ -73,7 +73,8 @@ class ActivityAssignment extends Model
 
     public function schoolClass(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
-        return $this->belongsTo(SchoolClass::class, 'class_id');
+        // Also an archived class: what was given to it stays in the history, labelled with its name.
+        return $this->belongsTo(SchoolClass::class, 'class_id')->withoutGlobalScopes();
     }
 
     public function teacher(): \Illuminate\Database\Eloquent\Relations\BelongsTo

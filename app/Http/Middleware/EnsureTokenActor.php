@@ -46,6 +46,13 @@ class EnsureTokenActor
             return $this->refuse('wrong_account_type', 'This account cannot use this part of the app.', 403);
         }
 
+        // An archived child or account is signed out at once (the tokens are also deleted when it is archived).
+        if ($who->archived_at !== null) {
+            $who->tokens()->delete();
+
+            return $this->refuse('archived', $who instanceof Learner ? 'This profile is archived. Ask your grown-up to restore it.' : 'This account is archived. Sign in again to bring it back.', 401);
+        }
+
         if ($who instanceof User) {
             if ($who->status === 'Inactive') {
                 $who->tokens()->delete();

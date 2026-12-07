@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Learner;
-use App\Services\DataErasureService;
+use App\Services\ArchiveService;
 use App\Services\LearnerPinService;
 use App\Services\ParentChildService;
 use Illuminate\Http\RedirectResponse;
@@ -74,18 +74,10 @@ class LearnerController extends Controller
             ->orderBy('first_name')
             ->get();
 
-        // Children who have another guardian: removing one of those only unlinks this parent (the window says which).
-        $sharedIds = \Illuminate\Support\Facades\DB::table('parent_learners')
-            ->whereIn('learner_id', $learners->pluck('id'))
-            ->where('parent_id', '!=', $parent->id)
-            ->pluck('learner_id')
-            ->flip()
-            ->all();
-
         return view('parent.children.index', [
             'parent' => $parent,
             'learners' => $learners,
-            'sharedIds' => $sharedIds,
+            'archived' => $parent->archivedLearners()->get(),
         ]);
     }
 
@@ -184,21 +176,20 @@ class LearnerController extends Controller
     }
 
     /**
-     * A guardian removes a child's profile (DataErasureService holds every rule: a linked guardian only, their password again, and with
-     * another guardian linked it only unlinks this one). The window it came from reopens with the reason if it is refused.
+     * A guardian archives a child's profile (hidden, signed out, kept; ArchiveService holds the rules: a linked guardian only). The
+     * profile is restored from the Archived children list. Erasing for good is for the Admin, on a written request.
      */
-    public function removeChild(Request $request, Learner $learner, DataErasureService $erasure): RedirectResponse
+    public function archiveChild(Request $request, Learner $learner, ArchiveService $archive): RedirectResponse
     {
-        $data = $request->validate([
-            'password' => ['required', 'string'],
-            'confirm' => ['accepted'],
-        ], [
-            'password.required' => 'Type your password, so we know it is you.',
-            'confirm.accepted' => 'Tick the box to say you understand this cannot be undone.',
-        ]);
+        $archive->archiveChild($request->user(), $learner);
 
-        $result = $erasure->removeChild($request->user(), $learner, $data['password']);
+        return redirect()->route('parent.children.index')->with('status', "{$learner->first_name} is archived.");
+    }
 
-        return redirect()->route('parent.children.index')->with('status', $result['message']);
+    public function restoreChild(Request $request, int $learner, ArchiveService $archive): RedirectResponse
+    {
+        $child = $archive->restoreChild($request->user(), $learner);
+
+        return redirect()->route('parent.children.index')->with('status', "{$child->first_name} is back.");
     }
 }

@@ -617,7 +617,7 @@ export type SchoolYearInfo = {
   ends_on: string;
   days_left: number | null;
   key_dates: Record<string, string>;
-  can: { manage: boolean; assign: boolean; release: boolean; receive: boolean; edit_dates: boolean; delete: boolean; read: boolean };
+  can: { manage: boolean; assign: boolean; release: boolean; receive: boolean; edit_dates: boolean; archive: boolean; read: boolean };
 };
 
 export type ClassList = {
@@ -631,17 +631,21 @@ export type ClassList = {
   readOnly: boolean;
   grades: string[];
   classes: ClassCard[];
+  /** Classes this teacher archived, any year (older servers send none). */
+  archived?: ArchivedClass[];
 };
+
+export type ArchivedClass = { id: number; name: string; grade: string; schoolYear: string; archivedAt: string | null };
 
 export type ClassDetail = {
   class: ClassCard;
   canAdd: boolean;
   /** Where this class's school year stands (older servers send none). */
   year?: SchoolYearInfo;
-  /** Deleting the class takes an Active teacher and a school year that is not read only. Optional so an older server just hides the button. */
-  canDelete?: boolean;
-  /** What deleting would change, counted by the server: the learners released (not deleted) and the activities given to this class itself. */
-  deletion?: { learners: number; activities: number };
+  /** Archiving the class takes an Active teacher and a school year that is not read only. Optional so an older server just hides the button. */
+  canArchive?: boolean;
+  /** What archiving would change, counted by the server: the learners who leave the class (they are not deleted). */
+  archive?: { learners: number };
   generalLevel: { label: string; source: 'learners' | 'grade' };
   learners: RosterLearner[];
   activities: { id: number; title: string; level: string | null; via: 'class' | 'band' | 'group'; band: string | null; tag: string | null }[];
@@ -723,15 +727,13 @@ export const removeLearnerFromClass = (classId: number, learnerId: number) =>
   request<{ message: string }>(`/api/teacher/classes/${classId}/learners/${learnerId}`, { method: 'DELETE' });
 
 /**
- * Delete a class. An empty class goes at once; a class with learners only when its name is sent (a 422 under `confirm_name` otherwise).
- * Its learners are released, not deleted. The server checks everything again, whatever the screen allowed.
+ * Archive a class: hidden and kept, never deleted. Its learners leave the class (they stay with their families). The server checks
+ * everything again, whatever the screen allowed.
  */
-export const deleteClass = (id: number, confirmName?: string) =>
-  request<{ message: string; released: number }>(`/api/teacher/classes/${id}`, {
-    method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(confirmName ? { confirm_name: confirmName } : {}),
-  });
+export const archiveClass = (id: number) => request<{ message: string; released: number }>(`/api/teacher/classes/${id}/archive`, { method: 'POST' });
+
+/** Bring an archived class back. Its learners are added again with their codes. */
+export const restoreClass = (id: number) => request<{ message: string }>(`/api/teacher/classes/archived/${id}/restore`, { method: 'POST' });
 
 export const updateClass = (id: number, body: ClassBody) =>
   request<{ class: ClassCard }>(`/api/teacher/classes/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -967,8 +969,6 @@ export type ParentChild = {
   /** The child's latest reading was flagged for extra support. */
   flagged: boolean;
   level: ParentLevel;
-  /** How many other guardians the child has. Removing a child who has one only removes this parent. Missing means none (a child just added). */
-  otherGuardians?: number;
 };
 
 export type ParentSession = {
@@ -1015,6 +1015,8 @@ export type ParentHome = {
 };
 
 export type ParentChildRow = ParentChild & { dayStreak: number; relationship: string | null; creator: boolean };
+
+export type ArchivedChild = { id: number; firstName: string; archivedAt: string | null };
 
 export type ParentProgress = {
   children: ParentChild[];
@@ -1135,7 +1137,8 @@ const withChild = (path: string, learnerId: number | null, more: Record<string, 
 
 export const parentHome = (learnerId: number | null) => request<ParentHome>(withChild('/api/parent/home', learnerId));
 
-export const parentChildren = () => request<{ children: ParentChildRow[] }>('/api/parent/children');
+/** `archived` lists the children this family archived (older servers send none). */
+export const parentChildren = () => request<{ children: ParentChildRow[]; archived?: ArchivedChild[] }>('/api/parent/children');
 
 export const parentChildOptions = () => request<ChildOptions>('/api/parent/children/options');
 
@@ -1153,11 +1156,10 @@ export const childCard = (id: number) => request<{ name: string; firstName: stri
 export const resetChildPin = (id: number, body: { mode: 'generate' | 'choose'; password: string; pin?: string; pin_confirmation?: string }) =>
   request<{ pin: string | null; message: string }>(`/api/parent/children/${id}/pin`, json(body));
 
-/**
- * A guardian removes a child. Alone as a guardian: the profile and every record are deleted for good (`erased` true). With another
- * guardian linked: only this parent is removed. A refusal is a 422 under `password` in the website's words.
- */
-export const removeChild = (id: number, password: string) => request<{ erased: boolean; message: string }>(`/api/parent/children/${id}/remove`, json({ password }));
+/** A guardian archives a child: hidden, signed out and kept. Nothing is deleted, and any linked guardian can restore. */
+export const archiveChild = (id: number) => request<{ message: string }>(`/api/parent/children/${id}/archive`, { method: 'POST' });
+
+export const restoreChild = (id: number) => request<{ message: string }>(`/api/parent/children/${id}/restore`, { method: 'POST' });
 
 export const parentProgress = (learnerId: number | null) => request<ParentProgress>(withChild('/api/parent/progress', learnerId));
 
@@ -1302,11 +1304,11 @@ export async function fetchPhotoDataUri(photoUrl: string): Promise<string | null
   }
 }
 
-/** What deleting the signed in account would do, in plain sentences, and why it cannot be done yet (`blocked`) when that is so. */
-export const eraseInfo = () => request<{ lines: string[]; blocked: string | null }>('/api/auth/account/erase-info');
+/** What archiving the signed in account would do, in plain sentences. */
+export const archiveInfo = () => request<{ lines: string[] }>('/api/auth/account/archive-info');
 
-/** Deletes the signed in Teacher's or Parent's own account (password again). Every sign in goes with it. */
-export const deleteAccount = (password: string) => request<{ message: string }>('/api/auth/profile/delete', json({ password }));
+/** Archives the signed in Teacher's or Parent's own account. Every sign in goes with it; signing in again brings it back. */
+export const archiveAccount = () => request<{ message: string }>('/api/auth/profile/archive', { method: 'POST' });
 
 export const updateGrades = (body: { grades_mode: 'single' | 'multi'; grades_handled: string[]; grades_request_note?: string }) => request<{ message: string; account: Account }>('/api/auth/profile/grades', put(body));
 /** A Teacher takes back their own open request for more grades. */

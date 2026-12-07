@@ -499,16 +499,16 @@ class DemoCheckoutTest extends TestCase
         }
     }
 
-    public function test_deleting_the_child_removes_the_demo_payment_records_with_it(): void
+    public function test_erasing_the_account_removes_the_demo_payment_records_with_it(): void
     {
         [$user, $parent, $kid, $listing] = $this->world();
         $payment = $this->started($user, $listing, $kid);
         $this->answer($user, $payment);
         $this->assertSame(1, Payment::where('parent_id', $parent->id)->where('provider', 'demo')->count());
 
-        $result = app(DataErasureService::class)->removeChild($user, $kid, 'Passw0rd!');
+        $admin = User::create(['first_name' => 'Ada', 'last_name' => 'Admin', 'email' => 'ada-demo@example.com', 'password' => 'Passw0rd!', 'user_type' => 'Admin', 'status' => 'Active']);
+        app(DataErasureService::class)->deleteByAdmin($admin, $user->fresh(), 'A written request from the person', null);
 
-        $this->assertTrue($result['erased']);
         $this->assertSame(0, Payment::where('learner_id', $kid->id)->count(), 'a demo payment is erased like any other payment record');
         $this->assertSame(0, RepositoryUnlock::where('learner_id', $kid->id)->count());
     }

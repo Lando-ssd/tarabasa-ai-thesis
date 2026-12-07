@@ -846,3 +846,8 @@ table.rep{ width:100%; border-collapse:collapse; font-size:13.5px; } table.rep t
 .kd dt{ font-size:13px; color:var(--soft); text-transform:uppercase; letter-spacing:.08em; }
 .kd dd{ margin:2px 0 0; font-weight:600; color:var(--ink); }
 @media (max-width:600px){ .ystrip .btn{ margin-left:0; } .kd{ grid-template-columns:1fr; } }
+.arch-list{ display:grid; gap:10px; margin-top:6px; }
+.arch-row{ display:flex; align-items:center; gap:12px; padding:12px 16px; border:2px solid var(--line); border-radius:16px; background:#fff; }
+.arch-row .nm{ display:block; font:700 20px/1.2 var(--font-game); color:var(--ink); }
+.arch-row .sub{ display:block; margin-top:2px; color:var(--muted); font-size:14px; }
+.arch-row form{ margin-left:auto; }

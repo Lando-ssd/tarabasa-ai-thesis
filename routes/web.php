@@ -96,7 +96,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/profile/grades', [ProfileController::class, 'updateGrades'])->name('profile.grades.update');
     Route::delete('/profile/grades/request', [ProfileController::class, 'cancelGradeRequest'])->name('profile.grades.cancel');
     // A Teacher or Parent deletes their own account (password again).
-    Route::post('/profile/delete', [ProfileController::class, 'destroy'])->middleware('throttle:10,1,erase-account')->name('profile.delete');
+    Route::post('/profile/archive', [ProfileController::class, 'archive'])->middleware('throttle:10,1,archive-account')->name('profile.archive');
 });
 
 // Learner Login — Learner Actor Prompt Steps 1-2. Code entry only (typing
@@ -247,7 +247,8 @@ Route::middleware(['auth', 'teacher'])->prefix('teacher')->name('teacher.')->gro
     Route::post('/classes/{class}/assign-activity', [ClassController::class, 'assignActivity'])->middleware('teacher.active')->name('classes.assign-activity');
     Route::post('/classes/{class}/learners/{learner}/move', [ClassController::class, 'moveLearner'])->middleware('teacher.active')->name('classes.move-learner');
     Route::delete('/classes/{class}/learners/{learner}', [ClassController::class, 'removeLearner'])->middleware('teacher.active')->name('classes.remove-learner');
-    Route::delete('/classes/{class}', [ClassController::class, 'destroy'])->middleware('teacher.active')->name('classes.destroy');
+    Route::post('/classes/{class}/archive', [ClassController::class, 'archive'])->middleware('teacher.active')->name('classes.archive');
+    Route::post('/classes/archived/{classId}/restore', [ClassController::class, 'restore'])->whereNumber('classId')->middleware('teacher.active')->name('classes.restore');
 
     // Activity Generation — Teacher Actor Prompt Step 7. Generate has NO
     // 'teacher.active' guard: a Pending Teacher can use their 2 free
@@ -325,7 +326,8 @@ Route::middleware(['auth', 'parent'])->prefix('parent')->name('parent.')->group(
     // A guardian makes a new PIN for a child who forgot theirs.
     Route::post('/children/{learner}/pin', [LearnerController::class, 'resetPin'])->whereNumber('learner')->middleware('throttle:20,1,web-children-pin')->name('children.pin');
     // A guardian removes a child's profile (password again; with another guardian linked it only unlinks this one).
-    Route::post('/children/{learner}/remove', [LearnerController::class, 'removeChild'])->whereNumber('learner')->middleware('throttle:20,1,erase-child')->name('children.remove');
+    Route::post('/children/{learner}/archive', [LearnerController::class, 'archiveChild'])->whereNumber('learner')->middleware('throttle:20,1,archive-child')->name('children.archive');
+    Route::post('/children/{learner}/restore', [LearnerController::class, 'restoreChild'])->whereNumber('learner')->middleware('throttle:20,1,archive-child')->name('children.restore');
 
     // Progress — Parent Actor Prompt Step 7.
     Route::get('/progress', [AnalyticsController::class, 'parentIndex'])->name('progress');

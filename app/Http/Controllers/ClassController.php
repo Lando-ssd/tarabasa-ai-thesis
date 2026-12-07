@@ -126,6 +126,7 @@ class ClassController extends Controller
             'clientData' => $clientData,
             'teacher' => $teacher,
             'classes' => $classes,
+            'archivedClasses' => SchoolClass::archivedOf($teacher->id),
             'availableYears' => $availableYears,
             'selectedYear' => $selectedYear,
             'currentSchoolYear' => $currentSchoolYear,
@@ -335,24 +336,31 @@ class ClassController extends Controller
     }
 
     /**
-     * Delete a class (the trash button in the class window). An empty class is simply deleted. A class with learners is deleted only
-     * when its name is typed, and its learners are released first, not deleted; see TeacherClassService::delete.
+     * Archive a class (the archive button in the class window). Nothing is deleted: the class is hidden and kept with its history, its
+     * learners leave it (they stay with their families) and can be added again by code; see TeacherClassService::archive.
      */
-    public function destroy(Request $request, SchoolClass $class): RedirectResponse
+    public function archive(Request $request, SchoolClass $class): RedirectResponse
     {
         $user = $request->user();
 
-        $validated = $request->validate(['confirm_name' => ['nullable', 'string', 'max:255']]);
-
         $name = $class->name;
         $year = $class->school_year;
-        $released = $this->classes->delete($user, $user->teacher, $class, $validated['confirm_name'] ?? null);
+        $released = $this->classes->archive($user, $user->teacher, $class);
 
         $message = $released === 0
-            ? "Class \"{$name}\" deleted."
-            : "Class \"{$name}\" deleted. {$released} ".($released === 1 ? 'learner was' : 'learners were').' released, not deleted: their accounts and readings stay with their families, and their parents were told.';
+            ? "\"{$name}\" is archived."
+            : "\"{$name}\" is archived. {$released} ".($released === 1 ? 'learner was' : 'learners were').' taken out of it, and their parents were told.';
 
         return redirect()->route('teacher.classes.index', ['school_year' => $year])->with('status', $message);
+    }
+
+    /** Bring an archived class back. Its learners are added again with their codes. */
+    public function restore(Request $request, int $classId): RedirectResponse
+    {
+        $user = $request->user();
+        $class = $this->classes->restore($user->teacher, $classId);
+
+        return redirect()->route('teacher.classes.index', ['school_year' => $class->school_year])->with('status', "\"{$class->name}\" is back. Add its learners again with their codes.");
     }
 
     /**

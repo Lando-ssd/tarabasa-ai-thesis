@@ -9,7 +9,7 @@ use App\Models\OpenRepositoryListing;
 use App\Models\ParentAccount;
 use App\Models\Payment;
 use App\Models\ReadingSession;
-use App\Services\DataErasureService;
+use App\Services\ArchiveService;
 use App\Services\LearnerPinService;
 use App\Services\ParentChildService;
 use App\Services\ParentRepositoryService;
@@ -92,8 +92,10 @@ class ParentApiController extends Controller
                 'dayStreak' => $l->readingDayStreak(),
                 'relationship' => $l->pivot->relationship,
                 'creator' => (bool) $l->pivot->is_creator,
-                // Removing a child who has another guardian only unlinks this parent (the app says so before it asks for the password).
-                'otherGuardians' => max(0, $l->parents()->count() - 1),
+            ])->values(),
+            // Children this family archived: hidden everywhere else, kept, restorable by any linked guardian.
+            'archived' => $parent->archivedLearners()->get()->map(fn (Learner $l) => [
+                'id' => $l->id, 'firstName' => $l->first_name, 'archivedAt' => $l->archived_at?->toIso8601String(),
             ])->values(),
         ]);
     }
@@ -161,15 +163,20 @@ class ParentApiController extends Controller
         return response()->json($result);
     }
 
-    /**
-     * A guardian removes a child's profile (DataErasureService holds every rule: a linked guardian only, their password again, and with
-     * another guardian linked it only unlinks this one). A refusal is a 422 under `password`.
-     */
-    public function removeChild(Request $request, Learner $learner, DataErasureService $erasure): JsonResponse
+    /** A guardian archives a child's profile (ArchiveService holds the rules: a linked guardian only). Nothing is deleted. */
+    public function archiveChild(Request $request, Learner $learner, ArchiveService $archive): JsonResponse
     {
-        $data = $request->validate(['password' => ['required', 'string']], ['password.required' => 'Type your password, so we know it is you.']);
+        $archive->archiveChild($request->user(), $learner);
 
-        return response()->json($erasure->removeChild($request->user(), $learner, $data['password']));
+        return response()->json(['message' => "{$learner->first_name} is archived."]);
+    }
+
+    /** A guardian brings an archived child back. */
+    public function restoreChild(Request $request, int $learner, ArchiveService $archive): JsonResponse
+    {
+        $child = $archive->restoreChild($request->user(), $learner);
+
+        return response()->json(['message' => "{$child->first_name} is back."]);
     }
 
     // ------------------------------------------------------------------ progress

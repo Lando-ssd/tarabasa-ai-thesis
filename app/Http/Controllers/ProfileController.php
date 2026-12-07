@@ -4,17 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\AccountProfileService;
-use App\Services\DataErasureService;
+use App\Services\ArchiveService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
-    public function __construct(private readonly AccountProfileService $profile, private readonly DataErasureService $erasure) {}
+    public function __construct(private readonly AccountProfileService $profile, private readonly ArchiveService $archive) {}
 
     /**
      * Genuinely missing feature — no actor prompt mentions a Profile
@@ -46,8 +45,8 @@ class ProfileController extends Controller
         return view($view, [
             'user' => $user,
             'teacher' => $user->user_type === 'Teacher' ? $user->teacher : null,
-            // What deleting the account would do, told on the screen before anyone is asked for a password.
-            'erase' => $this->erasure->accountImpact($user),
+            // What archiving the account would do, told on the screen before the button.
+            'archive' => $this->archive->accountImpact($user),
         ]);
     }
 
@@ -113,33 +112,21 @@ class ProfileController extends Controller
     }
 
     /**
-     * A Teacher or Parent deletes their own account (password again, and a tick). DataErasureService holds every rule and says what it
-     * takes with it; this only signs the browser out afterwards.
+     * A Teacher or Parent archives their own account (hidden and signed out everywhere; signing in again brings it back, see
+     * ArchiveService). Nothing is erased: that is for the Admin, on a written request. This signs the browser out afterwards.
      */
-    public function destroy(Request $request, DataErasureService $erasure): RedirectResponse
+    public function archive(Request $request): RedirectResponse
     {
-        abort_if($request->user()->user_type === 'Admin', 403);
+        // Only a Teacher or a Parent has an account to archive here (never the Admin, and never a child's sign in).
+        abort_unless($request->user() instanceof \App\Models\User && $request->user()->user_type !== 'Admin', 403);
 
-        // Its own error bag: this page also has a "new password" field, and a wrong password here must not light that one up.
-        $data = $request->validateWithBag('erase', [
-            'password' => ['required', 'string'],
-            'confirm' => ['accepted'],
-        ], [
-            'password.required' => 'Type your password, so we know it is you.',
-            'confirm.accepted' => 'Tick the box to say you understand this cannot be undone.',
-        ]);
-
-        try {
-            $message = $erasure->deleteOwnAccount($request->user(), $data['password']);
-        } catch (ValidationException $e) {
-            throw $e->errorBag('erase');
-        }
+        $this->archive->archiveAccount($request->user());
 
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/')->with('status', $message);
+        return redirect('/')->with('status', 'Your account is archived. Sign in again to bring it back.');
     }
 
     public function updatePassword(Request $request): RedirectResponse

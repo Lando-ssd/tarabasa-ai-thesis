@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\AccountAuthService;
+use App\Services\ArchiveService;
 use App\Services\AccountLoginRefused;
 use App\Support\EmailAddress;
 use Illuminate\Http\JsonResponse;
@@ -43,9 +44,13 @@ class AccountApiController extends Controller
             return response()->json(['error' => 'admin_web_only', 'message' => 'Admin accounts sign in on the website.'], 403);
         }
 
+        // An archived account is brought back by signing in (with what archiving it took; see ArchiveService).
+        $restored = app(ArchiveService::class)->restoreAccount($user);
+
         return response()->json([
             'token' => $user->createToken('mobile')->plainTextToken,
             'account' => $this->accountPayload($user),
+            'restored' => $restored,
         ]);
     }
 

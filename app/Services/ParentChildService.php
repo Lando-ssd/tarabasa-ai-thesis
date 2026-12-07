@@ -213,6 +213,11 @@ class ParentChildService
             throw ValidationException::withMessages(['learner_code' => 'That learner code and PIN do not match. Ask the child\'s other guardian for both.']);
         }
 
+        // Said only after the code and PIN were right. A guardian restores an archived profile (ArchiveService); it is not linked again.
+        if ($learner->isArchived()) {
+            throw ValidationException::withMessages(['learner_code' => 'This profile is archived. Restore it from Archived children, or ask the guardian who archived it.']);
+        }
+
         if ($parent->learners()->where('learners.id', $learner->id)->exists()) {
             throw ValidationException::withMessages(['learner_code' => 'This child is already linked to your account.']);
         }

@@ -299,15 +299,19 @@ class LearnerPhotoTest extends TestCase
 
     // ------------------------------------------------------------------ erasure and the move of old files
 
-    public function test_deleting_the_child_deletes_the_photo_too(): void
+    public function test_an_archived_childs_photo_is_kept_and_erasing_removes_it(): void
     {
         [$user, $parent] = $this->adult('Parent');
         $kid = $this->child(null, $parent);
         $this->assertSame(1, LearnerPhoto::count());
 
-        $this->actingAs($user)->post(route('parent.children.remove', $kid), ['password' => 'Passw0rd!', 'confirm' => '1'])->assertRedirect(route('parent.children.index'));
+        $this->actingAs($user)->post(route('parent.children.archive', $kid))->assertRedirect(route('parent.children.index'));
+        $this->assertSame(1, LearnerPhoto::count(), 'archiving only hides the child');
 
-        $this->assertSame(0, LearnerPhoto::count(), 'the picture of a deleted child does not stay behind');
+        [$admin] = $this->adult('Admin');
+        app(\App\Services\DataErasureService::class)->deleteByAdmin($admin, $user->fresh(), 'A written request from the person', null);
+
+        $this->assertSame(0, LearnerPhoto::count(), 'the picture of an erased child does not stay behind');
         $this->assertSame(0, Learner::count());
     }
 

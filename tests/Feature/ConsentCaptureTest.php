@@ -230,9 +230,16 @@ class ConsentCaptureTest extends TestCase
         $this->assertSame(Learner::where('first_name', 'Ben')->value('id'), $record->learner_id);
     }
 
-    // ------------------------------------------------------------ deleting
+    // ------------------------------------------------------------ archiving keeps the record, erasing removes it
 
-    public function test_deleting_a_child_deletes_the_consent_records_about_that_child(): void
+    /** Erasing for good is the Admin's, on a written request (DataErasureService). */
+    private function erase(User $target): void
+    {
+        $admin = User::create(['first_name' => 'Ada', 'last_name' => 'Admin', 'email' => 'ada@example.com', 'password' => 'Passw0rd!', 'user_type' => 'Admin', 'status' => 'Active']);
+        app(\App\Services\DataErasureService::class)->deleteByAdmin($admin, $target, 'A written request from the person', null);
+    }
+
+    public function test_archiving_a_child_keeps_the_consent_record_and_erasing_removes_it(): void
     {
         $user = $this->parentUser();
         $this->actingAs($user)->post(route('parent.children.store'), $this->childForm(['parent_consent' => '1']))->assertOk();
@@ -240,13 +247,16 @@ class ConsentCaptureTest extends TestCase
         $this->assertSame(1, ConsentRecord::where('learner_id', $kid->id)->count());
 
         $this->app['auth']->forgetGuards();
-        $this->actingAs($user)->post(route('parent.children.remove', $kid), ['password' => 'Passw0rd!', 'confirm' => '1'])->assertRedirect();
+        $this->actingAs($user)->post(route('parent.children.archive', $kid))->assertRedirect();
+        $this->assertSame(1, ConsentRecord::where('learner_id', $kid->id)->count(), 'an archived child is still kept, with what was agreed');
+
+        $this->erase($user->fresh());
 
         $this->assertSame(0, Learner::count());
-        $this->assertSame(0, ConsentRecord::count(), 'no record of what was agreed about a deleted child is kept');
+        $this->assertSame(0, ConsentRecord::count(), 'no record of what was agreed about an erased child is kept');
     }
 
-    public function test_deleting_an_account_deletes_that_persons_records_but_not_the_other_guardians(): void
+    public function test_erasing_an_account_removes_that_persons_records_but_not_the_other_guardians(): void
     {
         $first = $this->parentUser('first@example.com');
         $kid = $this->existingChild($first);
@@ -258,30 +268,11 @@ class ConsentCaptureTest extends TestCase
             ConsentService::record($u, ConsentService::CHILD_DATA, true, $kid);
         }
 
-        $this->app['auth']->forgetGuards();
-        $this->actingAs($second)->post(route('profile.delete'), ['password' => 'Passw0rd!', 'confirm' => '1'])->assertRedirect();
-
-        $this->assertSame(0, ConsentRecord::where('user_id', $second->id)->count());
-        $this->assertSame(2, ConsentRecord::where('user_id', $first->id)->count(), 'the guardian who stays keeps their own record');
-    }
-
-    public function test_a_parent_who_leaves_a_child_with_another_guardian_loses_only_their_own_record_about_that_child(): void
-    {
-        $first = $this->parentUser('first@example.com');
-        $kid = $this->existingChild($first);
-        $second = $this->parentUser('second@example.com');
-        $second->parentProfile->learners()->attach($kid->id, ['relationship' => 'Father', 'is_creator' => false, 'linked_at' => now()]);
-        ConsentService::record($first, ConsentService::CHILD_DATA, true, $kid);
-        ConsentService::record($second, ConsentService::CHILD_LINK, true, $kid);
-        ConsentService::record($second, ConsentService::TERMS_PRIVACY, true);
-
-        $this->app['auth']->forgetGuards();
-        $this->actingAs($second)->post(route('parent.children.remove', $kid), ['password' => 'Passw0rd!', 'confirm' => '1'])->assertRedirect();
+        $this->erase($second);
 
         $this->assertSame(1, Learner::count(), 'the child stays for the other guardian');
-        $this->assertSame(0, ConsentRecord::where('user_id', $second->id)->where('learner_id', $kid->id)->count());
-        $this->assertSame(1, ConsentRecord::where('user_id', $second->id)->whereNull('learner_id')->count(), 'their own account record stays while the account exists');
-        $this->assertSame(1, ConsentRecord::where('user_id', $first->id)->count());
+        $this->assertSame(0, ConsentRecord::where('user_id', $second->id)->count());
+        $this->assertSame(2, ConsentRecord::where('user_id', $first->id)->count(), 'the guardian who stays keeps their own record');
     }
 
     public function test_the_consent_table_holds_no_address_or_browser_details(): void

@@ -91,6 +91,9 @@
     @foreach ($gradeChips as $g)
       <button type="button" class="chip plain" data-grade-filter="{{ $g }}" aria-pressed="{{ $g === 'All' ? 'true' : 'false' }}">{{ $g }}</button>
     @endforeach
+    @if ($archivedClasses->isNotEmpty())
+      <button type="button" class="chip plain" data-archived-chip aria-pressed="false">Archived <span class="n">{{ $archivedClasses->count() }}</span></button>
+    @endif
   </div>
 
   {{-- Where this school year stands today, from the two dates the teacher typed. --}}
@@ -138,6 +141,20 @@
             @include('learner._badge-icon', ['icon' => 'caret-right', 'class' => 'ico go'])
           </span>
         </button>
+      @endforeach
+    </div>
+  @endif
+
+  @if ($archivedClasses->isNotEmpty())
+    {{-- The Archived chip swaps the class cards for this list. Restoring a class does not put its learners back: they are added again by code. --}}
+    <div class="arch-list" id="archivedList" hidden>
+      @foreach ($archivedClasses as $ac)
+        <div class="arch-row">
+          <span><b class="nm">{{ $ac->name }}</b><span class="sub">{{ $ac->grade_level }} · SY {{ $ac->school_year }} · Archived {{ $ac->archived_at->timezone('Asia/Manila')->format('M j, Y') }}</span></span>
+          @if ($isActive)
+            <form method="POST" action="{{ route('teacher.classes.restore', $ac->id) }}">@csrf<button type="submit" class="btn ghost small one-line">@include('learner._badge-icon', ['icon' => 'arrow-counter-clockwise', 'class' => 'ico']) Restore</button></form>
+          @endif
+        </div>
       @endforeach
     </div>
   @endif

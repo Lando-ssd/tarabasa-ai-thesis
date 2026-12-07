@@ -23,7 +23,7 @@ class AdminAction extends Model
         'activated' => 'activated',
         'resent' => 'sent the verification email again to',
         'confirmed_email' => 'confirmed the email address of',
-        'deleted' => 'deleted',
+        'deleted' => 'erased', // the stored code stays 'deleted' so earlier rows keep their meaning
         'approved_grades' => 'approved the extra grades of',
         'declined_grades' => 'declined the extra grades of',
     ];

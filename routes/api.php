@@ -62,8 +62,10 @@ Route::prefix('auth')->name('api.auth.')->group(function () {
         // The person's own photo as a picture (private: only they can open it).
         Route::get('/profile/photo', [\App\Http\Controllers\UserPhotoController::class, 'mine'])->name('profile.photo.show');
         // Deleting their own account: what it would do (shown first), then the deletion itself (password again).
-        Route::get('/account/erase-info', [ProfileApiController::class, 'eraseInfo'])->name('account.erase-info');
-        Route::post('/profile/delete', [ProfileApiController::class, 'destroy'])->middleware('throttle:10,1,erase-account')->name('profile.delete');
+        Route::get('/account/archive-info', [ProfileApiController::class, 'archiveInfo'])->name('account.archive-info');
+        Route::post('/profile/archive', [ProfileApiController::class, 'archive'])->middleware('throttle:10,1,archive-account')->name('profile.archive');
+        // The old app's "Delete my account": nothing is deleted any more (archive instead), so it is told to update rather than archive by surprise.
+        Route::post('/profile/delete', fn () => response()->json(['message' => 'Deleting an account is now archiving. Please update the TaraBasa app.'], 410))->middleware('throttle:10,1,archive-account')->name('profile.delete');
     });
 });
 
@@ -114,9 +116,10 @@ Route::middleware(['auth:sanctum', 'token.actor:teacher'])->prefix('teacher')->n
         Route::post('/classes/{class}/learners', [TeacherApiController::class, 'joinLearner'])->whereNumber('class')->middleware('throttle:60,1,api-classes-learners')->name('classes.learners.join');
         Route::post('/classes/{class}/learners/check', [TeacherApiController::class, 'checkLearner'])->whereNumber('class')->middleware('throttle:120,1,check-learner')->name('classes.learners.check');
         Route::post('/classes/{class}/learners/{learner}/move', [TeacherApiController::class, 'moveLearner'])->whereNumber(['class', 'learner'])->name('classes.learners.move');
-        // Taking a learner out of a class and deleting a class. Neither deletes a child (TeacherClassService::removeLearner and ::delete).
+        // Taking a learner out of a class and archiving a class. Neither deletes a child (TeacherClassService::removeLearner and ::archive).
         Route::delete('/classes/{class}/learners/{learner}', [TeacherApiController::class, 'removeLearner'])->whereNumber(['class', 'learner'])->name('classes.learners.remove');
-        Route::delete('/classes/{class}', [TeacherApiController::class, 'deleteClass'])->whereNumber('class')->name('classes.destroy');
+        Route::post('/classes/{class}/archive', [TeacherApiController::class, 'archiveClass'])->whereNumber('class')->name('classes.archive');
+        Route::post('/classes/archived/{classId}/restore', [TeacherApiController::class, 'restoreClass'])->whereNumber('classId')->name('classes.restore');
     });
 });
 
@@ -126,7 +129,10 @@ Route::middleware(['auth:sanctum', 'token.actor:parent'])->prefix('parent')->nam
     // A guardian makes a new PIN for a child who forgot theirs (password again, 3 changes a day, no weak PINs: LearnerPinService).
     Route::post('/children/{learner}/pin', [ParentApiController::class, 'resetPin'])->whereNumber('learner')->middleware('throttle:20,1,api-children-pin')->name('children.pin');
     // A guardian removes a child's profile (password again; with another guardian linked it only unlinks this one).
-    Route::post('/children/{learner}/remove', [ParentApiController::class, 'removeChild'])->whereNumber('learner')->middleware('throttle:20,1,erase-child')->name('children.remove');
+    Route::post('/children/{learner}/archive', [ParentApiController::class, 'archiveChild'])->whereNumber('learner')->middleware('throttle:20,1,archive-child')->name('children.archive');
+    Route::post('/children/{learner}/restore', [ParentApiController::class, 'restoreChild'])->whereNumber('learner')->middleware('throttle:20,1,archive-child')->name('children.restore');
+    // The old app's "Delete profile": nothing is deleted any more (archive instead), so it is told to update rather than archive by surprise.
+    Route::post('/children/{learner}/remove', fn () => response()->json(['message' => 'Deleting a profile is now archiving. Please update the TaraBasa app.'], 410))->whereNumber('learner')->middleware('throttle:20,1,archive-child')->name('children.remove');
 
     Route::get('/home', [ParentApiController::class, 'home'])->name('home');
 

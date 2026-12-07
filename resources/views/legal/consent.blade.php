@@ -26,7 +26,7 @@
     <li>A child's information can only be added by a parent or legal guardian, who must agree first.</li>
     <li>To make a child's profile you agree to us keeping the child's name, grade and reading results, and to the child's voice being sent to be scored. <b>The recording is not kept: it is deleted as soon as it has been scored.</b></li>
     <li>The child's photo is optional and has its own separate tick box. Extra details (home language, what helps, topics) are optional too.</li>
-    <li>You can withdraw consent at any time by deleting the child. Saying no costs you nothing except that the child cannot use TaraBasa AI.</li>
+    <li>You can withdraw consent at any time by archiving the child, or by asking in writing for the profile to be erased. Saying no costs you nothing except that the child cannot use TaraBasa AI.</li>
   </ul>
 @endsection
 
@@ -72,14 +72,14 @@
 
 <section id="teachers">
   <h2>Teachers and classes</h2>
-  <p>A teacher can add your child to a class with the child's learner code. You are told in the app each time this happens, with the teacher's name and school. The teacher then sees what is listed under "Who can see it" in the Privacy Policy. If you did not expect it, or you do not agree, write to @include('partials.legal-contact') or talk to the teacher, and you can delete the child's profile at any time.</p>
+  <p>A teacher can add your child to a class with the child's learner code. You are told in the app each time this happens, with the teacher's name and school. The teacher then sees what is listed under "Who can see it" in the Privacy Policy. If you did not expect it, or you do not agree, write to @include('partials.legal-contact') or talk to the teacher, and you can archive the child's profile at any time.</p>
 </section>
 
 <section id="withdraw">
   <h2>Changing your mind</h2>
   <ul>
-    <li><b>Withdraw your consent for your child:</b> open <b>My children</b> (<b>Children</b> in the phone app), tap <b>Remove</b> on the child and type your password. The profile and every reading record are deleted straight away (if you are the only guardian), and nobody has to approve it.</li>
-    <li><b>Withdraw only the photo:</b> there is no button for this yet. Write to @include('partials.legal-contact'), or delete the child's profile.</li>
+    <li><b>Withdraw your consent for your child:</b> open <b>My children</b> (<b>Children</b> in the phone app) and tap <b>Archive</b> on the child. The child cannot sign in and the profile is hidden, and nobody has to approve it. Any linked parent can bring it back. To have it erased for good, with every reading record, write to @include('partials.legal-contact') and the administrator will do it.</li>
+    <li><b>Withdraw only the photo:</b> there is no button for this yet. Write to @include('partials.legal-contact'), or ask for the child's profile to be erased.</li>
     <li><b>Ask to see, correct or get a copy</b> of your child's information: write to @include('partials.legal-contact'). See "Your rights" in the Privacy Policy.</li>
   </ul>
   <p>Withdrawing consent does not affect what we did with the information before you withdrew.</p>
@@ -92,7 +92,7 @@
 
 <section id="record">
   <h2>The record of your consent</h2>
-  <p>When you tick the box, we keep a short record: which parent, which child, what you agreed to, which version of these documents (currently {{ config('legal.version') }}), and when. We keep it to be able to show that you agreed, and we delete it when the child or your account is deleted.</p>
+  <p>When you tick the box, we keep a short record: which parent, which child, what you agreed to, which version of these documents (currently {{ config('legal.version') }}), and when. We keep it to be able to show that you agreed, and we erase it when the child or your account is erased.</p>
 </section>
 
 @endsection

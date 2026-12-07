@@ -442,3 +442,8 @@ a.me-av{ text-decoration:none; }
 .pay-test-opts{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .pay-opt.small > span{ padding:8px 10px; min-height:48px; }
 @media (max-width:520px){ .pay-test-opts{ grid-template-columns:minmax(0,1fr); } }
+.arch-points{ list-style:none; margin:10px 0 16px; padding:0; display:grid; gap:10px; }
+.arch-points li{ display:flex; gap:10px; align-items:flex-start; font-size:15.5px; line-height:1.45; color:var(--ink); }
+.arch-points .ico{ width:20px; height:20px; flex:none; margin-top:2px; color:var(--blue); }
+.arch-card{ margin-top:22px; }
+.arch-card .list{ margin-top:12px; }

@@ -2,7 +2,7 @@
   The Terms of Use (public). Plain words. Written for a student capstone project that real parents, teachers and children
   may use: it says so honestly, says what the app can and cannot do, and does not promise results. It must match what the
   app does (payments are simulated, AI drafts are reviewed by a teacher, speech scoring can be wrong, a class holds one
-  grade, accounts can be deleted by their owner). Change config('legal.version') and the "Changes" table when its meaning
+  grade, accounts can be archived by their owner and erased by the administrator on a written request). Change config('legal.version') and the "Changes" table when its meaning
   changes. It is NOT a substitute for a lawyer's review; see docs/legal/LEGAL-RISK-REGISTER.md.
 --}}
 @extends('layouts.legal', [
@@ -33,7 +33,7 @@
     <li>TaraBasa AI is a free reading practice tool made by a student team for a capstone project. It is a prototype, not a finished commercial product.</li>
     <li>Parents and legal guardians (18 or older) create accounts for their children. Teachers need to be teaching at a school. Children never sign up alone.</li>
     <li>Speech scoring and suggestions are aids for a teacher or parent. They can be wrong, and they are not a test, a diagnosis, or a promise that a child will improve.</li>
-    <li>There are no real payments. You can delete a child or your account yourself at any time.</li>
+    <li>There are no real payments. You can archive a child or your account yourself at any time.</li>
     <li>Be honest, keep your account safe, and use children's information only for teaching reading.</li>
   </ul>
 @endsection
@@ -141,7 +141,7 @@
 <section id="ending">
   <h2>Ending your use, or ours</h2>
   <ul>
-    <li><b>You</b> can stop at any time. You can delete a child's profile, or your whole account, yourself (see the <a href="{{ route('privacy') }}#delete">Privacy Policy</a>).</li>
+    <li><b>You</b> can stop at any time. You can archive a child's profile, or your whole account, yourself, and ask the administrator in writing to erase it for good (see the <a href="{{ route('privacy') }}#delete">Privacy Policy</a>).</li>
     <li><b>We</b> may suspend or close an account that breaks these terms, puts a child or the service at risk, or is used by someone it does not belong to. When we can, we will say why. A teacher's account can also be closed if the school details cannot be confirmed.</li>
   </ul>
 </section>
@@ -166,7 +166,8 @@
   <div class="lg-scroll"><table class="lg-table">
     <thead><tr><th>Version</th><th>What changed</th></tr></thead>
     <tbody>
-      <tr><td>{{ config('legal.version') }}</td><td>No change to these terms. The Privacy Policy and the Parent and Guardian Consent changed: a parent no longer describes how the child reads, and the child's level comes only from the child's first reading check, whose record we keep.</td></tr>
+      <tr><td>{{ config('legal.version') }}</td><td>Archiving replaces deleting: you can archive a child, a class or your account and bring it back, and the administrator erases for good on a written request. The Privacy Policy and the Parent and Guardian Consent say the same.</td></tr>
+      <tr><td>2026-12-07</td><td>No change to these terms. The Privacy Policy and the Parent and Guardian Consent changed: a parent no longer describes how the child reads, and the child's level comes only from the child's first reading check, whose record we keep.</td></tr>
       <tr><td>2026-12-05</td><td>No change to these terms. The Refund Policy changed: it now speaks of teacher generations instead of credits, to match the plans. Each plan gives a number of generations a week, and sharing an activity adds none.</td></tr>
       <tr><td>2026-12-03</td><td>The Teachers section adds the license check and the plans. The Payments section says teacher plans use the demo checkout, and that a parent's payment for a shared activity is meant for the teacher who shared it once real payments begin. The Privacy Policy changed to match.</td></tr>
       <tr><td>2026-11-27.2</td><td>The demo checkout named in the Payments section also runs in the phone app. The Privacy Policy and the Refund Policy changed to match.</td></tr>

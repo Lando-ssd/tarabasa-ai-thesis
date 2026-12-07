@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import type { Account, ClassCard, ClassList, ParentChild } from './api';
-import { DeleteAccount } from './DeleteAccount';
+import { ArchiveAccount } from './ArchiveAccount';
 import { MyProfile } from './MyProfile';
 import { AddChild } from './parent/AddChild';
 import { ChildCard, Children, LinkChild } from './parent/Children';
-import { RemoveChild } from './parent/RemoveChild';
+import { ArchiveChild } from './parent/ArchiveChild';
 import { ResetPin } from './parent/ResetPin';
 import { ParentActivities } from './parent/ParentActivities';
 import { ParentAlerts } from './parent/ParentAlerts';
@@ -47,15 +47,15 @@ const PARENT_TABS: TabItem<ParentTab>[] = [
   { key: 'alerts', label: 'Alerts', icon: 'bell' },
 ];
 
-type Props = { account: Account; onSignOut: () => void; onDeleted: (message: string) => void };
+type Props = { account: Account; onSignOut: () => void; onArchived: (message: string) => void };
 
 /**
  * The signed in app for a Teacher or a Parent: the bottom bar of the approved design, opened from the type of account (there
  * is no role picker to get wrong). The screens behind most tabs are still being built, and they say so. Log out and the
  * account's own details already work.
  */
-export function AccountApp({ account, onSignOut, onDeleted }: Props) {
-  return account.role === 'teacher' ? <TeacherApp account={account} onSignOut={onSignOut} onDeleted={onDeleted} /> : <ParentApp account={account} onSignOut={onSignOut} onDeleted={onDeleted} />;
+export function AccountApp({ account, onSignOut, onArchived }: Props) {
+  return account.role === 'teacher' ? <TeacherApp account={account} onSignOut={onSignOut} onArchived={onArchived} /> : <ParentApp account={account} onSignOut={onSignOut} onArchived={onArchived} />;
 }
 
 type ClassesRoute =
@@ -67,9 +67,9 @@ type ClassesRoute =
 
 type ActivitiesRoute = { name: 'list' } | { name: 'activity'; id: number } | { name: 'generate' };
 
-type MoreRoute = 'menu' | 'analytics' | 'promotions' | 'profile' | 'delete';
+type MoreRoute = 'menu' | 'analytics' | 'promotions' | 'profile' | 'archive';
 
-function TeacherApp({ account: initial, onSignOut, onDeleted }: Props) {
+function TeacherApp({ account: initial, onSignOut, onArchived }: Props) {
   const [account, setAccount] = useState(initial);
   const [tab, setTab] = useState<TeacherTab>('home');
   const [route, setRoute] = useState<ClassesRoute>({ name: 'list' });
@@ -108,7 +108,7 @@ function TeacherApp({ account: initial, onSignOut, onDeleted }: Props) {
       return true;
     }
     if (tab === 'more' && moreRoute !== 'menu') {
-      setMoreRoute(moreRoute === 'delete' ? 'profile' : 'menu');
+      setMoreRoute(moreRoute === 'archive' ? 'profile' : 'menu');
       return true;
     }
     if (tab !== 'home') {
@@ -138,8 +138,8 @@ function TeacherApp({ account: initial, onSignOut, onDeleted }: Props) {
   } else if (tab === 'more') {
     if (moreRoute === 'analytics') screen = <Analytics onBack={() => setMoreRoute('menu')} />;
     else if (moreRoute === 'promotions') screen = <Promotions active={active} onBack={() => setMoreRoute('menu')} />;
-    else if (moreRoute === 'profile') screen = <MyProfile account={account} onBack={() => setMoreRoute('menu')} onAccount={setAccount} onDelete={() => setMoreRoute('delete')} />;
-    else if (moreRoute === 'delete') screen = <DeleteAccount onBack={() => setMoreRoute('profile')} onDeleted={onDeleted} />;
+    else if (moreRoute === 'profile') screen = <MyProfile account={account} onBack={() => setMoreRoute('menu')} onAccount={setAccount} onArchive={() => setMoreRoute('archive')} />;
+    else if (moreRoute === 'archive') screen = <ArchiveAccount onBack={() => setMoreRoute('profile')} onArchived={onArchived} />;
     else screen = <More account={account} claimable={claimable} onOpen={setMoreRoute} onSignOut={onSignOut} />;
   } else if (tab === 'alerts') {
     screen = (
@@ -190,8 +190,8 @@ function TeacherApp({ account: initial, onSignOut, onDeleted }: Props) {
             setRoute({ name: 'learner', classId: route.id, id });
           }}
           onEdit={(card) => setRoute({ name: 'edit', card })}
-          onDeleted={(message) => {
-            // The class is gone: back to the list, which says what happened and fetches again.
+          onArchived={(message) => {
+            // The class is archived: back to the list, which says what happened and fetches again.
             setClassFlash(message);
             setRefresh((n) => n + 1);
             setRoute({ name: 'list' });
@@ -266,7 +266,7 @@ function TeacherApp({ account: initial, onSignOut, onDeleted }: Props) {
 
 type ChildrenRoute = { name: 'list' } | { name: 'add' } | { name: 'link' } | { name: 'card'; child: ParentChild } | { name: 'pin'; child: ParentChild } | { name: 'remove'; child: ParentChild };
 
-function ParentApp({ account: initial, onSignOut, onDeleted }: Props) {
+function ParentApp({ account: initial, onSignOut, onArchived }: Props) {
   const [account, setAccount] = useState(initial);
   const [tab, setTab] = useState<ParentTab>('home');
   const [route, setRoute] = useState<ChildrenRoute>({ name: 'list' });
@@ -325,14 +325,14 @@ function ParentApp({ account: initial, onSignOut, onDeleted }: Props) {
 
   let screen;
   if (profile && deleting) {
-    screen = <DeleteAccount onBack={() => setDeleting(false)} onDeleted={onDeleted} />;
+    screen = <ArchiveAccount onBack={() => setDeleting(false)} onArchived={onArchived} />;
   } else if (profile) {
     screen = (
       <MyProfile
         account={account}
         onBack={() => setProfile(false)}
         onAccount={setAccount}
-        onDelete={() => setDeleting(true)}
+        onArchive={() => setDeleting(true)}
         extra={<Btn label="Log out" tone="ghost" icon="sign-out" onPress={onSignOut} />}
       />
     );
@@ -374,12 +374,12 @@ function ParentApp({ account: initial, onSignOut, onDeleted }: Props) {
             goTab('progress');
           }}
           onNewPin={() => setRoute({ name: 'pin', child: route.child })}
-          onRemove={() => setRoute({ name: 'remove', child: route.child })}
+          onArchive={() => setRoute({ name: 'remove', child: route.child })}
         />
       );
     } else if (route.name === 'remove') {
       screen = (
-        <RemoveChild
+        <ArchiveChild
           child={route.child}
           onBack={() => setRoute({ name: 'card', child: route.child })}
           onDone={(message) => {
@@ -393,7 +393,19 @@ function ParentApp({ account: initial, onSignOut, onDeleted }: Props) {
     } else if (route.name === 'pin') {
       screen = <ResetPin child={route.child} onBack={() => setRoute({ name: 'card', child: route.child })} onDone={() => setRoute({ name: 'card', child: route.child })} />;
     } else {
-      screen = <Children refreshKey={refresh} flash={flash} onOpen={(child) => setRoute({ name: 'card', child })} onAdd={() => setRoute({ name: 'add' })} onLink={() => setRoute({ name: 'link' })} />;
+      screen = (
+        <Children
+          refreshKey={refresh}
+          flash={flash}
+          onOpen={(child) => setRoute({ name: 'card', child })}
+          onAdd={() => setRoute({ name: 'add' })}
+          onLink={() => setRoute({ name: 'link' })}
+          onRestored={(message) => {
+            setFlash(message);
+            setRefresh((n) => n + 1);
+          }}
+        />
+      );
     }
   } else if (tab === 'progress') {
     screen = <ParentProgress account={account} childId={childId} onPick={setChildId} refreshKey={refresh} onProfile={() => setProfile(true)} go={goTab} />;

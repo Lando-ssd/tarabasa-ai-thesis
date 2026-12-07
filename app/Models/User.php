@@ -37,6 +37,8 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            // Set when the person archived the account (ArchiveService); signing in again clears it.
+            'archived_at' => 'datetime',
         ];
     }
 

@@ -4,7 +4,7 @@ import { SvgXml } from 'react-native-svg';
 import * as api from '../api';
 import { Chips, Consent, Field } from '../fields';
 import { LEGAL_URLS } from '../config';
-import { Btn, Icon, IconBtn, Notice, P, Panel, Screen, Small } from '../ui';
+import { Btn, H2, Icon, IconBtn, Notice, P, Panel, Screen, Small } from '../ui';
 import { Loading, TonePill, TopBar, useLoad } from '../teacher/kit';
 import { ChildFace, LevelPill } from './kit';
 import { colors, fonts, space } from '../theme';
@@ -17,10 +17,12 @@ type ListProps = {
   onOpen: (child: api.ParentChild) => void;
   onAdd: () => void;
   onLink: () => void;
+  /** An archived child was brought back: the app reloads its lists and shows the server's sentence. */
+  onRestored: (message: string) => void;
 };
 
 /** Children: every child linked to this account, the ways to add one, and the card with the code the teacher scans. */
-export function Children({ refreshKey, flash, onOpen, onAdd, onLink }: ListProps) {
+export function Children({ refreshKey, flash, onOpen, onAdd, onLink, onRestored }: ListProps) {
   const { data, error, reload } = useLoad(() => api.parentChildren(), [refreshKey]);
 
   return (
@@ -38,10 +40,48 @@ export function Children({ refreshKey, flash, onOpen, onAdd, onLink }: ListProps
             {data.children.length === 0 ? <P style={{ textAlign: 'center', paddingVertical: space[16] }}>You have not added a child yet.</P> : null}
             <Btn label="Add a child" icon="plus" onPress={onAdd} />
             <Btn label="Link an existing child" icon="link-simple" tone="ghost" onPress={onLink} />
+            {(data.archived ?? []).length > 0 ? <ArchivedChildren rows={data.archived ?? []} onRestored={onRestored} /> : null}
           </>
         )}
       </View>
     </Screen>
+  );
+}
+
+/** Archived children: hidden everywhere else, kept with their readings and badges, and brought back by any linked guardian. */
+function ArchivedChildren({ rows, onRestored }: { rows: api.ArchivedChild[]; onRestored: (message: string) => void }) {
+  const [busy, setBusy] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function restore(id: number) {
+    if (busy !== null) return;
+    setBusy(id);
+    setError(null);
+    try {
+      onRestored((await api.restoreChild(id)).message);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <Panel style={{ gap: space[10], marginTop: space[12] }}>
+      <H2>Archived children</H2>
+      {rows.map((c) => (
+        <View key={c.id} style={st.archRow}>
+          <View style={{ flex: 1 }}>
+            <Text maxFontSizeMultiplier={1.25} style={st.rowName}>
+              {c.firstName}
+            </Text>
+            <Small>Readings and badges are kept.</Small>
+          </View>
+          <Btn label="Restore" tone="ghost" icon="arrow-counter-clockwise" compact onPress={() => restore(c.id)} loading={busy === c.id} accessibilityHint={`Brings ${c.firstName} back`} />
+        </View>
+      ))}
+      {error ? <Notice text={error} /> : null}
+    </Panel>
   );
 }
 
@@ -69,7 +109,7 @@ function ChildRow({ c, onPress }: { c: api.ParentChildRow; onPress: () => void }
  * The child's card: the Learner Code in big letters and a QR code that holds the code only (never the PIN). A teacher scans it to
  * add the child to a class. The QR is drawn by the server, so no outside service ever sees the code.
  */
-export function ChildCard({ child, onBack, onProgress, onNewPin, onRemove }: { child: api.ParentChild; onBack: () => void; onProgress: () => void; onNewPin: () => void; onRemove: () => void }) {
+export function ChildCard({ child, onBack, onProgress, onNewPin, onArchive }: { child: api.ParentChild; onBack: () => void; onProgress: () => void; onNewPin: () => void; onArchive: () => void }) {
   const { data, error, reload } = useLoad(() => api.childCard(child.id), [child.id]);
 
   return (
@@ -93,13 +133,8 @@ export function ChildCard({ child, onBack, onProgress, onNewPin, onRemove }: { c
             <Btn label={`See ${data.firstName}'s progress`} icon="chart-bar" onPress={onProgress} />
             {/* Forgot the PIN? Only a guardian can make a new one (the child has no email, and a brother could reset a PIN they do not know). */}
             <Btn label="New PIN" icon="key" tone="ghost" onPress={onNewPin} accessibilityHint={`Make a new PIN for ${data.firstName}`} />
-            {/* Removing a child deletes their profile when this is the only guardian, so it lives at the very end of the card, away from the everyday buttons. */}
-            <Btn
-              label={(child.otherGuardians ?? 0) > 0 ? `Remove me from ${data.firstName}` : `Delete ${data.firstName}'s profile`}
-              tone="ghost"
-              onPress={onRemove}
-              accessibilityHint={(child.otherGuardians ?? 0) > 0 ? `${data.firstName} has another guardian, so this only removes you` : `Deletes ${data.firstName}'s profile and every reading record for good`}
-            />
+            {/* At the very end of the card, away from the everyday buttons. It opens a screen that says what changes; nothing is deleted. */}
+            <Btn label={`Archive ${data.firstName}'s profile`} tone="ghost" icon="archive" onPress={onArchive} accessibilityHint={`Hides ${data.firstName}'s profile. Nothing is deleted.`} />
           </>
         )}
       </View>
@@ -174,6 +209,7 @@ const st = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space[12], minHeight: s(72), backgroundColor: colors.white, borderRadius: s(16), borderWidth: 2, borderColor: colors.line, borderBottomWidth: s(4), padding: space[12] },
   rowName: { fontFamily: fonts.uiBold, fontSize: s(19), lineHeight: s(24), color: colors.ink },
   rowTags: { flexDirection: 'row', flexWrap: 'wrap', gap: space[6] },
+  archRow: { flexDirection: 'row', alignItems: 'center', gap: space[10] },
   code: { fontFamily: fonts.display, fontSize: s(34), lineHeight: s(42), color: colors.ink, letterSpacing: s(1) },
   qr: { backgroundColor: colors.white, padding: space[10], borderRadius: s(14), borderWidth: 2, borderColor: colors.line },
   label: { fontFamily: fonts.uiBold, fontSize: s(13), letterSpacing: s(0.8), textTransform: 'uppercase', color: colors.slate },

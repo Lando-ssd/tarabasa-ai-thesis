@@ -12,10 +12,10 @@
 --}}
 @php
     $c = $class;
-    // What this class's school year allows (App\Support\SchoolYears): change it, give it activities, delete it. Each hides its own buttons.
+    // What this class's school year allows (App\Support\SchoolYears): change it, give it activities, archive it. Each hides its own buttons.
     $past = ! $c->allows('manage');
     $canAssign = $c->allows('assign');
-    $canDelete = $c->allows('delete');
+    $canArchive = $c->allows('archive');
     $acts = $classActivities[$c->id];
     $auto = false; $startView = 'learners';
     if ($openClassId === $c->id) { $auto = true; $startView = $openTab; }
@@ -112,8 +112,8 @@
       </div>
       <footer class="win-foot">
         <button type="button" class="btn ghost small" data-close>Close</button>
-        @if ($canDelete)
-          <button type="button" class="btn small ghost danger spacer one-line" data-goto="delete">@include('learner._badge-icon', ['icon' => 'trash', 'class' => 'ico']) Delete class</button>
+        @if ($canArchive)
+          <button type="button" class="btn small ghost spacer one-line" data-goto="archive">@include('learner._badge-icon', ['icon' => 'archive', 'class' => 'ico']) Archive class</button>
         @endif
       </footer>
     </section>
@@ -337,48 +337,24 @@
       </section>
     @endunless
 
-    @if ($canDelete)
-      {{-- ---------- delete the class ---------- --}}
-      @php
-          $impact = app(\App\Services\TeacherClassService::class)->deletionImpact($c);
-          $deleting = $isTarget && old('view') === 'delete';
-          $delLearners = $impact['learners'];
-          $delActs = $impact['activities'];
-      @endphp
-      <section class="win-view" data-view="delete" @if ($startView !== 'delete') hidden @endif>
+    @if ($canArchive)
+      {{-- ---------- archive the class ---------- --}}
+      @php $archLearners = app(\App\Services\TeacherClassService::class)->archiveImpact($c)['learners']; @endphp
+      <section class="win-view" data-view="archive" @if ($startView !== 'archive') hidden @endif>
         <header class="win-head">
-          <div class="win-titles"><button type="button" class="back" data-goto="learners">@include('learner._badge-icon', ['icon' => 'caret-left', 'class' => 'ico']) {{ $c->name }}</button><h2>Delete this class?</h2><p class="win-meta">{{ $c->grade_level }} · {{ $c->section }} · SY {{ $c->school_year }}</p></div>
+          <div class="win-titles"><button type="button" class="back" data-goto="learners">@include('learner._badge-icon', ['icon' => 'caret-left', 'class' => 'ico']) {{ $c->name }}</button><h2>Archive {{ $c->name }}?</h2><p class="win-meta">{{ $c->grade_level }} · SY {{ $c->school_year }} · {{ $archLearners }} {{ $archLearners === 1 ? 'learner' : 'learners' }}</p></div>
           <button type="button" class="x" data-close aria-label="Close">@include('learner._badge-icon', ['icon' => 'x', 'class' => 'ico'])</button>
         </header>
         <div class="win-body">
-          @if ($delLearners > 0)
-            <div class="help danger">@include('learner._badge-icon', ['icon' => 'warning-circle', 'class' => 'ico'])<div><b>{{ $delLearners }} {{ $delLearners === 1 ? 'learner is' : 'learners are' }} in this class.</b> {{ $delLearners === 1 ? 'This learner is' : 'They are' }} released, not deleted.</div></div>
-          @endif
           <ul class="erase-list">
-            @if ($delLearners > 0)
-              <li>Each learner keeps their account, readings and reading level. No child is deleted.</li>
-              <li>Their parents are told that the child is no longer in this class.</li>
-              <li>A learner can be added again any time with their Learner Code, in a class of their grade.</li>
-            @else
-              <li>This class is empty, so no child is affected.</li>
-            @endif
-            <li>@if ($delActs > 0){{ $delActs }} {{ $delActs === 1 ? 'activity' : 'activities' }} given to this class or its reading groups will no longer be listed here. The activities themselves stay in My activities.@else Nothing was given to this class, so nothing else changes.@endif</li>
-            <li>This cannot be undone.</li>
+            <li>The class moves to Archived. Readings, activities and history are kept.</li>
+            @if ($archLearners > 0)<li>{{ $archLearners === 1 ? 'The learner leaves' : 'The '.$archLearners.' learners leave' }} the class. Their accounts and readings stay, and their parents are told.</li>@endif
+            <li>Restore brings the class back. Add the learners again with their codes.</li>
           </ul>
-          <form id="delete-form-{{ $c->id }}" method="POST" action="{{ route('teacher.classes.destroy', $c) }}" data-busy="Deleting" autocomplete="off">
-            @csrf @method('DELETE')
-            <input type="hidden" name="form" value="class"><input type="hidden" name="target_class_id" value="{{ $c->id }}"><input type="hidden" name="view" value="delete">
-            @if ($delLearners > 0)
-              <div class="field">
-                <label for="dn-{{ $c->id }}">To confirm, type the section: <b>{{ $c->name }}</b></label>
-                <input type="text" id="dn-{{ $c->id }}" name="confirm_name" placeholder="{{ $c->name }}" data-confirm-name="{{ $c->name }}" data-confirm-btn="#dbtn-{{ $c->id }}" autocomplete="off" autocapitalize="off" spellcheck="false" required>
-                @if ($deleting) @error('confirm_name')<span class="field-error">{{ $message }}</span>@enderror @endif
-              </div>
-            @endif
-          </form>
+          <form id="archive-form-{{ $c->id }}" method="POST" action="{{ route('teacher.classes.archive', $c) }}" data-busy="Archiving" autocomplete="off">@csrf</form>
         </div>
         <footer class="win-foot">
-          <button type="submit" form="delete-form-{{ $c->id }}" id="dbtn-{{ $c->id }}" class="btn small danger-fill one-line" @if ($delLearners > 0) disabled @endif>@include('learner._badge-icon', ['icon' => 'trash', 'class' => 'ico']) Delete class</button>
+          <button type="submit" form="archive-form-{{ $c->id }}" class="btn small one-line">@include('learner._badge-icon', ['icon' => 'archive', 'class' => 'ico']) Archive class</button>
           <button type="button" class="btn ghost small" data-goto="learners">Cancel</button>
         </footer>
       </section>

@@ -76,6 +76,11 @@ class LearnerAuthService
 
         RateLimiter::clear($throttleKey);
 
+        // Said only after the code and PIN were right, so it tells a stranger nothing. The family restores the profile (ArchiveService).
+        if ($learner->isArchived()) {
+            throw ValidationException::withMessages(['pin' => 'This profile is archived. Ask your grown-up to restore it.']);
+        }
+
         return $learner;
     }
 

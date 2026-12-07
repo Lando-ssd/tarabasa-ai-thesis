@@ -48,6 +48,7 @@ class PromotionController extends Controller
         // this Teacher released." Every Pending record shows, regardless
         // of whether this Teacher has a matching class for it.
         $pendingRecords = PromotionRecord::where('status', 'Pending')
+            ->whereHas('learner', fn ($q) => $q->whereNull('archived_at')) // an archived child is not offered to be claimed
             ->with(['learner', 'releasedByTeacher.user'])
             ->orderBy('released_at')
             ->get();

@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Services\AccountProfileService;
-use App\Services\DataErasureService;
+use App\Services\ArchiveService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -67,20 +67,20 @@ class ProfileApiController extends Controller
         return response()->json(['message' => $message, 'account' => $this->payload($request->user()->refresh())]);
     }
 
-    /** What deleting this account would do, in plain sentences, and whether it can be done yet. Shown before the password is asked for. */
-    public function eraseInfo(Request $request, DataErasureService $erasure): JsonResponse
+    /** What archiving this account would do, in plain sentences. Shown before the button. */
+    public function archiveInfo(Request $request, ArchiveService $archive): JsonResponse
     {
-        $impact = $erasure->accountImpact($request->user());
-
-        return response()->json(['lines' => $impact['lines'], 'blocked' => $impact['blocked']]);
+        return response()->json(['lines' => $archive->accountImpact($request->user())['lines']]);
     }
 
-    /** Deletes the signed in Teacher's or Parent's own account (password again). Every token goes with it, so the app signs out. */
-    public function destroy(Request $request, DataErasureService $erasure): JsonResponse
+    /** Archives the signed in Teacher's or Parent's own account. Every token goes with it, so the app signs out. Signing in again brings it back. */
+    public function archive(Request $request, ArchiveService $archive): JsonResponse
     {
-        $data = $request->validate(['password' => ['required', 'string']], ['password.required' => 'Type your password, so we know it is you.']);
+        abort_if($request->user()->user_type === 'Admin', 403);
 
-        return response()->json(['message' => $erasure->deleteOwnAccount($request->user(), $data['password'])]);
+        $archive->archiveAccount($request->user());
+
+        return response()->json(['message' => 'Your account is archived. Sign in again to bring it back.']);
     }
 
     /** The same account shape sign in gives (AccountApiController), so the app can replace what it holds. */

@@ -52,6 +52,7 @@ class TeacherPromotionService
     public function claim(Teacher $teacher, PromotionRecord $record, int $classId): array
     {
         abort_if($record->status !== 'Pending', 403, 'This promotion has already been claimed.');
+        abort_if($record->learner?->isArchived(), 403, 'This profile is archived.');
 
         $class = SchoolClass::where('teacher_id', $teacher->id)
             ->where('id', $classId)

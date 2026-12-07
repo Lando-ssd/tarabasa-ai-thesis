@@ -6,7 +6,8 @@
   there are no analytics or advertising cookies and no outside font or script service, and every outside service is
   listed with what it receives. The phone app's permissions (microphone, camera) are in mobile/app.json; if one is added,
   say what it is for here. The address Google asks for to publish the Gmail sender is this page (/privacy), and the
-  "Delete" section is the page an app store asks for under "how to request deletion" (/privacy#delete): keep both.
+  "Archiving and erasing" section (id delete) is the page an app store asks for under "how to request deletion" (/privacy#delete): keep both.
+  Since 2026-12-07 people ARCHIVE (hidden, kept, restorable: ArchiveService) and only the administrator ERASES, on a written request.
   If the app starts doing something new with data (a new outside service, storing recordings, a new cookie), change this
   page in the same commit, bump config('legal.version') and add a row to the "Changes" table. tests/Feature/LegalPagesTest.php
   and PrivacyPageTest.php pin the claims that matter.
@@ -27,7 +28,7 @@
         'abroad' => 'Where it is kept',
         'keep' => 'How long we keep it',
         'rights' => 'Your rights',
-        'delete' => 'Deleting your information',
+        'delete' => 'Archiving and erasing your information',
         'security' => 'Keeping it safe',
         'cookies' => 'Cookies',
         'changes' => 'Changes to this policy',
@@ -41,7 +42,7 @@
     <li>We keep only what is needed to teach reading: names, grade, and reading results. A child's parent and class teacher can see the child's progress.</li>
     <li>A child's voice is recorded only when the child taps the microphone. <b>The app does not keep the recording.</b> It is deleted as soon as it has been scored. We keep the scores and the words the speech recognizer heard, not the sound.</li>
     <li>We do not sell information, show advertising, or use analytics or tracking. The only cookies are the ones that keep a person signed in. We do not load fonts or scripts from other companies.</li>
-    <li>A parent decides what to enter about a child, and can delete the child, or the whole account, at any time. Nobody has to approve it.</li>
+    <li>A parent decides what to enter about a child, and can archive the child, or the whole account, at any time and bring it back. Nobody has to approve it. To erase it for good, a parent asks the administrator in writing (section 12).</li>
     <li>A few outside services do part of the work (hosting, a database, speech scoring, email). Section 7 lists each one and what it receives.</li>
     <li>Prices on shared activities are in test mode: no real money is charged. If a parent presses "Go to test payment", the browser goes to a payment provider's own test page, and we send the provider only the price, the activity title and a reference number, never a name, an email or anything about a child. If a parent presses "Go to demo checkout" instead, the browser stays on TaraBasa AI: the demo checkout is a page of ours, nothing about the parent or the child is sent to any other company, and it has no box to type a card or wallet number. The phone app has the same demo checkout as screens inside the app, which also send nothing to any other company.</li>
   </ul>
@@ -75,7 +76,7 @@
     </tbody>
   </table></div>
   <div class="lg-note">
-    <p><b>Sensitive information.</b> Under the Data Privacy Act, a person's age and information about their education are <b>sensitive personal information</b>. A child's grade and reading results therefore get extra care: we collect them only with a parent's consent, keep them small, show them only to the people in section 6, and delete them when asked.</p>
+    <p><b>Sensitive information.</b> Under the Data Privacy Act, a person's age and information about their education are <b>sensitive personal information</b>. A child's grade and reading results therefore get extra care: we collect them only with a parent's consent, keep them small, show them only to the people in section 6, and erase them when asked in writing.</p>
   </div>
   <p>We do not collect a child's address, phone number, birth date, location or contacts, or anything from the phone's files. The only pictures the website or the phone app ever look at are ones a person chooses on purpose: a photo of a child, your own profile photo, or a picture of a learner card.</p>
 </section>
@@ -84,7 +85,7 @@
   <h2>Voice recordings</h2>
   <p>A child's voice is recorded, in the browser or in the phone app, only when the child taps the microphone. The recording is sent over an encrypted connection to a speech scoring service, which works out which words were said and returns the scores. <b>The app does not keep the recording.</b> We keep the result (the scores and the words that were heard), not the audio.</p>
   <ul>
-    <li>On the website, the recording waits for a few seconds in a temporary file on our own server while a background worker scores it. The file is deleted the moment the scoring ends, whether it worked or not. A file left behind by a crash is removed within minutes, and the recording of a child who is deleted goes with the child. Nobody listens to it.</li>
+    <li>On the website, the recording waits for a few seconds in a temporary file on our own server while a background worker scores it. The file is deleted the moment the scoring ends, whether it worked or not. A file left behind by a crash is removed within minutes, and the recording of a child who is erased goes with the child. Nobody listens to it.</li>
     <li>The scoring service handles each recording in a temporary folder that is removed when the request ends. By its program code, it does not store the audio or the words. We read that code to check this; we have not had it audited by anyone else.</li>
     <li>The phone checks, on the phone itself, that a voice was heard. If nothing was heard, nothing is sent.</li>
     <li>The short microphone check at the start of the first reading only listens, and keeps and sends nothing.</li>
@@ -121,7 +122,7 @@
   <ul>
     <li><b>A child's parent or parents</b> (every guardian linked to the child): everything about that child in the app.</li>
     <li><b>The teacher of a class the child has joined.</b> A teacher joins a child to a class with the learner code. The child's parents are told in the app when this happens. The teacher then sees the child's name, grade, reading level and step, readings and scores, words missed, the kinds of mistakes that repeat, the first reading check's record, and what the parent shared when adding the child (home language, what helps, topics). A teacher can also see a short summary of a class (for example the most common mistakes), without names.</li>
-    <li><b>The site administrator</b> manages accounts, checks teachers' licenses (only the administrator can open the license photos), reads the activity log and the system health page, and can delete an account. The administrator does not read children's readings in the normal course of the work.</li>
+    <li><b>The site administrator</b> manages accounts, checks teachers' licenses (only the administrator can open the license photos), reads the activity log and the system health page, and can erase an account on a written request. The administrator does not read children's readings in the normal course of the work.</li>
     <li><b>The people who run the service.</b> Team members who keep the website working can reach the database. They use that only to run, fix and secure the service.</li>
     <li><b>Teachers who share activities.</b> A parent who leaves a star rating or comment on a shared activity is seen by the teacher only as part of an average.</li>
   </ul>
@@ -168,7 +169,7 @@
   <h2>Where it is kept</h2>
   <p>The website, its database and the phone app's server are in Singapore. The scoring and recommendation services are hosted on Render, and Google's services (Gmail, Gemini, Google sign in) run in Google's own data centres, so some information is handled outside the Philippines. The Data Privacy Act keeps us responsible for information that we send to a service we use, and we send only what that service needs.</p>
   <p><b>Photos</b> are kept in the database together with the rest of the child's profile, not as separate files, so restarting or redeploying the website does not remove them. A photo is shown only to a signed in parent or guardian of the child, to the teacher of the class the child is in, and to the child. We make no backups of our own; a photo is covered only by whatever the database provider keeps for the database as a whole.</p>
-  <p><b>Your own profile photo</b> (a teacher or a parent) is kept the same way. It is shown only to you, signed in on the website or in the phone app. No child, parent, teacher or the Administrator can open it. You can remove it at any time on your Profile and it is deleted from the database, and it goes when you delete your account.</p>
+  <p><b>Your own profile photo</b> (a teacher or a parent) is kept the same way. It is shown only to you, signed in on the website or in the phone app. No child, parent, teacher or the Administrator can open it. You can remove it at any time on your Profile and it is deleted from the database, and it goes when your account is erased.</p>
 </section>
 
 <section id="keep">
@@ -176,15 +177,15 @@
   <div class="lg-scroll"><table class="lg-table">
     <thead><tr><th>Information</th><th>How long</th></tr></thead>
     <tbody>
-      <tr><td>Account and profile details, a child's profile, readings, badges, words, alerts, and the record of your consent</td><td>Until you delete the child or the account (section 12). We do not delete them on a schedule while the account is in use.</td></tr>
-      <tr><td>Test and demo payment records</td><td>Until you delete the child or the account (section 12), like the child's other records.</td></tr>
-      <tr><td>The photos of a teacher's license</td><td>{{ config('plans.license_photo_days') }} days after the administrator decides, then deleted. The number, the expiry date and the decision stay with the account until it is deleted.</td></tr>
-      <tr><td>A teacher's plan and its demo payments</td><td>Until the account is deleted.</td></tr>
+      <tr><td>Account and profile details, a child's profile, readings, badges, words, alerts, and the record of your consent</td><td>Until you ask in writing for the child or the account to be erased (section 12). Archiving hides them and keeps them, so they can be brought back. We do not erase them on a schedule.</td></tr>
+      <tr><td>Test and demo payment records</td><td>Until the child or the account is erased (section 12), like the child's other records.</td></tr>
+      <tr><td>The photos of a teacher's license</td><td>{{ config('plans.license_photo_days') }} days after the administrator decides, then deleted. The number, the expiry date and the decision stay with the account until it is erased.</td></tr>
+      <tr><td>A teacher's plan and its demo payments</td><td>Until the account is erased.</td></tr>
       <tr><td>Sign in session (with address and browser details)</td><td>While you are signed in, and about {{ config('session.lifetime') }} minutes after you last use the site. Expired sessions are removed by routine clean up.</td></tr>
       <tr><td>Counters of wrong sign in tries</td><td>A few minutes, up to 15 minutes for a child's PIN.</td></tr>
       <tr><td>Error records</td><td>14 days.</td></tr>
-      <tr><td>The line that says a deletion happened (what kind and when, with no name)</td><td>Kept, because it holds no information about a person.</td></tr>
-      <tr><td>The administrator's activity log</td><td>Kept. It names the administrator and the reason, not the person who was deleted.</td></tr>
+      <tr><td>The line that says an erasure happened (what kind and when, with no name)</td><td>Kept, because it holds no information about a person.</td></tr>
+      <tr><td>The administrator's activity log</td><td>Kept. It names the administrator and the reason, not the person who was erased.</td></tr>
       <tr><td>Copies held by our hosting companies</td><td>Their backups and logs follow their own rules, which we do not control.</td></tr>
     </tbody>
   </table></div>
@@ -197,7 +198,7 @@
     <li><b>To be informed</b> about what we do with information, which is what this page is for.</li>
     <li><b>To see</b> what we hold about you or your child.</li>
     <li><b>To correct</b> what is wrong. A parent or teacher can change their own name, contact number and password in Profile. For anything you cannot change yourself, such as a child's details, ask us.</li>
-    <li><b>To object, or to withdraw consent</b>, at any time. A parent can do this by deleting the child or the account (section 12).</li>
+    <li><b>To object, or to withdraw consent</b>, at any time. A parent can do this by archiving the child or the account, or by asking in writing for it to be erased (section 12).</li>
     <li><b>To have information removed or blocked</b> when it is wrong, unlawfully obtained, no longer needed, or used without permission.</li>
     <li><b>To get a copy</b> of your information in a usable electronic format. This is done by request, not from a button.</li>
     <li><b>To claim damages</b> if you were harmed by inaccurate, incomplete, outdated, false or unlawfully obtained information.</li>
@@ -207,15 +208,17 @@
 </section>
 
 <section id="delete">
-  <h2>Deleting your information</h2>
-  <p>Information stays while the account is in use. You can delete it yourself at any time, on the website or in the phone app. Nobody has to approve it. This follows the Data Privacy Act of 2012 (Republic Act 10173), which lets a person ask for their personal data to be removed or destroyed.</p>
+  <h2>Archiving and erasing your information</h2>
+  <p>You can archive a child, a class or your account yourself at any time, on the website or in the phone app. Archiving hides it, signs it out and <b>keeps</b> what was there, so it can be brought back. Erasing for good is done by the site administrator when you ask in writing. This follows the Data Privacy Act of 2012 (Republic Act 10173), which lets a person ask for their personal data to be removed or destroyed.</p>
   <ul>
-    <li><b>A child's profile:</b> a parent opens <b>My children</b> (<b>Children</b> in the phone app), taps <b>Remove</b> on the child and types their password. If the parent is the child's only guardian, the profile and every reading record, badge, word and alert are deleted, and so is the photo if there was one. If another guardian is linked, only the parent who asked is removed and the child stays for the other guardian.</li>
-    <li><b>An account:</b> a parent or teacher opens <b>Profile</b> (in the phone app: the picture at the top, or <b>More</b>, then <b>My profile</b>) and chooses <b>Delete my account</b>. A parent's account takes with it the children who have no other guardian. A teacher's account takes the classes and the activities shared to the library. The learners stay with their parents. Activities a teacher wrote stay without the teacher's name, because children's reading history is attached to them.</li>
-    <li><b>Only a photo:</b> your own profile photo has a <b>Remove photo</b> button on your Profile. A child's photo has no button yet: ask us, or delete the child's profile.</li>
+    <li><b>A child's profile:</b> a parent opens <b>My children</b> (<b>Children</b> in the phone app) and taps <b>Archive</b> on the child. The child cannot sign in and leaves the class. Readings, badges and words are kept. Any linked parent can bring the profile back under <b>Archived children</b>.</li>
+    <li><b>An account:</b> a parent or teacher opens <b>Profile</b> (in the phone app: the picture at the top, or <b>More</b>, then <b>My profile</b>) and chooses <b>Archive my account</b>. You are signed out everywhere and the account is hidden. <b>Signing in again brings it back.</b> A parent's account archives the children who have no other guardian. A teacher's account archives the classes.</li>
+    <li><b>A class:</b> a teacher archives it from the class window. The learners leave it and stay with their parents, who are told. The teacher can restore the class and add the learners again with their codes.</li>
+    <li><b>Only a photo:</b> your own profile photo has a <b>Remove photo</b> button on your Profile. A child's photo has no button yet: ask us, or ask for the child's profile to be erased.</li>
+    <li><b>Erasing for good:</b> write to @include('partials.legal-contact'), from the email on the account if you can. The administrator erases the account, or the child, with every reading record, badge, word, alert and photo. A parent's account takes with it the children who have no other guardian. A teacher's account takes the classes and the activities shared to the library, and the learners stay with their parents. Activities a teacher wrote stay without the teacher's name, because children's reading history is attached to them.</li>
   </ul>
-  <p>We keep one line that a deletion happened (what kind, and when) and nothing that says who it was.</p>
-  <p>If you cannot sign in, write to @include('partials.legal-contact') and the site administrator can delete it for you.</p>
+  <p>We keep one line that an erasure happened (what kind, and when) and nothing that says who it was.</p>
+  <p>If you cannot sign in, write to the same address and the administrator can help.</p>
 </section>
 
 <section id="security">
@@ -241,7 +244,8 @@
   <div class="lg-scroll"><table class="lg-table">
     <thead><tr><th>Version</th><th>What changed</th></tr></thead>
     <tbody>
-      <tr><td>{{ config('legal.version') }}</td><td>A parent no longer tells us how the child reads when adding the child (the stage and the three short questions are gone, and what parents gave before has been deleted). The child's reading level now comes only from the child's first reading check: ten letters, ten words, then up to three short stories, each followed by five questions. We keep the child's answers to those questions and a record of the check (how many letters and words were right, the words read right and missed in each story, the questions answered right, the reading speed and the level), which the parents and the class teacher can see.</td></tr>
+      <tr><td>{{ config('legal.version') }}</td><td>Parents, teachers and the phone app now <b>archive</b> instead of deleting: a child, a class or an account is hidden, signed out and kept, and can be restored. Only the administrator erases for good, on a written request (section 12).</td></tr>
+      <tr><td>2026-12-07</td><td>A parent no longer tells us how the child reads when adding the child (the stage and the three short questions are gone, and what parents gave before has been deleted). The child's reading level now comes only from the child's first reading check: ten letters, ten words, then up to three short stories, each followed by five questions. We keep the child's answers to those questions and a record of the check (how many letters and words were right, the words read right and missed in each story, the questions answered right, the reading speed and the level), which the parents and the class teacher can see.</td></tr>
       <tr><td>2026-12-05</td><td>No change to this policy. The Refund Policy changed: it now speaks of teacher generations instead of credits, to match the plans.</td></tr>
       <tr><td>2026-12-03</td><td>Teachers no longer give an employee ID. After confirming the email, a teacher sends their PRC license (number, expiry date, a photo of the ID and a photo holding it) for the administrator to check by hand; the photos are deleted {{ config('plans.license_photo_days') }} days after the decision. Teachers choose a plan with the demo checkout (pretend money), and we keep that record.</td></tr>
       <tr><td>2026-11-27.2</td><td>The demo checkout now also runs in the phone app. A parent picks Card, GCash or Maya and approves a pretend payment on screens inside the app, and our server keeps the same record as for the website. Nothing is sent to any other company, there is no box for a card or wallet number, and no real money is charged.</td></tr>

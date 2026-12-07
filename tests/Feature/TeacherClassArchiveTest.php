@@ -18,11 +18,11 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * A teacher can take a learner out of a class and delete a class. Neither ever deletes a CHILD: the learner keeps the account, the readings
- * and the level, and the parents are told. A class that still has learners is deleted only when its name is typed. A class of a past school
- * year is a locked record. Another teacher's class and a Pending teacher are refused.
+ * A teacher can take a learner out of a class and ARCHIVE a class (there is no hard delete). Neither ever deletes a CHILD: the learner keeps
+ * the account, the readings and the level, and the parents are told. An archived class is hidden but kept, and can be restored. A class of a
+ * past school year is a locked record. Another teacher's class and a Pending teacher are refused.
  */
-class TeacherClassDeleteTest extends TestCase
+class TeacherClassArchiveTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -166,47 +166,29 @@ class TeacherClassDeleteTest extends TestCase
         $this->assertSame($old->id, $mia->fresh()->class_id);
     }
 
-    // ------------------------------------------------------------------ deleting a class
+    // ------------------------------------------------------------------ archiving a class
 
-    public function test_an_empty_class_is_deleted_without_typing_anything_and_its_assignments_go_with_it(): void
+    public function test_archiving_hides_the_class_and_keeps_what_belongs_to_it(): void
     {
         [$user, $t] = $this->teacher();
         $class = $this->klass($t);
         $keep = $this->klass($t, 'Ilang-Ilang');
         $words = $this->activity($t);
         ActivityAssignment::create(['activity_id' => $words->id, 'class_id' => $class->id, 'assigned_by_teacher_id' => $t->id]);
-        ActivityAssignment::create(['activity_id' => $words->id, 'class_id' => $class->id, 'reading_band' => 'support', 'assigned_by_teacher_id' => $t->id]);
-        $other = ActivityAssignment::create(['activity_id' => $words->id, 'class_id' => $keep->id, 'assigned_by_teacher_id' => $t->id]);
 
-        $this->actingAs($user)->delete(route('teacher.classes.destroy', $class))
+        $this->actingAs($user)->post(route('teacher.classes.archive', $class))
             ->assertRedirect(route('teacher.classes.index', ['school_year' => $class->school_year]))
-            ->assertSessionHas('status', 'Class "Sampaguita" deleted.');
+            ->assertSessionHas('status', '"Sampaguita" is archived.');
 
-        $this->assertNull(SchoolClass::find($class->id));
-        $this->assertSame(0, ActivityAssignment::where('class_id', $class->id)->count());
-        $this->assertNotNull(ActivityAssignment::find($other->id), 'another class keeps its own assignments');
+        $this->assertNull(SchoolClass::find($class->id), 'hidden from every list and lookup');
+        $kept = SchoolClass::withArchived()->find($class->id);
+        $this->assertNotNull($kept, 'but kept');
+        $this->assertSame('teacher', $kept->archived_by);
+        $this->assertSame(1, ActivityAssignment::where('class_id', $class->id)->count(), 'what the class was given is kept for the day it comes back');
         $this->assertNotNull(SchoolClass::find($keep->id));
-        $this->assertNotNull(Activity::find($words->id), 'the activity itself is never deleted');
     }
 
-    public function test_a_class_with_learners_is_not_deleted_until_its_name_is_typed(): void
-    {
-        [$user, $t] = $this->teacher();
-        $class = $this->klass($t);
-        $mia = $this->kid($class, 'Mia');
-        $ben = $this->kid($class, 'Ben');
-
-        $this->actingAs($user)->from('/teacher/classes')->delete(route('teacher.classes.destroy', $class))->assertSessionHasErrors('confirm_name');
-        $this->assertStringContainsString('release 2 learners', session('errors')->first('confirm_name'));
-        $this->from('/teacher/classes')->delete(route('teacher.classes.destroy', $class), ['confirm_name' => 'Ilang-Ilang'])->assertSessionHasErrors('confirm_name');
-        $this->from('/teacher/classes')->delete(route('teacher.classes.destroy', $class), ['confirm_name' => '   '])->assertSessionHasErrors('confirm_name');
-
-        $this->assertNotNull(SchoolClass::find($class->id), 'nothing happened');
-        $this->assertSame($class->id, $mia->fresh()->class_id);
-        $this->assertSame($class->id, $ben->fresh()->class_id);
-    }
-
-    public function test_the_forced_delete_releases_every_learner_keeps_the_children_and_tells_the_parents(): void
+    public function test_archiving_releases_every_learner_keeps_the_children_and_tells_the_parents(): void
     {
         [$user, $t] = $this->teacher();
         $class = $this->klass($t, 'Sampaguita', 'Grade 1', null, 'phonics');
@@ -216,26 +198,18 @@ class TeacherClassDeleteTest extends TestCase
         $benParent = $this->parentOf($ben, 'bob@example.com');
         $words = $this->activity($t);
         $this->read($mia, $words);
-        ActivityAssignment::create(['activity_id' => $words->id, 'class_id' => $class->id, 'assigned_by_teacher_id' => $t->id]);
-        $focus = ActivityAssignment::create(['activity_id' => $words->id, 'group_tag' => 'phonics', 'assigned_by_teacher_id' => $t->id]);
         $direct = ActivityAssignment::create(['activity_id' => $words->id, 'learner_id' => $ben->id, 'assigned_by_teacher_id' => $t->id]);
         $record = PromotionRecord::create(['learner_id' => $mia->id, 'released_by_teacher_id' => $t->id, 'next_grade' => 'Grade 2', 'status' => 'Pending', 'released_from_class_id' => $class->id]);
 
-        $this->actingAs($user)->delete(route('teacher.classes.destroy', $class), ['confirm_name' => '  sampaguita '])
-            ->assertRedirect(route('teacher.classes.index', ['school_year' => $class->school_year]))
-            ->assertSessionHas('status', fn ($s) => str_contains($s, 'Class "Sampaguita" deleted. 2 learners were released, not deleted'));
+        $this->actingAs($user)->post(route('teacher.classes.archive', $class))
+            ->assertSessionHas('status', '"Sampaguita" is archived. 2 learners were taken out of it, and their parents were told.');
 
-        $this->assertNull(SchoolClass::find($class->id));
-        $this->assertNotNull(Learner::find($mia->id));
-        $this->assertNotNull(Learner::find($ben->id));
         $this->assertNull($mia->fresh()->class_id);
         $this->assertNull($ben->fresh()->class_id);
+        $this->assertNull($mia->fresh()->archived_at, 'only the class is archived, never the child');
         $this->assertSame(1, ReadingSession::where('learner_id', $mia->id)->count(), 'a reading is kept with the child, not the class');
-        $this->assertSame(0, ActivityAssignment::where('class_id', $class->id)->count());
-        $this->assertNotNull(ActivityAssignment::find($focus->id), 'a focus group is shared with other classes, so it stays');
         $this->assertNotNull(ActivityAssignment::find($direct->id), 'what was given to a child directly stays');
-        $this->assertNotNull(PromotionRecord::find($record->id), 'the promotion history stays');
-        $this->assertNull($record->fresh()->released_from_class_id, 'and only forgets the class');
+        $this->assertSame($class->id, $record->fresh()->released_from_class_id, 'the promotion history keeps its class');
 
         foreach ([[$miaParent, 'Mia'], [$benParent, 'Ben']] as [$p, $first]) {
             $note = Notification::where('recipient_user_id', $p->id)->where('type', Notification::TYPE_CLASS_LEFT)->first();
@@ -245,16 +219,50 @@ class TeacherClassDeleteTest extends TestCase
         $this->assertSame(0, Notification::where('recipient_user_id', $user->id)->count());
     }
 
-    public function test_a_class_of_a_past_school_year_is_never_deleted_not_even_when_empty(): void
+    public function test_an_activity_of_an_archived_class_reaches_nobody(): void
+    {
+        [$user, $t] = $this->teacher();
+        $class = $this->klass($t, 'Sampaguita', 'Grade 1', null, 'phonics');
+        $mia = $this->kid($class, 'Mia');
+        $words = $this->activity($t);
+        ActivityAssignment::create(['activity_id' => $words->id, 'class_id' => $class->id, 'assigned_by_teacher_id' => $t->id]);
+
+        $this->actingAs($user)->post(route('teacher.classes.archive', $class));
+
+        $this->assertSame([], ActivityAssignment::reachingLearner($mia->fresh())->pluck('id')->all());
+    }
+
+    public function test_restoring_brings_the_class_back_empty_and_the_learner_is_added_again_by_code(): void
+    {
+        [$user, $t] = $this->teacher();
+        $class = $this->klass($t);
+        $mia = $this->kid($class, 'Mia');
+        $this->actingAs($user)->post(route('teacher.classes.archive', $class));
+
+        $list = $this->get(route('teacher.classes.index'))->assertOk();
+        $list->assertSee('Archived')->assertSee(route('teacher.classes.restore', $class->id), false);
+
+        $this->post(route('teacher.classes.restore', $class->id))
+            ->assertRedirect(route('teacher.classes.index', ['school_year' => $class->school_year]))
+            ->assertSessionHas('status', '"Sampaguita" is back. Add its learners again with their codes.');
+
+        $this->assertNotNull(SchoolClass::find($class->id));
+        $this->assertNull($mia->fresh()->class_id, 'restoring does not put learners back by itself');
+
+        $this->post(route('teacher.classes.join-learner', $class), ['learner_code' => $mia->learner_code])->assertSessionHasNoErrors();
+        $this->assertSame($class->id, $mia->fresh()->class_id);
+    }
+
+    public function test_a_class_of_a_past_school_year_is_never_archived(): void
     {
         [$user, $t] = $this->teacher();
         $old = $this->klass($t, 'Old class', 'Grade 1', '2020-2021');
 
-        $this->actingAs($user)->delete(route('teacher.classes.destroy', $old))->assertForbidden();
+        $this->actingAs($user)->post(route('teacher.classes.archive', $old))->assertForbidden();
         $this->assertNotNull(SchoolClass::find($old->id));
     }
 
-    public function test_another_teachers_class_cannot_be_deleted_and_a_pending_teacher_is_stopped(): void
+    public function test_another_teacher_cannot_archive_or_restore_and_a_pending_teacher_is_stopped(): void
     {
         [$owner, $t] = $this->teacher();
         [$intruder] = $this->teacher();
@@ -262,20 +270,24 @@ class TeacherClassDeleteTest extends TestCase
         $class = $this->klass($t);
         $theirs = $this->klass($p, 'Pending class');
 
-        $this->actingAs($intruder)->delete(route('teacher.classes.destroy', $class))->assertForbidden();
+        $this->actingAs($intruder)->post(route('teacher.classes.archive', $class))->assertForbidden();
         $this->assertNotNull(SchoolClass::find($class->id));
 
-        $this->actingAs($pending)->from('/teacher/classes')->delete(route('teacher.classes.destroy', $theirs))->assertSessionHas('unlock', 'locked');
+        $this->actingAs($owner)->post(route('teacher.classes.archive', $class));
+        $this->actingAs($intruder)->post(route('teacher.classes.restore', $class->id))->assertNotFound();
+        $this->assertNull(SchoolClass::find($class->id), 'only its own teacher brings it back');
+
+        $this->actingAs($pending)->from('/teacher/classes')->post(route('teacher.classes.archive', $theirs))->assertSessionHas('unlock', 'locked');
         $this->assertNotNull(SchoolClass::find($theirs->id));
     }
 
-    public function test_a_child_cannot_be_deleted_by_a_teacher_through_this(): void
+    public function test_a_child_is_never_deleted_by_a_teacher_through_this(): void
     {
         [$user, $t] = $this->teacher();
         $class = $this->klass($t);
         $mia = $this->kid($class, 'Mia');
 
-        $this->actingAs($user)->delete(route('teacher.classes.destroy', $class), ['confirm_name' => 'Sampaguita']);
+        $this->actingAs($user)->post(route('teacher.classes.archive', $class));
 
         $this->assertNotNull(Learner::find($mia->id), 'the child, the PIN and the code are all still there');
         $this->assertSame(1, Learner::where('learner_code', $mia->learner_code)->count());
@@ -283,25 +295,23 @@ class TeacherClassDeleteTest extends TestCase
 
     // ------------------------------------------------------------------ what the window shows
 
-    public function test_the_class_window_offers_the_trash_buttons_only_where_they_work(): void
+    public function test_the_class_window_offers_the_buttons_only_where_they_work(): void
     {
         [$user, $t] = $this->teacher();
         $class = $this->klass($t, 'Sampaguita');
-        $empty = $this->klass($t, 'Empty room');
         $mia = $this->kid($class, 'Mia');
         $old = $this->klass($t, 'Old class', 'Grade 1', '2020-2021');
         $this->kid($old, 'Past');
 
         $html = $this->actingAs($user)->get(route('teacher.classes.index'))->assertOk()->getContent();
-        $this->assertStringContainsString('action="'.route('teacher.classes.destroy', $class).'"', $html);
-        $this->assertStringContainsString('action="'.route('teacher.classes.destroy', $empty).'"', $html);
+        $this->assertStringContainsString('action="'.route('teacher.classes.archive', $class).'"', $html);
         $this->assertStringContainsString('action="'.route('teacher.classes.remove-learner', [$class, $mia]).'"', $html);
-        $this->assertStringContainsString('name="confirm_name"', $html, 'a class with learners asks for the name');
-        $this->assertSame(1, substr_count($html, 'name="confirm_name"'), 'an empty class does not');
+        $this->assertStringNotContainsString('name="confirm_name"', $html, 'archiving is reversible, so nothing has to be typed');
+        $this->assertStringNotContainsString('Delete class', $html);
+        $this->assertStringNotContainsString('data-archived-chip', $html, 'no Archived chip while nothing is archived');
 
         $past = $this->get(route('teacher.classes.index', ['school_year' => '2020-2021']))->assertOk()->getContent();
-        $this->assertStringNotContainsString('action="'.route('teacher.classes.destroy', $old).'"', $past, 'a past year is read only');
-        $this->assertStringNotContainsString('name="confirm_name"', $past);
+        $this->assertStringNotContainsString('action="'.route('teacher.classes.archive', $old).'"', $past, 'a past year is read only');
     }
 
     public function test_the_parent_can_read_the_class_left_notice_and_it_counts_as_routine(): void
@@ -317,19 +327,5 @@ class TeacherClassDeleteTest extends TestCase
         $this->get(route('parent.notifications.index'))->assertOk()->assertSee('Mia was taken out of the class');
         $this->get(route('parent.notifications.index', ['filter' => 'routine']))->assertOk()->assertSee('Mia was taken out of the class');
         $this->get(route('parent.notifications.index', ['filter' => 'attention']))->assertOk()->assertDontSee('Mia was taken out of the class');
-    }
-
-    public function test_a_wrong_name_reopens_the_delete_view_with_the_message(): void
-    {
-        [$user, $t] = $this->teacher();
-        $class = $this->klass($t);
-        $this->kid($class, 'Mia');
-
-        $html = $this->actingAs($user)->followingRedirects()->from(route('teacher.classes.index'))
-            ->delete(route('teacher.classes.destroy', $class), ['confirm_name' => 'nope', 'form' => 'class', 'target_class_id' => $class->id, 'view' => 'delete'])
-            ->assertOk()->getContent();
-
-        $this->assertStringContainsString('data-autoview="delete"', $html);
-        $this->assertStringContainsString('Type the section exactly as it is written, Sampaguita', $html);
     }
 }

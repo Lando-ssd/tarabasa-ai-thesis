@@ -615,7 +615,8 @@ class BackgroundScoringTest extends TestCase
         $parent = \App\Models\ParentAccount::create(['user_id' => $parentUser->id]);
         $parent->learners()->attach($kid->id, ['relationship' => 'Mother', 'is_creator' => true]);
 
-        app(\App\Services\DataErasureService::class)->removeChild($parentUser, $kid, 'Passw0rd!');
+        $admin = User::create(['first_name' => 'Ada', 'last_name' => 'Admin', 'email' => 'ada@example.com', 'password' => 'Passw0rd!', 'user_type' => 'Admin', 'status' => 'Active']);
+        app(\App\Services\DataErasureService::class)->deleteByAdmin($admin, $parentUser->fresh(), 'A written request from the person', null);
 
         $this->assertSame(0, ScoringJob::count());
         $this->assertSame([], $this->files());

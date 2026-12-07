@@ -67,6 +67,12 @@ class Learner extends Model implements AuthenticatableContract
         'pin',
     ];
 
+    /** A child their family archived: hidden, cannot sign in, kept, and restorable (ArchiveService). */
+    public function isArchived(): bool
+    {
+        return $this->archived_at !== null;
+    }
+
     protected function casts(): array
     {
         return [
@@ -86,6 +92,7 @@ class Learner extends Model implements AuthenticatableContract
             // What helps this child (the Parent ticks), and what they like reading about.
             'supports' => 'array',
             'interests' => 'array',
+            'archived_at' => 'datetime',
         ];
     }
 

@@ -2,16 +2,15 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as api from '../api';
-import { Field } from '../fields';
 import { Btn, H1, IconBtn, Notice, P, Small } from '../ui';
 import { colors, size, space } from '../theme';
 import { s } from '../scale';
 
 /**
  * The two ways a Teacher lets go of a child or a class, each behind a sheet that says in plain words what changes and what does not.
- * NEITHER deletes a child: the account, the readings and the level stay with the family, and the parents are told. Every rule is on the
- * server (TeacherClassService::removeLearner and ::delete, shared with the website); these sheets only explain it and show what the
- * server says. The same words as the website's windows.
+ * NEITHER deletes a child: the account, the readings and the level stay with the family, and the parents are told. A class is archived,
+ * never deleted. Every rule is on the server (TeacherClassService::removeLearner and ::archive, shared with the website); these sheets
+ * only explain it and show what the server says. The same words as the website's windows.
  */
 
 /** A full screen sheet: a close button and title at the top, the words in the middle, the buttons at the bottom where the thumb is. */
@@ -112,58 +111,39 @@ export function RemoveLearnerSheet({ visible, classId, className, learner, onClo
   );
 }
 
-// ------------------------------------------------------------------ delete the class
+// ------------------------------------------------------------------ archive the class
 
-/** The same name, ignoring capital letters and the spaces around and between the words: exactly what the server accepts. */
-export const sameName = (typed: string, name: string) => {
-  const clean = (t: string) => t.replace(/\s+/g, ' ').trim().toLowerCase();
-  return clean(typed) !== '' && clean(typed) === clean(name);
-};
-
-type DeleteProps = {
+type ArchiveProps = {
   visible: boolean;
   card: api.ClassCard;
-  /** What deleting would change, counted by the server. */
-  deletion: { learners: number; activities: number };
+  /** What archiving would change, counted by the server. */
+  impact: { learners: number };
   onClose: () => void;
-  /** The class is gone: the app goes back to the class list and shows the sentence the server gave. */
-  onDeleted: (message: string) => void;
+  /** The class is archived: the app goes back to the class list and shows the sentence the server gave. */
+  onArchived: (message: string) => void;
 };
 
-export function DeleteClassSheet({ visible, card, deletion, onClose, onDeleted }: DeleteProps) {
-  const [typed, setTyped] = useState('');
+export function ArchiveClassSheet({ visible, card, impact, onClose, onArchived }: ArchiveProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [nameError, setNameError] = useState<string | null>(null);
-
-  const n = deletion.learners;
-  const a = deletion.activities;
-  // An empty class needs no typing (nobody is affected). A class with learners is deleted only when its name is typed.
-  const needsName = n > 0;
-  const ready = !needsName || sameName(typed, card.name);
+  const n = impact.learners;
 
   useEffect(() => {
     if (visible) {
-      setTyped('');
       setBusy(false);
       setError(null);
-      setNameError(null);
     }
   }, [visible]);
 
-  async function remove() {
-    if (busy || !ready) return;
+  async function archive() {
+    if (busy) return;
     setBusy(true);
     setError(null);
-    setNameError(null);
     try {
-      const done = await api.deleteClass(card.id, needsName ? typed : undefined);
-      onDeleted(done.message);
+      const done = await api.archiveClass(card.id);
+      onArchived(done.message);
     } catch (e) {
-      // A name the server does not accept comes back under confirm_name, in the website's words.
-      const fields = api.fieldErrors(e);
-      if (fields.confirm_name) setNameError(fields.confirm_name);
-      else setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+      setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -172,50 +152,20 @@ export function DeleteClassSheet({ visible, card, deletion, onClose, onDeleted }
   return (
     <Sheet
       visible={visible}
-      title="Delete this class?"
+      title="Archive this class?"
       sub={`${card.name} · ${card.grade}`}
       onClose={onClose}
       footer={
         <>
-          {/* The name box and any answer from the server live down here with the buttons, so they are always in view (and above the
-              keyboard) however long the words above are. A short phone would otherwise hide the box under the buttons. */}
-          {needsName ? (
-            <Field
-              label={`Type the section: ${card.name}`}
-              value={typed}
-              onChangeText={(t) => {
-                setTyped(t);
-                setNameError(null);
-              }}
-              placeholder={card.name}
-              autoCapitalize="none"
-              returnKeyType="done"
-              error={nameError}
-            />
-          ) : null}
           {error ? <Notice text={error} /> : null}
-          <Btn label="Delete class" tone="danger" icon="trash" onPress={remove} loading={busy} disabled={!ready} accessibilityHint={ready ? undefined : 'Turns on when the section is typed'} />
+          <Btn label="Archive class" icon="archive" onPress={archive} loading={busy} />
           <Btn label="Cancel" tone="ghost" onPress={onClose} />
         </>
       }
     >
-      {n > 0 ? <Notice text={`${n} ${n === 1 ? 'learner is' : 'learners are'} in this class. ${n === 1 ? 'This learner is' : 'They are'} released, not deleted.`} /> : null}
-
-      {n > 0 ? (
-        <>
-          <Bullet>Each learner keeps their account, readings and reading level. No child is deleted.</Bullet>
-          <Bullet>Their parents are told that the child is no longer in this class.</Bullet>
-          <Bullet>A learner can be added again any time with their Learner Code, in a class of their grade.</Bullet>
-        </>
-      ) : (
-        <Bullet>This class is empty, so no child is affected.</Bullet>
-      )}
-      <Bullet>
-        {a > 0
-          ? `${a} ${a === 1 ? 'activity' : 'activities'} given to this class or its reading groups will no longer be listed here. The activities themselves stay in My activities.`
-          : 'Nothing was given to this class, so nothing else changes.'}
-      </Bullet>
-      <Bullet>This cannot be undone.</Bullet>
+      {n > 0 ? <Bullet>{`${n} ${n === 1 ? 'learner leaves' : 'learners leave'} the class. Nobody is deleted, and their parents are told.`}</Bullet> : null}
+      <Bullet>The class moves to Archived. Readings, activities and history are kept.</Bullet>
+      <Bullet>Restore brings the class back. Add the learners again with their codes.</Bullet>
     </Sheet>
   );
 }

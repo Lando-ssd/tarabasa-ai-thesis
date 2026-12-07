@@ -539,6 +539,18 @@
       $$('.ctile').forEach(function (t) { t.hidden = !(g === 'All' || t.getAttribute('data-grade') === g); });
     });
 
+    // The Archived chip swaps the class cards for the list of archived classes; any grade chip swaps them back.
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-archived-chip]'), g = e.target.closest('[data-grade-filter]');
+      var list = $('#archivedList');
+      if ((!a && !g) || !list) { return; }
+      list.hidden = !a;
+      $$('.ctiles, .empty-hero').forEach(function (x) { x.hidden = !!a; });
+      var chip = $('[data-archived-chip]');
+      if (chip) { chip.setAttribute('aria-pressed', a ? 'true' : 'false'); }
+      if (a) { $$('[data-grade-filter]').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); }); }
+    });
+
     // The find box: any class or learner, by typing.
     var fb = $('#findBox'), fr = $('#findRes');
     if (fb && fr) {

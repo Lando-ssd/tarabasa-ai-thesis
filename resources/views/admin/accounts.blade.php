@@ -55,7 +55,8 @@
                   <span class="pill mute">Not needed</span>
                 @endif
               </td>
-              <td data-label="Account"><span class="pill {{ $a->status === 'Active' ? 'ok' : 'mute' }}">{{ $a->status }}</span></td>
+              {{-- An archived account keeps its status; "Archived" is what the person did themselves and wins in this column. --}}
+              <td data-label="Account"><span class="pill {{ $a->status === 'Active' && ! $a->archived_at ? 'ok' : 'mute' }}">{{ $a->status === 'Active' && $a->archived_at ? 'Archived' : $a->status }}</span></td>
               <td class="nowrap" data-label="Joined">{{ $a->created_at->timezone('Asia/Manila')->format('M j, Y') }}</td>
               <td class="acts">
                 @unless ($verifiedMail)
@@ -73,7 +74,7 @@
                     <button type="submit" class="btn tiny green">Activate</button>
                   </form>
                 @endif
-                <button type="button" class="btn tiny ghost danger" data-open="dl-{{ $a->id }}" title="Delete this account" aria-label="Delete account of {{ $name }}">Delete</button>
+                <button type="button" class="btn tiny ghost danger" data-open="dl-{{ $a->id }}" title="Erase this account for good (written request only)" aria-label="Erase account of {{ $name }}">Erase</button>
               </td>
             </tr>
           @endforeach

@@ -32,6 +32,9 @@ class Notification extends Model
 
     public const TYPE_LEARNER_REMOVED = 'Learner Removed';
 
+    /** A guardian archived a child (told to the other guardians, who can restore the profile). */
+    public const TYPE_CHILD_ARCHIVED = 'Child Archived';
+
     /** The Admin's answer to a teacher who asked to handle another grade (told to that teacher only). */
     public const TYPE_GRADES_APPROVED = 'Grades Approved';
 

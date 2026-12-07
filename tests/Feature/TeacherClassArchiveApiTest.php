@@ -15,11 +15,11 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * The phone app's "Remove from class" and "Delete class" (/api/teacher/...): the same rules as the website, over JSON. Neither deletes a
- * child. A class with learners is deleted only when its name is sent. A class of a past school year is locked. Another teacher's class
- * is a 404, a Pending teacher, a Parent and a child are refused.
+ * The phone app's "Remove from class", "Archive class" and "Restore" (/api/teacher/...): the same rules as the website, over JSON. None
+ * of them deletes a child, and a class is never hard deleted. A class of a past school year is locked. Another teacher's class is a 404,
+ * a Pending teacher, a Parent and a child are refused.
  */
-class TeacherClassDeleteApiTest extends TestCase
+class TeacherClassArchiveApiTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -75,7 +75,7 @@ class TeacherClassDeleteApiTest extends TestCase
 
     // ------------------------------------------------------------------ what the screens are told
 
-    public function test_the_class_and_learner_pages_say_what_may_be_done_and_what_deleting_would_change(): void
+    public function test_the_class_and_learner_pages_say_what_may_be_done_and_what_archiving_would_change(): void
     {
         [, $t, $token] = $this->teacher();
         $class = $this->klass($t);
@@ -84,7 +84,7 @@ class TeacherClassDeleteApiTest extends TestCase
         ActivityAssignment::create(['activity_id' => $this->activity($t)->id, 'class_id' => $class->id, 'assigned_by_teacher_id' => $t->id]);
 
         $this->api($token)->getJson("/api/teacher/classes/{$class->id}")->assertOk()
-            ->assertJsonPath('canDelete', true)->assertJsonPath('deletion.learners', 2)->assertJsonPath('deletion.activities', 1);
+            ->assertJsonPath('canArchive', true)->assertJsonPath('archive.learners', 2);
         $this->api($token)->getJson("/api/teacher/classes/{$class->id}/learners/{$mia->id}")->assertOk()->assertJsonPath('canRemove', true)
             ->assertJsonPath('class.id', $class->id)->assertJsonPath('class.name', 'Sampaguita');
     }
@@ -94,13 +94,13 @@ class TeacherClassDeleteApiTest extends TestCase
         [, $t, $token] = $this->teacher();
         $old = $this->klass($t, 'Old class', '2020-2021');
         $mia = $this->kid($old, 'Mia');
-        $this->api($token)->getJson("/api/teacher/classes/{$old->id}")->assertOk()->assertJsonPath('canDelete', false);
+        $this->api($token)->getJson("/api/teacher/classes/{$old->id}")->assertOk()->assertJsonPath('canArchive', false);
         $this->api($token)->getJson("/api/teacher/classes/{$old->id}/learners/{$mia->id}")->assertOk()->assertJsonPath('canRemove', false);
 
         [, $p, $pendingToken] = $this->teacher('Pending');
         $theirs = $this->klass($p);
         $ben = $this->kid($theirs, 'Ben');
-        $this->api($pendingToken)->getJson("/api/teacher/classes/{$theirs->id}")->assertOk()->assertJsonPath('canDelete', false);
+        $this->api($pendingToken)->getJson("/api/teacher/classes/{$theirs->id}")->assertOk()->assertJsonPath('canArchive', false);
         $this->api($pendingToken)->getJson("/api/teacher/classes/{$theirs->id}/learners/{$ben->id}")->assertOk()->assertJsonPath('canRemove', false);
     }
 
@@ -158,18 +158,9 @@ class TeacherClassDeleteApiTest extends TestCase
         }
     }
 
-    // ------------------------------------------------------------------ deleting a class
+    // ------------------------------------------------------------------ archiving and restoring a class
 
-    public function test_an_empty_class_is_deleted_at_once(): void
-    {
-        [, $t, $token] = $this->teacher();
-        $class = $this->klass($t);
-
-        $this->api($token)->deleteJson("/api/teacher/classes/{$class->id}")->assertOk()->assertJsonPath('message', 'Class "Sampaguita" deleted.')->assertJsonPath('released', 0);
-        $this->assertNull(SchoolClass::find($class->id));
-    }
-
-    public function test_a_class_with_learners_needs_its_name_and_then_releases_them(): void
+    public function test_archiving_releases_the_learners_and_the_class_moves_to_the_archived_list(): void
     {
         [, $t, $token] = $this->teacher();
         $class = $this->klass($t);
@@ -178,23 +169,37 @@ class TeacherClassDeleteApiTest extends TestCase
         $parent = $this->parentOf($mia);
         ActivityAssignment::create(['activity_id' => $this->activity($t)->id, 'class_id' => $class->id, 'assigned_by_teacher_id' => $t->id]);
 
-        $this->api($token)->deleteJson("/api/teacher/classes/{$class->id}")->assertStatus(422)->assertJsonValidationErrors('confirm_name');
-        $this->api($token)->deleteJson("/api/teacher/classes/{$class->id}", ['confirm_name' => 'Ilang-Ilang'])->assertStatus(422)->assertJsonValidationErrors('confirm_name');
-        $this->assertNotNull(SchoolClass::find($class->id), 'nothing happened yet');
-        $this->assertSame($class->id, $mia->fresh()->class_id);
-
-        $this->api($token)->deleteJson("/api/teacher/classes/{$class->id}", ['confirm_name' => ' SAMPAGUITA '])->assertOk()->assertJsonPath('released', 2)
-            ->assertJsonPath('message', fn ($m) => str_contains($m, '2 learners were released, not deleted'));
+        $this->api($token)->postJson("/api/teacher/classes/{$class->id}/archive")->assertOk()->assertJsonPath('released', 2)
+            ->assertJsonPath('message', '"Sampaguita" is archived. 2 learners were taken out of it, and their parents were told.');
 
         $this->assertNull(SchoolClass::find($class->id));
+        $this->assertNotNull(SchoolClass::withArchived()->find($class->id), 'kept, not deleted');
         $this->assertNull($mia->fresh()->class_id);
         $this->assertNull($ben->fresh()->class_id);
         $this->assertNotNull(Learner::find($mia->id));
-        $this->assertSame(0, ActivityAssignment::where('class_id', $class->id)->count());
         $this->assertSame(1, Notification::where('recipient_user_id', $parent->id)->where('type', Notification::TYPE_CLASS_LEFT)->count());
+
+        $this->api($token)->getJson('/api/teacher/classes')->assertOk()->assertJsonCount(0, 'classes')
+            ->assertJsonPath('archived.0.id', $class->id)->assertJsonPath('archived.0.name', 'Sampaguita');
+        // An archived class cannot be opened or archived twice.
+        $this->api($token)->getJson("/api/teacher/classes/{$class->id}")->assertNotFound();
+        $this->api($token)->postJson("/api/teacher/classes/{$class->id}/archive")->assertNotFound();
+
+        $this->api($token)->postJson("/api/teacher/classes/archived/{$class->id}/restore")->assertOk()->assertJsonPath('class.id', $class->id);
+        $this->api($token)->getJson('/api/teacher/classes')->assertOk()->assertJsonCount(1, 'classes')->assertJsonCount(0, 'archived');
+        $this->assertNull($mia->fresh()->class_id, 'learners are added again by code');
     }
 
-    public function test_deleting_is_refused_for_another_teachers_class_a_past_year_a_pending_teacher_a_parent_and_a_child(): void
+    public function test_the_old_delete_address_is_gone(): void
+    {
+        [, $t, $token] = $this->teacher();
+        $class = $this->klass($t);
+
+        $this->api($token)->deleteJson("/api/teacher/classes/{$class->id}")->assertStatus(405);
+        $this->assertNotNull(SchoolClass::find($class->id));
+    }
+
+    public function test_archiving_and_restoring_are_refused_for_another_teacher_a_past_year_a_pending_teacher_a_parent_and_a_child(): void
     {
         [, $t, $token] = $this->teacher();
         [, , $otherToken] = $this->teacher();
@@ -202,22 +207,27 @@ class TeacherClassDeleteApiTest extends TestCase
         $old = $this->klass($t, 'Old class', '2020-2021');
 
         // Nobody signed in: sent away before anything else (this goes first, because a token used once stays on the later calls).
-        $this->deleteJson("/api/teacher/classes/{$class->id}")->assertUnauthorized();
-        $this->api($otherToken)->deleteJson("/api/teacher/classes/{$class->id}")->assertNotFound();
-        $this->api($token)->deleteJson("/api/teacher/classes/{$old->id}")->assertForbidden();
+        $this->postJson("/api/teacher/classes/{$class->id}/archive")->assertUnauthorized();
+        $this->api($otherToken)->postJson("/api/teacher/classes/{$class->id}/archive")->assertNotFound();
+        $this->api($token)->postJson("/api/teacher/classes/{$old->id}/archive")->assertForbidden();
 
         [, $p, $pendingToken] = $this->teacher('Pending');
         $pc = $this->klass($p, 'Pending class');
-        $this->api($pendingToken)->deleteJson("/api/teacher/classes/{$pc->id}")->assertForbidden();
+        $this->api($pendingToken)->postJson("/api/teacher/classes/{$pc->id}/archive")->assertForbidden();
 
         $mia = $this->kid($class, 'Mia');
         $parentToken = $this->parentOf($mia)->createToken('m')->plainTextToken;
-        $this->api($parentToken)->deleteJson("/api/teacher/classes/{$class->id}", ['confirm_name' => 'Sampaguita'])->assertForbidden();
-        $this->api($mia->createToken('m')->plainTextToken)->deleteJson("/api/teacher/classes/{$class->id}", ['confirm_name' => 'Sampaguita'])->assertForbidden();
+        $this->api($parentToken)->postJson("/api/teacher/classes/{$class->id}/archive")->assertForbidden();
+        $this->api($mia->createToken('m')->plainTextToken)->postJson("/api/teacher/classes/{$class->id}/archive")->assertForbidden();
 
         foreach ([$class, $old, $pc] as $c) {
-            $this->assertNotNull(SchoolClass::find($c->id), 'nothing was deleted');
+            $this->assertNotNull(SchoolClass::find($c->id), 'nothing was archived');
         }
         $this->assertSame($class->id, $mia->fresh()->class_id);
+
+        // Restore: only the owner's.
+        $this->api($token)->postJson("/api/teacher/classes/{$class->id}/archive")->assertOk();
+        $this->api($otherToken)->postJson("/api/teacher/classes/archived/{$class->id}/restore")->assertNotFound();
+        $this->assertNull(SchoolClass::find($class->id));
     }
 }

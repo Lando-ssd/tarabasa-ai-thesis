@@ -44,7 +44,7 @@ class RepositoryNotices
         $message = "A new {$activity->grade_level} reading activity was shared: \"{$activity->title}\" ({$price}). See it in Activities.";
 
         // One message under each child of that grade, because a parent's messages are grouped by child.
-        Learner::where('grade_level', $activity->grade_level)->where('status', 'Active')->with('parents.user')
+        Learner::where('grade_level', $activity->grade_level)->where('status', 'Active')->whereNull('archived_at')->with('parents.user')
             ->chunkById(100, function (Collection $children) use ($message) {
                 $rows = [];
                 foreach ($children as $child) {

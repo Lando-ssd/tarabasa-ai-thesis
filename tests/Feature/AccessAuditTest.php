@@ -219,9 +219,9 @@ class AccessAuditTest extends TestCase
 
             foreach (self::ROLES as $role) {
                 $this->as($role);
-                // A DELETE by a role that may use it really deletes the record the audit shares between visitors. Undo it, so the next
-                // visitor meets the same record (and the refusal under test) and not a 404 for something the visitor before just removed.
-                $undo = $method === 'DELETE';
+                // A DELETE or an archive by a role that may use it really removes the record the audit shares between visitors. Undo it, so the
+                // next visitor meets the same record (and the refusal under test) and not a 404 for something the visitor before just removed.
+                $undo = $method === 'DELETE' || str_ends_with($route->uri(), '/archive');
                 if ($undo) {
                     DB::beginTransaction();
                 }
@@ -290,10 +290,11 @@ class AccessAuditTest extends TestCase
             ['POST', "/teacher/classes/{$f['cB']->id}/assign-activity", ['activity_id' => $f['actA']->id]],
             ['POST', "/teacher/classes/{$f['cB']->id}/join-learner", ['learner_code' => substr($f['lA']->learner_code, -5)]],
             ['POST', "/teacher/classes/{$f['cA']->id}/learners/{$f['lB']->id}/move", ['to_class_id' => $f['cA']->id]],
-            // Taking a learner out of a class and deleting a class: another teacher's class, and another teacher's learner through your own class.
+            // Taking a learner out of a class and archiving a class: another teacher's class, and another teacher's learner through your own class.
             ['DELETE', "/teacher/classes/{$f['cB']->id}/learners/{$f['lB']->id}", []],
             ['DELETE', "/teacher/classes/{$f['cA']->id}/learners/{$f['lB']->id}", []],
-            ['DELETE', "/teacher/classes/{$f['cB']->id}", ['confirm_name' => 'BravoClass']],
+            ['POST', "/teacher/classes/{$f['cB']->id}/archive", []],
+            ['POST', "/teacher/classes/archived/{$f['cB']->id}/restore", []],
             ['POST', "/teacher/alerts/{$f['lB']->id}/handled", ['kind' => 'support']],
             ['POST', "/teacher/alerts/{$f['lB']->id}/assign", ['kind' => 'support', 'activity_id' => $f['actA']->id]],
             ['POST', "/teacher/alerts/{$f['lA']->id}/assign", ['kind' => 'support', 'activity_id' => $f['actB']->id]],
@@ -324,6 +325,12 @@ class AccessAuditTest extends TestCase
         $res = $this->post("/parent/repository/{$f['listing']->id}/unlock", ['learner_id' => $f['lB']->id]);
         $this->assertNotSame(500, $res->getStatusCode());
         $this->assertSame($before, $this->snapshot(), 'unlocking for someone else\'s child changed data');
+
+        // Archive and restore someone else's child.
+        foreach (['archive', 'restore'] as $act) {
+            $this->post("/parent/children/{$f['lB']->id}/{$act}")->assertNotFound();
+        }
+        $this->assertSame($before, $this->snapshot(), 'archiving someone else\'s child changed data');
 
         // Their own pages never show the other child.
         foreach (['/parent/dashboard', '/parent/children', '/parent/progress', '/parent/repository', '/parent/notifications'] as $url) {
@@ -598,8 +605,10 @@ class AccessAuditTest extends TestCase
                         continue;
                     }
                     $method = strtoupper($m[1] ?? 'GET');
-                    // A form posted as PUT/DELETE says so in a hidden _method field further in.
-                    if ($method === 'POST' && preg_match('/name="_method"\s+value="(PUT|PATCH|DELETE)"/i', substr($html, strpos($html, $tag), 1500), $spoof)) {
+                    // A form posted as PUT/DELETE says so in a hidden _method field further in (inside this form, never the next one's).
+                    $inside = substr($html, strpos($html, $tag), 1500);
+                    $inside = stripos($inside, '</form>') === false ? $inside : substr($inside, 0, stripos($inside, '</form>'));
+                    if ($method === 'POST' && preg_match('/name="_method"\s+value="(PUT|PATCH|DELETE)"/i', $inside, $spoof)) {
                         $method = strtoupper($spoof[1]);
                     }
                     try {
@@ -639,8 +648,8 @@ class AccessAuditTest extends TestCase
         return [
             'activities' => DB::table('activities')->orderBy('id')->get(['id', 'title', 'status', 'difficulty_tier', 'shared_to_repository'])->map(fn ($r) => (array) $r)->all(),
             'assignments' => DB::table('activity_assignments')->count(),
-            'classes' => DB::table('classes')->orderBy('id')->get(['id', 'name', 'section', 'grade_level'])->map(fn ($r) => (array) $r)->all(),
-            'learners' => DB::table('learners')->orderBy('id')->get(['id', 'class_id', 'first_name', 'mastery_level'])->map(fn ($r) => (array) $r)->all(),
+            'classes' => DB::table('classes')->orderBy('id')->get(['id', 'name', 'section', 'grade_level', 'archived_at'])->map(fn ($r) => (array) $r)->all(),
+            'learners' => DB::table('learners')->orderBy('id')->get(['id', 'class_id', 'first_name', 'mastery_level', 'archived_at'])->map(fn ($r) => (array) $r)->all(),
             'unlocks' => DB::table('repository_unlocks')->count(),
             'ratings' => DB::table('repository_ratings')->count(),
             'notifications_read' => DB::table('notifications')->where('is_read', true)->count(),

@@ -233,15 +233,15 @@ class ProfilePhotoTest extends TestCase
         $this->assertSame(0, UserPhoto::count());
     }
 
-    // ------------------------------------------------------------------ deleting the account, and the words we promised
+    // ------------------------------------------------------------------ erasing the account, and the words we promised
 
-    public function test_deleting_the_account_deletes_the_photo(): void
+    public function test_erasing_the_account_deletes_the_photo(): void
     {
         $user = $this->person('Parent');
         $this->actingAs($user)->post(route('profile.photo'), ['photo' => $this->png()]);
         $this->assertSame(1, DB::table('user_photos')->where('user_id', $user->id)->count());
 
-        app(DataErasureService::class)->deleteOwnAccount($user, 'Passw0rd!');
+        app(DataErasureService::class)->deleteByAdmin($this->person('Admin'), $user, 'A written request from the person', null);
 
         $this->assertNull(User::find($user->id));
         $this->assertSame(0, DB::table('user_photos')->count());

@@ -160,7 +160,7 @@ class TeacherMoreApiController extends Controller
         $years = app(SchoolYears::class);
         $current = $years->summary($teacher->id, $years->primaryLabel($teacher->id));
 
-        $pending = PromotionRecord::where('status', 'Pending')->with(['learner', 'releasedByTeacher.user'])->orderBy('released_at')->get();
+        $pending = PromotionRecord::where('status', 'Pending')->whereHas('learner', fn ($q) => $q->whereNull('archived_at'))->with(['learner', 'releasedByTeacher.user'])->orderBy('released_at')->get();
 
         return response()->json([
             'year' => $current,

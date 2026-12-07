@@ -106,7 +106,7 @@ class SchoolYearTest extends TestCase
             'release' => [false, false, true, true, false],
             'receive' => [true, true, true, false, false],
             'edit_dates' => [true, true, true, true, false],
-            'delete' => [true, true, true, true, false],
+            'archive' => [true, true, true, true, false],
             'read' => [true, true, true, true, true],
         ];
 
@@ -284,7 +284,7 @@ class SchoolYearTest extends TestCase
         $this->on('2026-12-07');
         $this->post(route('teacher.classes.assign-activity', $class), ['activity_id' => $act->id])->assertRedirect();
 
-        // After the last day: nothing changes. The only things still open are release, the dates and deleting.
+        // After the last day: nothing changes. The only things still open are release, the dates and archiving.
         $this->on('2027-04-20');
         $this->put(route('teacher.classes.update', $class), ['section' => 'New', 'grade_level' => 'Grade 1'])->assertStatus(403);
         $this->post(route('teacher.classes.assign-activity', $class), ['activity_id' => $act->id])->assertStatus(403);
@@ -292,14 +292,14 @@ class SchoolYearTest extends TestCase
         $this->assertSame($class->id, $mine->fresh()->class_id);
         $this->get(route('teacher.classes.index', ['school_year' => '2026-2027']))->assertOk()->assertSee('Ended')->assertSee('Edit dates');
 
-        // Read only: even deleting the class is closed.
+        // Read only: even archiving the class is closed.
         $this->on('2027-08-01');
-        $this->delete(route('teacher.classes.destroy', $class), ['confirm_name' => 'Sampaguita'])->assertStatus(403);
+        $this->post(route('teacher.classes.archive', $class))->assertStatus(403);
         $this->assertNotNull(SchoolClass::find($class->id));
         $this->get(route('teacher.classes.index', ['school_year' => '2026-2027']))->assertOk()->assertSee('Read-only')->assertDontSee('data-open="yearDlg"', false);
     }
 
-    public function test_a_class_of_a_year_that_just_ended_can_still_be_deleted(): void
+    public function test_a_class_of_a_year_that_just_ended_can_still_be_archived(): void
     {
         [$user, $t] = $this->teacher();
         $this->actingAs($user);
@@ -307,8 +307,9 @@ class SchoolYearTest extends TestCase
         $class = $this->klass($t, '2026-2027');
         $this->on('2027-04-20');
 
-        $this->delete(route('teacher.classes.destroy', $class))->assertRedirect();
-        $this->assertNull(SchoolClass::find($class->id));
+        $this->post(route('teacher.classes.archive', $class))->assertRedirect();
+        $this->assertNull(SchoolClass::find($class->id), 'hidden from every list');
+        $this->assertNotNull(SchoolClass::withArchived()->find($class->id), 'but kept');
     }
 
     public function test_release_opens_only_in_the_move_up_window_and_a_while_after_the_last_day(): void
@@ -475,16 +476,16 @@ class SchoolYearTest extends TestCase
         $kid = $this->kid($class);
 
         $this->on('2026-12-07');
-        $this->api($token)->getJson("/api/teacher/classes/{$class->id}")->assertOk()->assertJsonPath('canAdd', true)->assertJsonPath('canDelete', true);
+        $this->api($token)->getJson("/api/teacher/classes/{$class->id}")->assertOk()->assertJsonPath('canAdd', true)->assertJsonPath('canArchive', true);
 
         $this->on('2027-04-20');
-        $this->api($token)->getJson("/api/teacher/classes/{$class->id}")->assertOk()->assertJsonPath('canAdd', false)->assertJsonPath('canDelete', true)->assertJsonPath('year.state', 'ended');
+        $this->api($token)->getJson("/api/teacher/classes/{$class->id}")->assertOk()->assertJsonPath('canAdd', false)->assertJsonPath('canArchive', true)->assertJsonPath('year.state', 'ended');
         $this->api($token)->getJson("/api/teacher/classes/{$class->id}/learners/{$kid->id}")->assertOk()->assertJsonPath('canMove', false)->assertJsonPath('canRemove', false);
         $this->api($token)->deleteJson("/api/teacher/classes/{$class->id}/learners/{$kid->id}")->assertStatus(403);
 
         $this->on('2027-08-01');
-        $this->api($token)->getJson("/api/teacher/classes/{$class->id}")->assertOk()->assertJsonPath('canDelete', false);
-        $this->api($token)->deleteJson("/api/teacher/classes/{$class->id}")->assertStatus(403);
+        $this->api($token)->getJson("/api/teacher/classes/{$class->id}")->assertOk()->assertJsonPath('canArchive', false);
+        $this->api($token)->postJson("/api/teacher/classes/{$class->id}/archive")->assertStatus(403);
     }
 
     public function test_the_phone_promotions_open_release_only_in_the_window(): void

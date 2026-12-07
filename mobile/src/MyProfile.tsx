@@ -21,7 +21,7 @@ type Props = {
   /** Something to show at the very end, such as Log out for a Parent (a Teacher's is on the More menu). */
   extra?: ReactNode;
   /** Opens the screen that deletes this account (it says what would happen first). */
-  onDelete?: () => void;
+  onArchive?: () => void;
 };
 
 /**
@@ -29,7 +29,7 @@ type Props = {
  * Teacher's school and employee ID are shown but not changed here, as on the website: the Admin checked them, so a change goes
  * through the Admin.
  */
-export function MyProfile({ account, onBack, onAccount, withTabBar = true, extra, onDelete }: Props) {
+export function MyProfile({ account, onBack, onAccount, withTabBar = true, extra, onArchive }: Props) {
   const teacher = account.role === 'teacher';
 
   return (
@@ -48,11 +48,11 @@ export function MyProfile({ account, onBack, onAccount, withTabBar = true, extra
               <Small>Your school and employee ID were checked by the Admin, so they cannot be changed here. If something is wrong, ask the Admin.</Small>
             </Panel>
           ) : null}
-          {onDelete ? (
-            <Panel style={{ gap: space[6], borderColor: '#f0b3b3' }}>
-              <H2>Delete my account</H2>
-              <Small>This is permanent. The next screen tells you exactly what would be deleted before you confirm.</Small>
-              <Btn label="Delete my account" tone="ghost" onPress={onDelete} />
+          {onArchive ? (
+            <Panel style={{ gap: space[6] }}>
+              <H2>Archive my account</H2>
+              <Small>Nothing is deleted. Sign in again to bring it back.</Small>
+              <Btn label="Archive my account" tone="ghost" icon="archive" onPress={onArchive} />
             </Panel>
           ) : null}
           <Panel style={{ gap: space[6] }}>

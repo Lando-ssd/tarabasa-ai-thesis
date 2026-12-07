@@ -6,6 +6,8 @@ form. If the app starts keeping or sending something new, update this file in th
 
 ## 1. What is stored, where, and who sees it
 
+**Archive (7 December 2026, version 2026-12-07.2).** Parents, teachers and the phone app no longer delete. A class, a child or an account is ARCHIVED: `archived_at` (and `archived_by`: teacher, guardian or account) on `classes`, `learners` and `users`. An archived child cannot sign in and has no class; an archived account is signed out everywhere and hidden. Nothing else moves, so every row below is kept until the administrator erases it on a written request (`DataErasureService`, the only place that erases). Signing in again restores an archived account; a linked guardian restores an archived child; a teacher restores an archived class. Wherever a "Kept until" cell below says "deleted", read "erased on a written request".
+
 | Data | Table or place | Who it is about | Who can see it | Kept until |
 |---|---|---|---|---|
 | First, middle initial, last name, email, password (bcrypt hash), contact number (optional) | `users` | Parents, teachers, administrators | The person; the administrator (name, email, status) | The account is deleted |
@@ -84,7 +86,7 @@ Verify every answer against the form's current wording before submitting; Google
 | Location, contacts, calendar, files, health, financial info, web browsing, device or other IDs, advertising ID | Not collected. |
 | App info and performance | No crash logs, diagnostics or analytics are collected. |
 | Is all data encrypted in transit? | Yes (https). |
-| Can users request that data be deleted? | Yes: in the app (delete a child, delete my account) and at `https://tarabasa-ai.onrender.com/privacy#delete`. |
+| Can users request that data be deleted? | In the app people can ARCHIVE (hide and keep, restorable); erasing for good is done by the administrator on a written request, described at `https://tarabasa-ai.onrender.com/privacy#delete`. **Open: see O19 in the risk register (Google Play asks for an in-app way to ask for deletion).** |
 | Purpose of collection | App functionality, account management. Not advertising, not analytics, not personalization for ads. |
 | Target audience and content | Children (Grade 1 to 3, about 6 to 9 years old). Falls under the Families Policy: no ads, privacy policy that matches the app, parent created accounts. |
 | Privacy policy URL | `https://tarabasa-ai.onrender.com/privacy` |

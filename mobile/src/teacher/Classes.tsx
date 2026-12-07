@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-n
 import * as api from '../api';
 import { Chips, Field } from '../fields';
 import { Btn, Busy, Icon, IconBtn, Notice, P, Screen, Small } from '../ui';
-import { Banner, Loading, TonePill, TopBar, useLoad, type Tone } from './kit';
+import { Banner, ListRow, Loading, TonePill, TopBar, useLoad, type Tone } from './kit';
 import { colors, fonts, space } from '../theme';
 import { s } from '../scale';
 
@@ -139,6 +139,8 @@ export function Classes({ year, onYear, active, onOpen, onNew, refreshKey, onLoa
               </View>
             ) : null}
 
+            {(data.archived ?? []).length > 0 ? <ArchivedClasses rows={data.archived ?? []} active={active} onRestored={reload} /> : null}
+
             {/* A new class picks its own school year in the form, so it is offered whichever year is on screen (an older server keeps the old rule). */}
             {data.readOnly && !data.year ? null : active ? (
               <Btn label="New class" tone="ghost" icon="plus" onPress={onNew} />
@@ -149,6 +151,45 @@ export function Classes({ year, onYear, active, onOpen, onNew, refreshKey, onLoa
         )}
       </View>
     </Screen>
+  );
+}
+
+/** Classes the teacher archived, folded away until asked for. Restoring one brings it back empty: learners are added again by code. */
+function ArchivedClasses({ rows, active, onRestored }: { rows: api.ArchivedClass[]; active: boolean; onRestored: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState<number | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+
+  async function restore(id: number) {
+    if (busy !== null) return;
+    setBusy(id);
+    setSaid(null);
+    try {
+      setSaid((await api.restoreClass(id)).message);
+      onRestored();
+    } catch (e) {
+      setSaid(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <View style={{ gap: space[8] }}>
+      <Btn label={`Archived (${rows.length})`} tone="ghost" icon="archive" compact onPress={() => setOpen((v) => !v)} accessibilityHint={open ? 'Hides the archived classes' : 'Shows the archived classes'} />
+      {said ? <Notice tone="info" text={said} /> : null}
+      {open
+        ? rows.map((c) => (
+            <ListRow
+              key={c.id}
+              title={c.name}
+              sub={`${c.grade} · SY ${c.schoolYear}`}
+              chevron={false}
+              right={active ? <Btn label="Restore" tone="ghost" compact onPress={() => restore(c.id)} loading={busy === c.id} accessibilityHint={`Brings ${c.name} back`} /> : undefined}
+            />
+          ))
+        : null}
+    </View>
   );
 }
 

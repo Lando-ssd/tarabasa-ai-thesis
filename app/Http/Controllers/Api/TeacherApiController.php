@@ -86,6 +86,11 @@ class TeacherApiController extends Controller
             'readOnly' => ! $summary['can']['manage'],
             'grades' => $teacher->gradesAllowed(),
             'classes' => $classes->map(fn (SchoolClass $c) => TeacherRoster::classCard($c, $byClass))->values(),
+            // Classes the teacher archived (any year), newest first, for the Archived list and Restore.
+            'archived' => SchoolClass::archivedOf($teacher->id)->map(fn (SchoolClass $c) => [
+                'id' => $c->id, 'name' => $c->name, 'grade' => $c->grade_level, 'schoolYear' => $c->school_year,
+                'archivedAt' => $c->archived_at?->toIso8601String(),
+            ])->values(),
         ]);
     }
 
@@ -127,11 +132,11 @@ class TeacherApiController extends Controller
             'class' => TeacherRoster::classCard($class, $byClass),
             // Putting a learner in needs an Active Teacher, a class from this year onward, and a grade the Teacher still handles.
             'canAdd' => $teacher->status === 'Active' && $class->allows('manage') && in_array($class->grade_level, $teacher->gradesAllowed(), true),
-            // Deleting the class takes an Active teacher and a school year that is not read-only. `deletion` is what
-            // it would change, counted by the server so the phone says the same as the website: the learners released, the activities lost.
-            'canDelete' => $teacher->status === 'Active' && $class->allows('delete'),
+            // Archiving the class takes an Active teacher and a school year that is not read-only. `archive` is what it would
+            // change, counted by the server so the phone says the same as the website: the learners who leave the class.
+            'canArchive' => $teacher->status === 'Active' && $class->allows('archive'),
             'year' => app(SchoolYears::class)->summary($teacher->id, $class->school_year),
-            'deletion' => $this->classes->deletionImpact($class),
+            'archive' => $this->classes->archiveImpact($class),
             'generalLevel' => ['label' => $general['label'], 'source' => $general['source']],
             'learners' => $class->learners->sortBy(fn (Learner $l) => mb_strtolower($l->last_name.' '.$l->first_name))->map(fn (Learner $l) => TeacherRoster::learner($l, $tags, $flags))->values(),
             'activities' => collect($byClass[$class->id] ?? [])->map(fn (array $row) => [
@@ -246,26 +251,32 @@ class TeacherApiController extends Controller
     }
 
     /**
-     * Delete a class. An empty class is deleted at once; a class with learners only when its name is sent in `confirm_name` (a 422 under
-     * that name otherwise). Its learners are released, not deleted. See TeacherClassService::delete.
+     * Archive a class. Nothing is deleted: the class is hidden and kept, and its learners are taken out of it (they stay with their
+     * families). See TeacherClassService::archive.
      */
-    public function deleteClass(Request $request, SchoolClass $class): JsonResponse
+    public function archiveClass(Request $request, SchoolClass $class): JsonResponse
     {
         $user = $request->user();
-        // Deleting is allowed in a few more states than changing (a year that just ended), so the service decides.
+        // Archiving is allowed in a few more states than changing (a year that just ended), so the service decides.
         $this->mine($request, $class);
 
-        $validated = $request->validate(['confirm_name' => ['nullable', 'string', 'max:255']]);
-
         $name = $class->name;
-        $released = $this->classes->delete($user, $user->teacher, $class, $validated['confirm_name'] ?? null);
+        $released = $this->classes->archive($user, $user->teacher, $class);
 
         return response()->json([
             'message' => $released === 0
-                ? "Class \"{$name}\" deleted."
-                : "Class \"{$name}\" deleted. {$released} ".($released === 1 ? 'learner was' : 'learners were').' released, not deleted: their accounts and readings stay with their families, and their parents were told.',
+                ? "\"{$name}\" is archived."
+                : "\"{$name}\" is archived. {$released} ".($released === 1 ? 'learner was' : 'learners were').' taken out of it, and their parents were told.',
             'released' => $released,
         ]);
+    }
+
+    /** Bring an archived class back. Its learners are added again with their codes. */
+    public function restoreClass(Request $request, int $classId): JsonResponse
+    {
+        $class = $this->classes->restore($request->user()->teacher, $classId);
+
+        return response()->json(['message' => "\"{$class->name}\" is back. Add its learners again with their codes.", 'class' => ['id' => $class->id, 'name' => $class->name, 'schoolYear' => $class->school_year]]);
     }
 
     /** Move a learner to another of this teacher's classes of the same year. A refusal comes back as a 422 under `to_class_id`, in the website's words. */
