@@ -13,7 +13,7 @@
   @foreach ($tabs as [$icon, $route, $pattern, $label, $query])
     <a class="tab" href="{{ route($route, $query) }}" @if (request()->routeIs($pattern)) aria-current="page" @endif>
       @include('learner._badge-icon', ['icon' => $icon, 'class' => 'ico'])
-      {{ $label }}
+      {{ __($label) }}
       @if ($route === 'parent.notifications.index' && ($navUnread ?? 0) > 0)
         <span class="dot">{{ $navUnread > 9 ? '9+' : $navUnread }}</span>
       @endif

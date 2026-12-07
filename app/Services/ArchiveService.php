@@ -70,10 +70,10 @@ class ArchiveService
             }
 
             if ($archived) {
-                $lines[] = $this->nameList($archived).' will be archived with it. Every reading is kept.';
+                $lines[] = __(':names will be archived with it. Every reading is kept.', ['names' => $this->nameList($archived)]);
             }
             if ($kept) {
-                $lines[] = $this->nameList($kept).' stays for the other guardian.';
+                $lines[] = __(':names stays for the other guardian.', ['names' => $this->nameList($kept)]);
             }
         }
 
@@ -86,8 +86,8 @@ class ArchiveService
             }
         }
 
-        $lines[] = 'Your sign ins end and the account is hidden. Sign in again to bring it back.';
-        $lines[] = 'To erase it for good, ask the administrator in writing.';
+        $lines[] = __('Your sign ins end and the account is hidden. Sign in again to bring it back.');
+        $lines[] = __('To erase it for good, ask the administrator in writing.');
 
         return ['role' => $role, 'lines' => $lines, 'archived' => $archived, 'kept' => $kept];
     }
@@ -193,6 +193,6 @@ class ArchiveService
     {
         $last = array_pop($names);
 
-        return $names ? implode(', ', $names).' and '.$last : (string) $last;
+        return $names ? implode(', ', $names).' '.__('and').' '.$last : (string) $last;
     }
 }

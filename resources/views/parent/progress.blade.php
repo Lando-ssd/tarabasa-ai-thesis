@@ -5,7 +5,7 @@
 --}}
 @extends('layouts.parent-shell')
 
-@section('title', 'Progress | TaraBasa AI')
+@section('title', __('Progress').' | TaraBasa AI')
 
 @php
     // The accuracy trend, drawn to one scale: 0 to 100 up the side, one point per reading along the bottom.
@@ -19,15 +19,15 @@
 @endphp
 
 @section('content')
-<h1>Progress</h1>
-<p class="sub">How {{ $learners->count() === 1 ? 'your child is' : 'your children are' }} reading, and what they are working on next.</p>
+<h1>{{ __('Progress') }}</h1>
+<p class="sub">{{ $learners->count() === 1 ? __('How your child is reading, and what they are working on next.') : __('How your children are reading, and what they are working on next.') }}</p>
 
 @if ($learners->isEmpty())
   <div class="card empty-hero">
     <div class="empty-ico">@include('learner._badge-icon', ['icon' => 'chart-line-up', 'class' => 'ico'])</div>
-    <h2>No progress to show yet</h2>
-    <p>Once you have added a child, their reading sessions and progress will show up here.</p>
-    <div class="actions"><a href="{{ route('parent.children.create') }}" class="btn">Add your child</a></div>
+    <h2>{{ __('No progress to show yet') }}</h2>
+    <p>{{ __('Once you have added a child, their reading sessions and progress will show up here.') }}</p>
+    <div class="actions"><a href="{{ route('parent.children.create') }}" class="btn">{{ __('Add your child') }}</a></div>
   </div>
 @else
   @include('parent._child-chips', ['route' => 'parent.progress'])
@@ -35,25 +35,25 @@
   @include('parent._source-cards', ['sourceSummary' => $learnerStats['source_summary']])
 
   <div class="card adaptive" style="margin-top:16px">
-    <div class="eyebrow">@include('learner._badge-icon', ['icon' => 'target', 'class' => 'ico']) Adaptive focus</div>
+    <div class="eyebrow">@include('learner._badge-icon', ['icon' => 'target', 'class' => 'ico']) {{ __('Adaptive focus') }}</div>
     @if (empty($focus))
       {{-- Two different reasons for an empty card: the first check is not done, or it is done but the adaptive path has not started. --}}
       @if ($selectedLearner->reading_rung === null)
-        <p class="headline" style="font-size:20px">{{ $selectedLearner->first_name }} has not finished the first reading check yet. This fills in once they do.</p>
+        <p class="headline" style="font-size:20px">{{ __(':name has not finished the first reading check yet. This fills in once they do.', ['name' => $selectedLearner->first_name]) }}</p>
       @else
-        <p class="headline" style="font-size:20px">{{ $selectedLearner->first_name }} finished the first reading check. The learning path has not started yet. It fills in as {{ $selectedLearner->first_name }} reads.</p>
+        <p class="headline" style="font-size:20px">{{ __(':name finished the first reading check. The learning path has not started yet. It fills in as :name reads.', ['name' => $selectedLearner->first_name]) }}</p>
       @endif
     @else
       <p class="headline">
         @if ($upNext)
-          Currently practicing <b>{{ $upNext['label'] }}</b>@if ($upNext['difficultyWord']) ({{ $upNext['difficultyWord'] }})@endif
+          {{ __('Currently practicing') }} <b>{{ __($upNext['label']) }}</b>@if ($upNext['difficultyWord']) ({{ __($upNext['difficultyWord']) }})@endif
         @else
-          No specific focus is recommended right now.
+          {{ __('No specific focus is recommended right now.') }}
         @endif
       </p>
       <div class="skill-chips">
         @foreach ($focus as $item)
-          <span class="skill {{ $item['isUpNext'] ? 'on' : '' }}">{{ $item['label'] }}: {{ $item['difficultyWord'] ?? 'Not assessed' }}</span>
+          <span class="skill {{ $item['isUpNext'] ? 'on' : '' }}">{{ __($item['label']) }}: {{ __($item['difficultyWord'] ?? 'Not assessed') }}</span>
         @endforeach
       </div>
     @endif
@@ -61,21 +61,21 @@
 
   <div class="two" style="margin-top:16px">
     <div class="card level-card">
-      <div class="eyebrow">@include('learner._badge-icon', ['icon' => 'book', 'class' => 'ico']) Reading step</div>
+      <div class="eyebrow">@include('learner._badge-icon', ['icon' => 'book', 'class' => 'ico']) {{ __('Reading step') }}</div>
       <p class="headline" style="font-size:22px">{{ $level['label'] }}@if ($level['step']) <span class="hint">({{ $level['step'] }})</span>@endif</p>
       <p class="hint" style="margin-top:6px">{{ $level['plain'] }}</p>
-      <p class="hint" style="margin-top:8px">These are the same four steps {{ $selectedLearner->first_name }} sees on their own Home screen: Letter Explorer, Word Builder, Sentence Reader and Story Reader.</p>
+      <p class="hint" style="margin-top:8px">{{ __('These are the same four steps :name sees on their own Home screen: Letter Explorer, Word Builder, Sentence Reader and Story Reader.', ['name' => $selectedLearner->first_name]) }}</p>
     </div>
     <div class="card home-card">
-      <div class="eyebrow">@include('learner._badge-icon', ['icon' => 'house', 'class' => 'ico']) Practise at home</div>
+      <div class="eyebrow">@include('learner._badge-icon', ['icon' => 'house', 'class' => 'ico']) {{ __('Practise at home') }}</div>
       @if ($home)
-        <p class="headline" style="font-size:20px">{{ $selectedLearner->first_name }} {{ $home['say'] }}.@if ($home['early']) <span class="hint">This is an early pattern and may change.</span>@endif</p>
-        @if (! empty($home['examples']))<p class="hint" style="margin-top:6px">For example: {{ implode(', ', array_slice($home['examples'], 0, 3)) }}.</p>@endif
-        <p style="margin:10px 0 0"><b>Try this:</b> {{ $home['tip'] }}</p>
-        @if (! empty($home['words']))<p class="hint" style="margin-top:8px">Words to practise together: {{ implode(', ', $home['words']) }}.</p>@endif
-        <p class="hint" style="margin-top:8px">Curriculum link: {{ $home['code'] }}, {{ \Illuminate\Support\Str::lower(rtrim($home['codeText'], '.')) }}.</p>
+        <p class="headline" style="font-size:20px">{{ __(':name :say.', ['name' => $selectedLearner->first_name, 'say' => $home['say']]) }}@if ($home['early']) <span class="hint">{{ __('This is an early pattern and may change.') }}</span>@endif</p>
+        @if (! empty($home['examples']))<p class="hint" style="margin-top:6px">{{ __('For example: :list.', ['list' => implode(', ', array_slice($home['examples'], 0, 3))]) }}</p>@endif
+        <p style="margin:10px 0 0"><b>{{ __('Try this:') }}</b> {{ $home['tip'] }}</p>
+        @if (! empty($home['words']))<p class="hint" style="margin-top:8px">{{ __('Words to practise together: :list.', ['list' => implode(', ', $home['words'])]) }}</p>@endif
+        <p class="hint" style="margin-top:8px">{{ __('Curriculum link:') }} {{ $home['code'] }}, {{ \Illuminate\Support\Str::lower(rtrim($home['codeText'], '.')) }}.</p>
       @else
-        <p class="hint">Nothing specific to practise yet. Once {{ $selectedLearner->first_name }} has a few readings, any pattern shows up here with one thing to try.</p>
+        <p class="hint">{{ __('Nothing specific to practise yet. Once :name has a few readings, any pattern shows up here with one thing to try.', ['name' => $selectedLearner->first_name]) }}</p>
       @endif
     </div>
   </div>
@@ -85,12 +85,12 @@
     <div class="card">@include('parent._badges-card')</div>
   </div>
 
-  <div class="section-head"><h2>Accuracy trend</h2></div>
+  <div class="section-head"><h2>{{ __('Accuracy trend') }}</h2></div>
   <div class="card chart-wrap">
     @if ($n === 0)
-      <p class="hint" style="margin:0">No reading sessions yet. Once {{ $selectedLearner->first_name }} reads something, the trend will appear here.</p>
+      <p class="hint" style="margin:0">{{ __('No reading sessions yet. Once :name reads something, the trend will appear here.', ['name' => $selectedLearner->first_name]) }}</p>
     @else
-      <svg viewBox="0 0 {{ $cW }} {{ $cH }}" role="img" aria-label="Accuracy for each reading">
+      <svg viewBox="0 0 {{ $cW }} {{ $cH }}" role="img" aria-label="{{ __('Accuracy for each reading') }}">
         @foreach ([0, 25, 50, 75, 100] as $tick)
           <line x1="{{ $cL }}" x2="{{ $cW - $cR }}" y1="{{ $cy($tick) }}" y2="{{ $cy($tick) }}" stroke="#e6eef6" stroke-width="1.5"/>
           <text x="{{ $cL - 8 }}" y="{{ $cy($tick) + 4 }}" text-anchor="end">{{ $tick }}</text>
@@ -108,15 +108,15 @@
     @endif
   </div>
 
-  <div class="section-head"><h2>Session history</h2></div>
+  <div class="section-head"><h2>{{ __('Session history') }}</h2></div>
   @if ($learnerStats['history']->isEmpty())
-    <div class="card hint">No reading sessions yet for {{ $selectedLearner->first_name }}.</div>
+    <div class="card hint">{{ __('No reading sessions yet for :name.', ['name' => $selectedLearner->first_name]) }}</div>
   @else
     <div class="list">
       @foreach ($learnerStats['history'] as $session)
         <div class="item">
           <div class="item-body">
-            <div class="item-title">{{ $session->activity->title ?? 'Reading activity' }} <span class="tag {{ $session->initiated_by === 'Parent' ? 'parent' : '' }}">{{ $session->initiated_by }}</span></div>
+            <div class="item-title">{{ $session->activity->title ?? __('Reading activity') }} <span class="tag {{ $session->initiated_by === 'Parent' ? 'parent' : '' }}">{{ __($session->initiated_by) }}</span></div>
             <div class="item-sub">{{ \App\Support\LearnerClock::local($session->timestamp)->format('M j, g:i A') }}@if ($moveText = \App\Support\ParentInsights::stepMoveText($session->rung_before, $session->rung_after)) &middot; {{ ucfirst($moveText) }}@endif</div>
           </div>
           <span class="pill {{ $session->accuracy_percent >= 80 ? 'ok' : 'amber' }}" style="font-size:20px;padding:7px 14px 6px">{{ round($session->accuracy_percent) }}%</span>

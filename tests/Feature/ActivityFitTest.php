@@ -324,7 +324,7 @@ class ActivityFitTest extends TestCase
         [$user, $teacher] = $this->teacher();
         $class = $this->klass($teacher);
         $kid = $this->kid(null, [
-            'first_name' => 'Maria', 'mastery_level' => null, 'home_language' => 'Cebuano',
+            'first_name' => 'Maria', 'mastery_level' => null,
             'supports' => ['games', 'read_aloud'], 'interests' => ['animals'],
         ]);
         $this->actingAs($user);
@@ -333,7 +333,7 @@ class ActivityFitTest extends TestCase
             ->assertRedirect(route('teacher.classes.index', ['school_year' => $class->school_year, 'open' => $class->id, 'tab' => 'learner-'.$kid->id]));
 
         $page = $this->get(route('teacher.classes.index', ['school_year' => $class->school_year, 'open' => $class->id, 'tab' => 'learner-'.$kid->id]))->assertOk();
-        $page->assertSee('What the parent shared')->assertSee('Cebuano')->assertSee('Short games')
+        $page->assertSee('What the parent shared')->assertDontSee('Home language')->assertSee('Short games')
             ->assertSee('Hearing the words read aloud')->assertSee('Animals')->assertSee('Where Maria reads now')->assertSee('What suits Maria now')
             ->assertSee('data-autoview="learner-'.$kid->id.'"', false);
         // The parent no longer describes the reading, so the teacher is never shown a description or three answers.

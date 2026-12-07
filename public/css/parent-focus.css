@@ -23,6 +23,9 @@ button{ font:inherit; color:inherit; }
 .shell, .card-outer{ width:100%; max-width:560px; margin-top:6px; }
 .card-outer{ max-width:480px; }
 body.centered{ align-items:safe center; }
+/* The text size a parent chose from the "Aa" menu. */
+html[data-text="large"] .shell, html[data-text="large"] .card-outer{ zoom:1.12; }
+html[data-text="larger"] .shell, html[data-text="larger"] .card-outer{ zoom:1.25; }
 
 /* ---------- top of a screen ---------- */
 .back-link{

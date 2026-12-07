@@ -4,6 +4,7 @@ import * as api from './api';
 import { Loading, TopBar, useLoad } from './teacher/kit';
 import { Btn, IconBtn, Notice, P, Panel, Screen } from './ui';
 import { space } from './theme';
+import { t } from './lang';
 
 /**
  * A Teacher or Parent archives their own account: hidden, signed out everywhere and kept. Signing in again brings it back. The server
@@ -23,7 +24,7 @@ export function ArchiveAccount({ onBack, onArchived }: { onBack: () => void; onA
       const result = await api.archiveAccount();
       onArchived(result.message);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+      setError(e instanceof Error ? e.message : t('Something went wrong. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -32,11 +33,11 @@ export function ArchiveAccount({ onBack, onArchived }: { onBack: () => void; onA
   return (
     <Screen
       withTabBar
-      header={<IconBtn icon="caret-left" label="Back" onPress={onBack} />}
-      footer={data ? <Btn label="Archive my account" icon="archive" onPress={submit} loading={busy} /> : undefined}
+      header={<IconBtn icon="caret-left" label={t('Back')} onPress={onBack} />}
+      footer={data ? <Btn label={t('Archive my account')} icon="archive" onPress={submit} loading={busy} /> : undefined}
     >
       <View style={{ gap: space[12], paddingVertical: space[8] }}>
-        <TopBar title="Archive my account" />
+        <TopBar title={t('Archive my account')} />
         {!data ? (
           <Loading error={loadError} onRetry={reload} text="Checking" />
         ) : (

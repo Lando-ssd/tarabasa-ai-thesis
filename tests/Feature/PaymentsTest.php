@@ -214,9 +214,9 @@ class PaymentsTest extends TestCase
 
         $page = $this->asParent($user)->get(route('parent.repository.index', ['learner_id' => $kid->id]))->assertOk();
         $page->assertSee('Test mode. Payments here use pretend money. Nothing real is charged.', false)
-            ->assertSee('Unlock for &#8369;50 (test)', false)
+            ->assertSee('Unlock for ₱50 (test)', false)
             ->assertSee('Go to test payment', false)
-            ->assertSee("We do not send Mia's name, your name or your email.", false)
+            ->assertSee("We do not send Mia's name, your name or your email.")
             ->assertDontSee('simulated payment', false);
     }
 

@@ -17,6 +17,9 @@ class ParentAccount extends Model
 
     protected $fillable = [
         'user_id',
+        // The language and text size of this parent's own screens (ParentScreenSettings).
+        'ui_language',
+        'ui_text_size',
     ];
 
     public function user(): \Illuminate\Database\Eloquent\Relations\BelongsTo

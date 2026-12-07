@@ -5,13 +5,13 @@
 --}}
 @extends('layouts.parent-shell')
 
-@section('title', 'Profile | TaraBasa AI')
+@section('title', __('Profile').' | TaraBasa AI')
 
 @section('content')
 <div class="head-row">
   <div class="head-av">{{ mb_strtoupper(mb_substr($user->first_name, 0, 1)) }}{{ mb_strtoupper(mb_substr($user->last_name, 0, 1)) }}@if ($user->photo_version)<img src="{{ $user->photoUrl() }}" alt="" onerror="this.style.display='none'">@endif</div>
   <div>
-    <h1 style="margin:0">My profile</h1>
+    <h1 style="margin:0">{{ __('My profile') }}</h1>
     <div class="note">{{ $user->email }}</div>
   </div>
 </div>
@@ -24,11 +24,11 @@
 
 <div class="profile-grid">
   <div class="card">
-    <p class="card-title">Personal information</p>
-    <p class="card-sub">Your name and contact number. Your email is your login and can't be changed here.</p>
+    <p class="card-title">{{ __('Personal information') }}</p>
+    <p class="card-sub">{{ __("Your name and contact number. Your email is your login and can't be changed here.") }}</p>
 
     @if ($errors->any() && $errors->hasAny(['first_name', 'last_name', 'middle_initial', 'contact_number']))
-      <div class="form-error-banner">Please fix the highlighted fields below.</div>
+      <div class="form-error-banner">{{ __('Please fix the highlighted fields below.') }}</div>
     @endif
 
     <form method="POST" action="{{ route('profile.update') }}">
@@ -37,40 +37,40 @@
 
       <div class="name-row">
         <div class="field">
-          <label for="first_name">First name</label>
+          <label for="first_name">{{ __('First name') }}</label>
           <input type="text" name="first_name" id="first_name" value="{{ old('first_name', $user->first_name) }}" class="@error('first_name') error @enderror" required>
           @error('first_name') <span class="field-error">{{ $message }}</span> @enderror
         </div>
         <div class="field">
-          <label for="middle_initial">M.I. <span class="opt">optional</span></label>
+          <label for="middle_initial">{{ __('M.I.') }} <span class="opt">{{ __('optional') }}</span></label>
           <input type="text" name="middle_initial" id="middle_initial" maxlength="5" value="{{ old('middle_initial', $user->middle_initial) }}" class="@error('middle_initial') error @enderror">
           @error('middle_initial') <span class="field-error">{{ $message }}</span> @enderror
         </div>
         <div class="field">
-          <label for="last_name">Last name</label>
+          <label for="last_name">{{ __('Last name') }}</label>
           <input type="text" name="last_name" id="last_name" value="{{ old('last_name', $user->last_name) }}" class="@error('last_name') error @enderror" required>
           @error('last_name') <span class="field-error">{{ $message }}</span> @enderror
         </div>
       </div>
 
       <div class="field">
-        <label for="contact_number">Contact number <span class="opt">optional</span></label>
+        <label for="contact_number">{{ __('Contact number') }} <span class="opt">{{ __('optional') }}</span></label>
         <input type="text" name="contact_number" id="contact_number" placeholder="e.g. 0917 123 4567" value="{{ old('contact_number', $user->contact_number) }}" class="@error('contact_number') error @enderror">
         @error('contact_number') <span class="field-error">{{ $message }}</span> @enderror
       </div>
 
       <div class="field">
-        <label for="email">Email</label>
+        <label for="email">{{ __('Email') }}</label>
         <input type="email" id="email" value="{{ $user->email }}" readonly>
       </div>
 
-      <button type="submit" class="btn">Save changes</button>
+      <button type="submit" class="btn">{{ __('Save changes') }}</button>
     </form>
   </div>
 
   <div class="card">
-    <p class="card-title">Change password</p>
-    <p class="card-sub">Enter your current password to set a new one.</p>
+    <p class="card-title">{{ __('Change password') }}</p>
+    <p class="card-sub">{{ __('Enter your current password to set a new one.') }}</p>
 
     @if ($errors->any() && $errors->hasAny(['current_password', 'password']))
       <div class="form-error-banner">{{ $errors->first() }}</div>
@@ -81,29 +81,29 @@
       @method('PUT')
 
       <div class="field">
-        <label for="current_password">Current password</label>
-        <input type="password" name="current_password" id="current_password" placeholder="Your current password" class="@error('current_password') error @enderror" required>
+        <label for="current_password">{{ __('Current password') }}</label>
+        <input type="password" name="current_password" id="current_password" placeholder="{{ __('Your current password') }}" class="@error('current_password') error @enderror" required>
         @error('current_password') <span class="field-error">{{ $message }}</span> @enderror
       </div>
       <div class="field">
-        <label for="password">New password</label>
-        <input type="password" name="password" id="password" placeholder="At least 8 characters" class="@error('password') error @enderror" required>
+        <label for="password">{{ __('New password') }}</label>
+        <input type="password" name="password" id="password" placeholder="{{ __('At least 8 characters') }}" class="@error('password') error @enderror" required>
         @error('password') <span class="field-error">{{ $message }}</span> @enderror
       </div>
       <div class="field">
-        <label for="password_confirmation">Confirm new password</label>
-        <input type="password" name="password_confirmation" id="password_confirmation" placeholder="Type your new password again" required>
+        <label for="password_confirmation">{{ __('Confirm new password') }}</label>
+        <input type="password" name="password_confirmation" id="password_confirmation" placeholder="{{ __('Type your new password again') }}" required>
       </div>
 
-      <button type="submit" class="btn">Change password</button>
+      <button type="submit" class="btn">{{ __('Change password') }}</button>
     </form>
   </div>
 </div>
 
 {{-- Where to read what this account agreed to. The wording lives on the legal pages; this only links to them. --}}
 <div class="card" style="margin-top:16px">
-  <p class="card-title">Privacy and terms</p>
-  <p class="card-sub">What TaraBasa AI keeps, what you agreed to, and how to ask for something to be removed.</p>
+  <p class="card-title">{{ __('Privacy and terms') }}</p>
+  <p class="card-sub">{{ __('What TaraBasa AI keeps, what you agreed to, and how to ask for something to be removed.') }}</p>
   <p style="margin:0">
     <a href="{{ route('privacy') }}">Privacy Policy</a> &nbsp;&middot;&nbsp;
     <a href="{{ route('terms') }}">Terms of Use</a> &nbsp;&middot;&nbsp;
@@ -115,23 +115,23 @@
 
 {{-- Archive my account. Hidden and signed out everywhere; signing in again brings it back. ArchiveService holds the rules; erasing for good is the Admin's, on a written request. --}}
 <div class="card erase-card" id="archive" style="margin-top:16px">
-  <p class="card-title">Archive my account</p>
+  <p class="card-title">{{ __('Archive my account') }}</p>
   <ul class="erase-list">
     @foreach ($archive['lines'] as $line)<li>{{ $line }}</li>@endforeach
   </ul>
-  <button type="button" class="btn ghost" id="openErase">Archive my account</button>
+  <button type="button" class="btn ghost" id="openErase">{{ __('Archive my account') }}</button>
 </div>
 
 <dialog id="eraseDlg" class="qr-dlg pin-dlg" aria-labelledby="erase-title">
   <div class="qr-in pin-in">
-    <button type="button" class="qr-x" data-qr-close aria-label="Close">@include('learner._badge-icon', ['icon' => 'x', 'class' => 'ico'])</button>
-    <h3 id="erase-title">Archive your account?</h3>
-    <p class="pin-lead">You will be signed out everywhere. Sign in again to bring it back.</p>
+    <button type="button" class="qr-x" data-qr-close aria-label="{{ __('Close') }}">@include('learner._badge-icon', ['icon' => 'x', 'class' => 'ico'])</button>
+    <h3 id="erase-title">{{ __('Archive your account?') }}</h3>
+    <p class="pin-lead">{{ __('You will be signed out everywhere. Sign in again to bring it back.') }}</p>
     <form method="POST" action="{{ route('profile.archive') }}" class="erase-form" autocomplete="off">
       @csrf
       <div class="qr-actions">
-        <button type="submit" class="btn small" data-erase-submit>Archive my account</button>
-        <button type="button" class="btn ghost small" data-qr-close>Cancel</button>
+        <button type="submit" class="btn small" data-erase-submit>{{ __('Archive my account') }}</button>
+        <button type="button" class="btn ghost small" data-qr-close>{{ __('Cancel') }}</button>
       </div>
     </form>
   </div>
@@ -139,7 +139,7 @@
 
 <form method="POST" action="{{ route('logout') }}" class="phone-only" style="margin-top:22px">
   @csrf
-  <button type="submit" class="btn ghost">@include('learner._badge-icon', ['icon' => 'sign-out', 'class' => 'ico']) Log out</button>
+  <button type="submit" class="btn ghost">@include('learner._badge-icon', ['icon' => 'sign-out', 'class' => 'ico']) {{ __('Log out') }}</button>
 </form>
 @endsection
 
@@ -154,7 +154,7 @@
     if (dlg.hasAttribute('data-open')) { dlg.showModal(); }
     var form = dlg.querySelector('.erase-form');
     var submit = form.querySelector('[data-erase-submit]');
-    form.addEventListener('submit', function () { submit.disabled = true; submit.textContent = 'Working...'; });
+    form.addEventListener('submit', function () { submit.disabled = true; submit.textContent = {{ \Illuminate\Support\Js::from(__('Working...')) }}; });
   })();
 
   // A real saving state on each form, so a second tap cannot double submit.
@@ -163,7 +163,7 @@
       var button = form.querySelector('button[type="submit"]');
       if (!button) { return; }
       button.disabled = true;
-      button.textContent = 'Saving';
+      button.textContent = {{ \Illuminate\Support\Js::from(__('Saving')) }};
     });
   });
 </script>

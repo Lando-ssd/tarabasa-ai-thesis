@@ -4,12 +4,12 @@
 --}}
 @if ($archived->isNotEmpty())
   <div class="card arch-card">
-    <div class="eyebrow">Archived children</div>
+    <div class="eyebrow">{{ __('Archived children') }}</div>
     <div class="list">
       @foreach ($archived as $a)
         <div class="item">
-          <span class="item-body"><span class="item-title">{{ $a->first_name }}</span><span class="item-sub">Archived {{ $a->archived_at->timezone('Asia/Manila')->format('M j, Y') }}. Readings and badges are kept.</span></span>
-          <form method="POST" action="{{ route('parent.children.restore', $a) }}">@csrf<button type="submit" class="btn ghost small">@include('learner._badge-icon', ['icon' => 'arrow-counter-clockwise', 'class' => 'ico']) Restore</button></form>
+          <span class="item-body"><span class="item-title">{{ $a->first_name }}</span><span class="item-sub">{{ __('Archived :date. Readings and badges are kept.', ['date' => $a->archived_at->timezone('Asia/Manila')->format('M j, Y')]) }}</span></span>
+          <form method="POST" action="{{ route('parent.children.restore', $a) }}">@csrf<button type="submit" class="btn ghost small">@include('learner._badge-icon', ['icon' => 'arrow-counter-clockwise', 'class' => 'ico']) {{ __('Restore') }}</button></form>
         </div>
       @endforeach
     </div>

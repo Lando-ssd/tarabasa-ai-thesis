@@ -1,9 +1,15 @@
+@php
+  $screen = \App\Services\ParentScreenSettings::of(auth()->user());
+  // The child's name replaces these words as it is typed (class child-name-ref), in whichever language the screen is.
+  $child = '<span class="child-name-ref">'.e(__('your child')).'</span>';
+  $childStart = '<span class="child-name-ref">'.e(__('Your child')).'</span>';
+@endphp
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ $screen['language'] }}" data-text="{{ $screen['textSize'] }}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Add your child | TaraBasa AI</title>
+<title>{{ __('Add your child') }} | TaraBasa AI</title>
 <link rel="stylesheet" href="{{ asset('css/fonts.css') }}?v={{ substr(md5_file(public_path('css/fonts.css')), 0, 10) }}">
 <link href="{{ asset('vendor/cropper-1.6.2.min.css') }}" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('css/parent-focus.css') }}?v={{ substr(md5_file(public_path('css/parent-focus.css')), 0, 12) }}">
@@ -12,12 +18,12 @@
 <div class="shell">
   <a href="{{ route('parent.children.index') }}" class="back-link" id="backLink">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    Back
+    {{ __('Back') }}
   </a>
 
   <div class="progress-wrap" id="progressWrap">
     <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:25%"></div></div>
-    <div class="progress-label" id="progressLabel">Step 1 of 4</div>
+    <div class="progress-label" id="progressLabel">{{ __('Step :n of :total', ['n' => 1, 'total' => 4]) }}</div>
   </div>
 
   <div class="card">
@@ -33,53 +39,43 @@
       @endif
 
       <div class="step" id="step1">
-        <div class="step-eyebrow">Let's get started</div>
-        <h1>What's your child's name?</h1>
-        <p class="sub">This is how they'll appear on your dashboard and to their teacher.</p>
+        <div class="step-eyebrow">{{ __("Let's get started") }}</div>
+        <h1>{{ __("What's your child's name?") }}</h1>
+        <p class="sub">{{ __("This is how they'll appear on your dashboard and to their teacher.") }}</p>
         <div class="name-row">
           <div class="field full">
-            <label for="first_name">First name</label>
+            <label for="first_name">{{ __('First name') }}</label>
             <input type="text" name="first_name" id="first_name" placeholder="e.g. Miguel" value="{{ old('first_name') }}">
             @error('first_name') <div class="field-error">{{ $message }}</div> @enderror
           </div>
           <div class="field">
-            <label for="middle_name">Middle name <span class="optional-tag">optional</span></label>
+            <label for="middle_name">{{ __('Middle name') }} <span class="optional-tag">{{ __('optional') }}</span></label>
             <input type="text" name="middle_name" id="middle_name" placeholder="e.g. Santos" value="{{ old('middle_name') }}">
           </div>
           <div class="field">
-            <label for="last_name">Last name</label>
+            <label for="last_name">{{ __('Last name') }}</label>
             <input type="text" name="last_name" id="last_name" placeholder="e.g. Cruz" value="{{ old('last_name') }}">
             @error('last_name') <div class="field-error">{{ $message }}</div> @enderror
           </div>
         </div>
         <div class="field">
-          <label for="grade_level">Grade level</label>
+          <label for="grade_level">{{ __('Grade level') }}</label>
           <select name="grade_level" id="grade_level">
-            <option value="Grade 1">Grade 1</option>
-            <option value="Grade 2">Grade 2</option>
-            <option value="Grade 3">Grade 3</option>
+            <option value="Grade 1">{{ __('Grade 1') }}</option>
+            <option value="Grade 2">{{ __('Grade 2') }}</option>
+            <option value="Grade 3">{{ __('Grade 3') }}</option>
           </select>
-        </div>
-        <div class="field">
-          <label for="home_language">Language spoken at home <span class="optional-tag">optional</span></label>
-          <select name="home_language" id="home_language">
-            <option value="">Choose one</option>
-            @foreach (\App\Http\Controllers\LearnerController::HOME_LANGUAGES as $lang)
-              <option value="{{ $lang }}" @selected(old('home_language') === $lang)>{{ $lang }}</option>
-            @endforeach
-          </select>
-          <p class="field-hint">Helps us understand how much English your child hears at home. It does not change the activities.</p>
         </div>
       </div>
 
       <div class="step step-hidden" id="step2">
-        <div class="step-eyebrow">Give them an identity</div>
-        <h1>Choose an avatar</h1>
-        <p class="sub">Pick a character for <span class="child-name-ref">your child</span>, or use a real photo instead.</p>
+        <div class="step-eyebrow">{{ __('Give them an identity') }}</div>
+        <h1>{{ __('Choose an avatar') }}</h1>
+        <p class="sub">{!! __('Pick a character for :child, or use a real photo instead.', ['child' => $child]) !!}</p>
 
         <div class="avatar-mode-toggle">
-          <button type="button" class="mode-tab selected" id="modePresetTab">Choose a character</button>
-          <button type="button" class="mode-tab" id="modePhotoTab">Upload a photo</button>
+          <button type="button" class="mode-tab selected" id="modePresetTab">{{ __('Choose a character') }}</button>
+          <button type="button" class="mode-tab" id="modePhotoTab">{{ __('Upload a photo') }}</button>
         </div>
 
         <div id="presetPanel">
@@ -94,22 +90,22 @@
           <div id="photoPickPrompt">
             <button type="button" class="photo-toggle" id="photoPickBtn">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M8 5l1.3-2h5.4L16 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              Choose a photo from your device
+              {{ __('Choose a photo from your device') }}
             </button>
             <input type="file" id="photoPicker" accept="image/jpeg,image/png,image/webp" style="display:none;">
           </div>
 
           <div id="cropPanel" class="step-hidden">
-            <div class="cropper-frame"><img id="cropperImage" src="" alt="Photo to crop"></div>
+            <div class="cropper-frame"><img id="cropperImage" src="" alt="{{ __('Photo to crop') }}"></div>
             <div class="photo-actions">
-              <button type="button" class="btn-primary-sm" id="useCropBtn">Use This Photo</button>
-              <button type="button" class="btn-ghost-sm" id="retakeBtn">Choose Different Photo</button>
+              <button type="button" class="btn-primary-sm" id="useCropBtn">{{ __('Use this photo') }}</button>
+              <button type="button" class="btn-ghost-sm" id="retakeBtn">{{ __('Choose a different photo') }}</button>
             </div>
           </div>
 
           <div id="photoPreviewPanel" class="step-hidden" style="text-align:center;">
-            <img id="photoPreviewImg" src="" alt="Cropped preview" class="photo-preview-circle">
-            <button type="button" class="btn-ghost-sm" id="changePhotoBtn" style="flex:none; padding-left:18px; padding-right:18px;">Choose a Different Photo</button>
+            <img id="photoPreviewImg" src="" alt="{{ __('Cropped preview') }}" class="photo-preview-circle">
+            <button type="button" class="btn-ghost-sm" id="changePhotoBtn" style="flex:none; padding-left:18px; padding-right:18px;">{{ __('Choose a different photo') }}</button>
           </div>
 
           <div class="field-error" id="photoError" style="display:none;"></div>
@@ -120,37 +116,37 @@
       </div>
 
       <div class="step step-hidden" id="step3">
-        <div class="step-eyebrow">Getting to know them</div>
-        <h1>What helps <span class="child-name-ref">your child</span> learn?</h1>
-        <p class="sub">Both are optional. They help the teacher get to know <span class="child-name-ref">your child</span>.</p>
+        <div class="step-eyebrow">{{ __('Getting to know them') }}</div>
+        <h1>{!! __('What helps :child learn?', ['child' => $child]) !!}</h1>
+        <p class="sub">{!! __('Both are optional. They help the teacher get to know :child.', ['child' => $child]) !!}</p>
         <div class="check-note">
-          <b>You do not need to describe how <span class="child-name-ref">your child</span> reads.</b>
-          <span><span class="child-name-ref">Your child</span> does a short reading check on their own account the first time they sign in: letters, then words, then short stories with questions. Their reading level comes only from that check, and you will see how it was worked out.</span>
+          <b>{!! __('You do not need to describe how :child reads.', ['child' => $child]) !!}</b>
+          <span>{!! __(':start does a short reading check on their own account the first time they sign in: letters, then words, then short stories with questions. Their reading level comes only from that check, and you will see how it was worked out.', ['start' => $childStart]) !!}</span>
         </div>
 
         <div class="field">
-          <label>What helps <span class="child-name-ref">your child</span> most? <span class="optional-tag">choose any</span></label>
+          <label>{!! __('What helps :child most?', ['child' => $child]) !!} <span class="optional-tag">{{ __('choose any') }}</span></label>
           <div class="chiprow" id="supportChips">
             @foreach (\App\Http\Controllers\LearnerController::SUPPORTS as $key => $label)
-              <label class="chip"><input type="checkbox" name="supports[]" value="{{ $key }}"><span>{{ $label }}</span></label>
+              <label class="chip"><input type="checkbox" name="supports[]" value="{{ $key }}"><span>{{ __($label) }}</span></label>
             @endforeach
           </div>
-          <p class="field-hint">These switch on supports such as voice help and hints. They do not decide the activities.</p>
+          <p class="field-hint">{{ __('These switch on supports such as voice help and hints. They do not decide the activities.') }}</p>
         </div>
         <div class="field">
-          <label>Topics <span class="child-name-ref">your child</span> likes <span class="optional-tag">choose any</span></label>
+          <label>{!! __('Topics :child likes', ['child' => $child]) !!} <span class="optional-tag">{{ __('choose any') }}</span></label>
           <div class="chiprow" id="interestChips">
             @foreach (\App\Http\Controllers\LearnerController::INTERESTS as $key => $label)
-              <label class="chip"><input type="checkbox" name="interests[]" value="{{ $key }}"><span>{{ $label }}</span></label>
+              <label class="chip"><input type="checkbox" name="interests[]" value="{{ $key }}"><span>{{ __($label) }}</span></label>
             @endforeach
           </div>
         </div>
       </div>
 
       <div class="step step-hidden" id="step4">
-        <div class="step-eyebrow">Last step</div>
-        <h1>Set a 4-digit PIN</h1>
-        <p class="sub"><span class="child-name-ref">Your child</span> will use this PIN, along with their avatar, to open their own dashboard, with no typing needed. Not four of the same number (1111) and not a run (1234 or 4321).</p>
+        <div class="step-eyebrow">{{ __('Last step') }}</div>
+        <h1>{{ __('Set a 4 digit PIN') }}</h1>
+        <p class="sub">{!! __(':start will use this PIN, along with their avatar, to open their own dashboard, with no typing needed. Not four of the same number (1111) and not a run (1234 or 4321).', ['start' => $childStart]) !!}</p>
         <div class="pin-boxes" id="pinBoxes">
           <div class="pin-box" data-i="0"></div>
           <div class="pin-box" data-i="1"></div>
@@ -159,9 +155,9 @@
         </div>
         <input type="tel" inputmode="numeric" maxlength="4" class="pin-hidden-input" id="pinInput">
         <input type="hidden" name="pin" id="pin">
-        <p class="sub" style="text-align:center; margin:6px 0 0;">Tap the boxes above to enter a PIN</p>
+        <p class="sub" style="text-align:center; margin:6px 0 0;">{{ __('Tap the boxes above to enter a PIN') }}</p>
 
-        <div class="pin-label">Confirm PIN</div>
+        <div class="pin-label">{{ __('Confirm PIN') }}</div>
         <div class="pin-boxes" id="pinBoxesConfirm">
           <div class="pin-box" data-i="0"></div>
           <div class="pin-box" data-i="1"></div>
@@ -170,7 +166,7 @@
         </div>
         <input type="tel" inputmode="numeric" maxlength="4" class="pin-hidden-input" id="pinConfirmInput">
         <input type="hidden" name="pin_confirmation" id="pin_confirmation">
-        <div class="field-error" id="pinMismatchError" style="text-align:center; display:none;">PINs don't match. Try again.</div>
+        <div class="field-error" id="pinMismatchError" style="text-align:center; display:none;">{{ __("PINs don't match. Try again.") }}</div>
 
         {{-- The parent's consent for the child's information (what exactly is in resources/views/legal/consent.blade.php). Required: nothing is
              kept without it. The photo has its own box, shown only when a photo was chosen. --}}
@@ -185,9 +181,9 @@
       </div>
 
       <div class="nav-row" id="navRow">
-        <button type="button" class="btn btn-ghost" id="prevBtn">Back</button>
-        <button type="button" class="btn btn-primary" id="nextBtn">Next</button>
-        <button type="submit" class="btn btn-primary step-hidden" id="submitBtn">Complete setup</button>
+        <button type="button" class="btn btn-ghost" id="prevBtn">{{ __('Back') }}</button>
+        <button type="button" class="btn btn-primary" id="nextBtn">{{ __('Next') }}</button>
+        <button type="submit" class="btn btn-primary step-hidden" id="submitBtn">{{ __('Complete setup') }}</button>
       </div>
     </form>
   </div>
@@ -197,6 +193,24 @@
 <script>
   let step = 1;
   const totalSteps = 4;
+  // The words this page writes itself, in the chosen language.
+  const WORDS = {{ \Illuminate\Support\Js::from([
+    'child' => __('your child'),
+    'step' => __('Step :n of :total'),
+    'photoType' => __('Please choose a JPG, PNG, or WEBP image.'),
+    'photoSize' => __('That photo is larger than 2MB. Please choose a smaller one.'),
+    'names' => __('Please enter at least a first and last name.'),
+    'firstLetters' => __('First name may only contain letters, spaces, hyphens, and apostrophes, and no numbers.'),
+    'lastLetters' => __('Last name may only contain letters, spaces, hyphens, and apostrophes, and no numbers.'),
+    'crop' => __('Please finish cropping your photo, or switch back to "Choose a character".'),
+    'pinShort' => __('Please enter a 4 digit PIN.'),
+    'pinSame' => __('Choose a PIN that is not four of the same number, like 1111.'),
+    'pinRun' => __('Choose a PIN that is not a run of numbers, like 1234 or 4321.'),
+    'pinMatch' => __("PINs don't match. Try again."),
+    'consent' => __("Please tick the box to confirm you are this child's parent or guardian and you agree."),
+    'photoConsent' => __('Please tick the photo box, or go back and choose a character instead.'),
+    'creating' => __('Creating profile…'),
+  ]) }};
   const stepsEls = { 1: step1, 2: step2, 3: step3, 4: step4 };
 
   // Interest and support chips.
@@ -261,11 +275,11 @@
     // Client-side checks are just fast feedback — the server re-validates
     // the actual uploaded file's real content and size regardless.
     if (!ALLOWED_PHOTO_TYPES.includes(file.type)) {
-      showPhotoError('Please choose a JPG, PNG, or WEBP image.');
+      showPhotoError(WORDS.photoType);
       return;
     }
     if (file.size > MAX_PHOTO_BYTES) {
-      showPhotoError('That photo is larger than 2MB. Please choose a smaller one.');
+      showPhotoError(WORDS.photoSize);
       return;
     }
 
@@ -331,7 +345,7 @@
 
   function updateChildNameRefs(){
     const fn = document.getElementById('first_name').value.trim();
-    const displayName = fn || 'your child';
+    const displayName = fn || WORDS.child;
     document.querySelectorAll('.child-name-ref').forEach(el => el.textContent = displayName);
     // "Miguel's" vs "James'" — the possessive form needs its own logic,
     // not just a straight name substitution, or the sentence breaks
@@ -371,7 +385,7 @@
     target.classList.add('step-enter');
 
     progressFill.style.width = (n / totalSteps * 100) + '%';
-    progressLabel.textContent = `Step ${n} of ${totalSteps}`;
+    progressLabel.textContent = WORDS.step.replace(':n', n).replace(':total', totalSteps);
     prevBtn.style.visibility = n === 1 ? 'hidden' : 'visible';
     // On a phone the first step has no Back button at all, so Next can use the whole row (the stylesheet decides; elsewhere Back only hides).
     document.getElementById('navRow').classList.toggle('is-first', n === 1);
@@ -391,27 +405,27 @@
     if (n === 1){
       const fn = document.getElementById('first_name').value.trim();
       const ln = document.getElementById('last_name').value.trim();
-      if (!fn || !ln){ showInlineError('Please enter at least a first and last name.'); return false; }
-      if (!NAME_REGEX.test(fn)){ showInlineError('First name may only contain letters, spaces, hyphens, and apostrophes, and no numbers.'); return false; }
-      if (!NAME_REGEX.test(ln)){ showInlineError('Last name may only contain letters, spaces, hyphens, and apostrophes, and no numbers.'); return false; }
+      if (!fn || !ln){ showInlineError(WORDS.names); return false; }
+      if (!NAME_REGEX.test(fn)){ showInlineError(WORDS.firstLetters); return false; }
+      if (!NAME_REGEX.test(ln)){ showInlineError(WORDS.lastLetters); return false; }
     }
     if (n === 2){
       if (avatarMode === 'photo' && !photoReady){
-        showInlineError('Please finish cropping your photo, or switch back to "Choose a character".');
+        showInlineError(WORDS.crop);
         return false;
       }
     }
     if (n === 4){
       const pin = document.getElementById('pin').value;
       const confirm = document.getElementById('pin_confirmation').value;
-      if (pin.length < 4){ showInlineError('Please enter a 4-digit PIN.'); return false; }
+      if (pin.length < 4){ showInlineError(WORDS.pinShort); return false; }
       // The same two rules the server has for a PIN (App\Support\PinRules): not four of the same number, not a straight run.
       const digits = pin.split('').map(Number);
-      if (new Set(digits).size === 1){ showInlineError('Choose a PIN that is not four of the same number, like 1111.'); return false; }
-      if (digits.every((v, i) => i === 0 || v === digits[i - 1] + 1) || digits.every((v, i) => i === 0 || v === digits[i - 1] - 1)){ showInlineError('Choose a PIN that is not a run of numbers, like 1234 or 4321.'); return false; }
-      if (confirm.length < 4 || confirm !== pin){ showInlineError("PINs don't match. Try again."); return false; }
-      if (!document.getElementById('parent_consent').checked){ showInlineError("Please tick the box to confirm you are this child's parent or guardian and you agree."); return false; }
-      if (avatarMode === 'photo' && photoReady && !document.getElementById('photo_consent').checked){ showInlineError('Please tick the photo box, or go back and choose a character instead.'); return false; }
+      if (new Set(digits).size === 1){ showInlineError(WORDS.pinSame); return false; }
+      if (digits.every((v, i) => i === 0 || v === digits[i - 1] + 1) || digits.every((v, i) => i === 0 || v === digits[i - 1] - 1)){ showInlineError(WORDS.pinRun); return false; }
+      if (confirm.length < 4 || confirm !== pin){ showInlineError(WORDS.pinMatch); return false; }
+      if (!document.getElementById('parent_consent').checked){ showInlineError(WORDS.consent); return false; }
+      if (avatarMode === 'photo' && photoReady && !document.getElementById('photo_consent').checked){ showInlineError(WORDS.photoConsent); return false; }
     }
     return true;
   }
@@ -431,7 +445,7 @@
   document.getElementById('wizardForm').addEventListener('submit', function (e) {
     if (!validateStep(4)) { e.preventDefault(); return; }
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Creating profile…';
+    submitBtn.textContent = WORDS.creating;
   });
 
   showStep(1);

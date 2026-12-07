@@ -3,9 +3,9 @@
   @foreach (['Teacher' => 'Teacher assigned sessions', 'Parent' => 'Parent started sessions'] as $source => $label)
     @php $avg = $sourceSummary[$source]['avg_accuracy']; @endphp
     <div class="card">
-      <div class="label">{{ $label }}</div>
+      <div class="label">{{ __($label) }}</div>
       <div class="value">{{ $sourceSummary[$source]['count'] }}</div>
-      <div class="avg">Average score: {{ $avg !== null ? $avg.'%' : 'not yet' }}</div>
+      <div class="avg">{{ __('Average score: :score', ['score' => $avg !== null ? $avg.'%' : __('not yet')]) }}</div>
     </div>
   @endforeach
 </div>

@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text as PlainText, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { ParentChild, ParentLevel } from '../api';
 import { Avatar } from '../ui';
 import { TonePill, type Tone } from '../teacher/kit';
 import { colors, fonts, size, space } from '../theme';
 import { s } from '../scale';
+import { t, Text } from '../lang';
 
 // Small pieces the Parent screens share, on top of the Teacher kit (rows, tags, loading), so a child looks the same everywhere.
 
@@ -26,9 +27,9 @@ const STEP_PALETTE: Record<number, { bg: string; fg: string }> = {
 export function LevelPill({ level }: { level: ParentLevel }) {
   // A server from before the four steps sends the school's words in label and short, drawn the old way.
   if (level.stepNumber === undefined) {
-    return <TonePill text={level.short === 'Not checked' ? 'First check not done' : level.short} tone={BAND_TONE[level.band] ?? 'grey'} />;
+    return <TonePill text={level.short === 'Not checked' ? t('First check not done') : level.short} tone={BAND_TONE[level.band] ?? 'grey'} />;
   }
-  if (!level.stepNumber) return <TonePill text="First check not done" tone="grey" />;
+  if (!level.stepNumber) return <TonePill text={t('First check not done')} tone="grey" />;
   return <TonePill text={level.name ?? level.short} tone="grey" palette={STEP_PALETTE[level.stepNumber]} />;
 }
 
@@ -42,7 +43,7 @@ export function ChildFace({ child, px = s(48) }: { child: Pick<ParentChild, 'ava
   if (!child.avatar) return <Avatar name={child.firstName} px={px} />;
   return (
     <View style={[st.face, { width: px, height: px, borderRadius: px / 2 }]} accessible={false}>
-      <Text style={{ fontSize: px * 0.55, lineHeight: px * 0.7 }}>{child.avatar}</Text>
+      <PlainText style={{ fontSize: px * 0.55, lineHeight: px * 0.7 }}>{child.avatar}</PlainText>
     </View>
   );
 }
@@ -62,7 +63,7 @@ export function ChildChips({ children, selected, onPick }: { children: ParentChi
             key={c.id}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
-            accessibilityLabel={`${c.firstName}${c.flagged ? ', needs a look' : ''}`}
+            accessibilityLabel={`${c.firstName}${c.flagged ? `, ${t('needs a look')}` : ''}`}
             onPress={() => onPick(c.id)}
             style={[st.chip, on && st.chipOn]}
           >

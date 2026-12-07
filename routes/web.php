@@ -79,7 +79,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
 // screens — ownership (recipient_user_id === current user) is checked
 // inside the controller itself, so this only needs a real session, not a
 // specific role.
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'parent.language'])->group(function () {
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
     Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.mark-all-read');
 
@@ -315,7 +315,10 @@ Route::middleware(['auth', 'teacher'])->prefix('teacher')->name('teacher.')->gro
 // Learner Account Creation — Parent Actor Prompt Steps 3-5. A Parent's own
 // account has zero verification gate (unlike Teacher), so there's no
 // active/pending split here — every mutating action here needs only 'parent'.
-Route::middleware(['auth', 'parent'])->prefix('parent')->name('parent.')->group(function () {
+Route::middleware(['auth', 'parent', 'parent.language'])->prefix('parent')->name('parent.')->group(function () {
+    // The language and text size of the parent's own screens.
+    Route::post('/preferences', [\App\Http\Controllers\ParentScreenController::class, 'update'])->name('preferences');
+
     Route::get('/children', [LearnerController::class, 'index'])->name('children.index');
     Route::get('/children/create', [LearnerController::class, 'create'])->name('children.create');
     Route::post('/children', [LearnerController::class, 'store'])->name('children.store');

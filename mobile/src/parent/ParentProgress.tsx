@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import * as api from '../api';
 import { AccountAvatar } from '../AccountAvatar';
 import { Avatar, H2, Icon, P, Panel, Screen, Small } from '../ui';
@@ -7,6 +7,7 @@ import { Card, ChildChips, ChildFace, LevelPill, Meter } from './kit';
 import { Reading } from './ParentHome';
 import { colors, fonts, space } from '../theme';
 import { s } from '../scale';
+import { t, Text } from '../lang';
 
 type Props = {
   account: api.Account;
@@ -29,10 +30,10 @@ export function ParentProgress({ account, childId, onPick, refreshKey, onProfile
   return (
     <Screen withTabBar>
       <TopBar
-        title="Progress"
-        sub={c ? `${c.firstName}, ${c.readings} ${c.readings === 1 ? 'reading' : 'readings'} so far` : undefined}
+        title={t('Progress')}
+        sub={c ? t(c.readings === 1 ? ':name, 1 reading so far' : ':name, :count readings so far', { name: c.firstName, count: c.readings }) : undefined}
         right={
-          <Pressable accessibilityRole="button" accessibilityLabel="My profile" onPress={onProfile} style={st.profile}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('My profile')} onPress={onProfile} style={st.profile}>
             <AccountAvatar account={account} px={s(44)}>
               <Avatar name={account.firstName} px={s(44)} />
             </AccountAvatar>
@@ -44,7 +45,7 @@ export function ParentProgress({ account, childId, onPick, refreshKey, onProfile
         {!data ? (
           <Loading error={error} onRetry={reload} text="Getting the progress" />
         ) : !c ? (
-          <P style={{ textAlign: 'center', paddingVertical: space[24] }}>Add a child to see how they are reading.</P>
+          <P style={{ textAlign: 'center', paddingVertical: space[24] }}>{t('Add a child to see how they are reading.')}</P>
         ) : (
           <>
             <ChildChips children={data.children} selected={data.selected} onPick={onPick} />
@@ -53,27 +54,27 @@ export function ParentProgress({ account, childId, onPick, refreshKey, onProfile
               <View style={st.who}>
                 <ChildFace child={c} px={s(52)} />
                 <View style={{ flex: 1, gap: space[4] }}>
-                  <H2>{c.level.stepNumber === undefined ? 'Reading level' : 'Reading step'}</H2>
+                  <H2>{c.level.stepNumber === undefined ? t('Reading level') : t('Reading step')}</H2>
                   <LevelPill level={c.level} />
                 </View>
               </View>
               <P style={{ color: colors.ink }}>{c.level.plain}</P>
               {c.level.step ? <Small>{c.level.step}</Small> : null}
               {c.level.stepNumber === undefined ? (
-                <Small>Levels follow the Department of Education's reading levels (Phil-IRI). They describe where reading is today, not what a child can become.</Small>
+                <Small>{t("Levels follow the Department of Education's reading levels (Phil-IRI). They describe where reading is today, not what a child can become.")}</Small>
               ) : (
-                <Small>{`These are the same four steps ${c.firstName} sees on their own Home screen: Letter Explorer, Word Builder, Sentence Reader and Story Reader.`}</Small>
+                <Small>{t('These are the same four steps :name sees on their own Home screen: Letter Explorer, Word Builder, Sentence Reader and Story Reader.', { name: c.firstName })}</Small>
               )}
             </Card>
 
             {c.home ? (
               <Panel style={{ gap: space[8] }}>
-                <H2>Practise at home</H2>
-                <P style={{ color: colors.ink }}>{c.home.say}</P>
+                <H2>{t('Practise at home')}</H2>
+                <P style={{ color: colors.ink }}>{t(':name :say.', { name: c.firstName, say: c.home.say })}</P>
                 <P style={{ color: colors.ink }}>{c.home.tip}</P>
                 {c.home.words.length > 0 ? (
                   <View style={{ gap: space[6] }}>
-                    <Small>Words to practise together</Small>
+                    <Small>{t('Words to practise together')}</Small>
                     <View style={st.words}>
                       {c.home.words.map((w) => (
                         <TonePill key={w} text={w} tone="amber" />
@@ -82,35 +83,36 @@ export function ParentProgress({ account, childId, onPick, refreshKey, onProfile
                   </View>
                 ) : null}
                 <Small>
-                  {c.home.early ? 'This is early, from only a few readings. ' : ''}Practises {c.home.codeText} ({c.home.code}).
+                  {c.home.early ? `${t('This is early, from only a few readings.')} ` : ''}
+                  {t('Practises :skill', { skill: c.home.codeText })} ({c.home.code}).
                 </Small>
               </Panel>
             ) : null}
 
             <View style={{ flexDirection: 'row', gap: space[10] }}>
-              <Tile value={c.summary.dayStreak} label="Days in a row" />
-              <Tile value={`${c.summary.weeklyCount}/${c.summary.weeklyTarget}`} label="This week" />
-              <Tile value={c.summary.badgesEarned} label="Badges" />
+              <Tile value={c.summary.dayStreak} label={t('Days in a row')} />
+              <Tile value={`${c.summary.weeklyCount}/${c.summary.weeklyTarget}`} label={t('This week')} />
+              <Tile value={c.summary.badgesEarned} label={t('Badges')} />
             </View>
             <Meter value={c.summary.weeklyCount} max={c.summary.weeklyTarget} tone={c.summary.weeklyMet ? 'green' : 'blue'} />
 
             <View style={{ flexDirection: 'row', gap: space[10] }}>
-              <Source label="From your teacher" x={c.sources.teacher} />
-              <Source label="Started by you" x={c.sources.parent} />
+              <Source label={t('From your teacher')} x={c.sources.teacher} />
+              <Source label={t('Started by you')} x={c.sources.parent} />
             </View>
 
             <View style={{ gap: space[8] }}>
-              <H2>Accuracy of recent readings</H2>
+              <H2>{t('Accuracy of recent readings')}</H2>
               <Trend values={c.trend} />
             </View>
 
-            <H2>History</H2>
+            <H2>{t('History')}</H2>
             {c.history.length === 0 ? (
               <View style={{ gap: space[8] }}>
-                <Small>{`No readings yet for ${c.firstName}. Once they read something, it shows up here.`}</Small>
+                <Small>{t('No readings yet for :name. Once they read something, it shows up here.', { name: c.firstName })}</Small>
                 <Pressable accessibilityRole="button" onPress={() => go('activities')} style={st.link}>
                   <Text maxFontSizeMultiplier={1.2} style={st.linkText}>
-                    Browse extra activities
+                    {t('Browse extra activities')}
                   </Text>
                 </Pressable>
               </View>
@@ -131,22 +133,24 @@ function Source({ label, x }: { label: string; x: { count: number; average: numb
         {x.count}
       </Text>
       <Small style={{ textAlign: 'center' }}>{label}</Small>
-      <Small style={{ textAlign: 'center' }}>{x.average !== null ? `Average ${x.average}%` : 'No readings'}</Small>
+      <Small style={{ textAlign: 'center' }}>{x.average !== null ? t('Average :percent%', { percent: x.average }) : t('No readings')}</Small>
     </View>
   );
 }
 
 /** One bar for each recent reading, as tall as its accuracy. Said in words underneath, so the chart is never the only way to read it. */
 function Trend({ values }: { values: (number | null)[] }) {
-  if (values.length === 0) return <Small>The chart appears after the first reading.</Small>;
+  if (values.length === 0) return <Small>{t('The chart appears after the first reading.')}</Small>;
   const known = values.filter((v): v is number => v !== null);
   const latest = known[known.length - 1];
   const first = known[0];
   const words =
-    known.length < 2 ? `One reading so far, ${latest}%.` : latest > first ? `Up from ${first}% to ${latest}% over these readings.` : latest < first ? `Down from ${first}% to ${latest}% over these readings.` : `Steady at ${latest}% over these readings.`;
+    known.length < 2
+      ? t('One reading so far, :latest%.', { latest })
+      : t(latest > first ? 'Up from :first% to :latest% over these readings.' : latest < first ? 'Down from :first% to :latest% over these readings.' : 'Steady at :latest% over these readings.', { first, latest });
   return (
     <View style={{ gap: space[8] }}>
-      <View style={st.chart} accessible accessibilityLabel={`Accuracy of the last ${values.length} readings. ${words}`}>
+      <View style={st.chart} accessible accessibilityLabel={`${t('Accuracy of recent readings')}. ${words}`}>
         {values.map((v, i) => (
           <View key={i} style={st.barSlot}>
             <View style={[st.bar, { height: `${Math.max(4, v ?? 0)}%`, backgroundColor: (v ?? 0) >= 90 ? colors.ok : (v ?? 0) >= 70 ? colors.blue : colors.warn }]} />

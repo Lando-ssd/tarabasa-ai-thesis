@@ -22,7 +22,7 @@ class ProfileApiController extends Controller
         $validated = $request->validate($this->profile->profileRules(), $this->profile->profileMessages());
         $this->profile->updateProfile($request->user(), $validated);
 
-        return response()->json(['message' => 'Profile updated.', 'account' => $this->payload($request->user()->refresh())]);
+        return response()->json(['message' => __('Profile updated.'), 'account' => $this->payload($request->user()->refresh())]);
     }
 
     /** The person's own photo (the phone shrinks it to a square first). Only they can ever see it again; see UserPhotoController. */
@@ -31,21 +31,21 @@ class ProfileApiController extends Controller
         $request->validate($this->profile->photoRules(), $this->profile->photoMessages());
         $this->profile->setPhoto($request->user(), $request->file('photo'));
 
-        return response()->json(['message' => 'Photo saved.', 'account' => $this->payload($request->user()->refresh())]);
+        return response()->json(['message' => __('Photo saved.'), 'account' => $this->payload($request->user()->refresh())]);
     }
 
     public function removePhoto(Request $request): JsonResponse
     {
         $this->profile->removePhoto($request->user());
 
-        return response()->json(['message' => 'Photo removed.', 'account' => $this->payload($request->user()->refresh())]);
+        return response()->json(['message' => __('Photo removed.'), 'account' => $this->payload($request->user()->refresh())]);
     }
 
     public function password(Request $request): JsonResponse
     {
         $this->profile->changePassword($request->user(), $request->validate($this->profile->passwordRules()));
 
-        return response()->json(['message' => 'Password changed.']);
+        return response()->json(['message' => __('Password changed.')]);
     }
 
     public function grades(Request $request): JsonResponse
@@ -80,7 +80,7 @@ class ProfileApiController extends Controller
 
         $archive->archiveAccount($request->user());
 
-        return response()->json(['message' => 'Your account is archived. Sign in again to bring it back.']);
+        return response()->json(['message' => __('Your account is archived. Sign in again to bring it back.')]);
     }
 
     /** The same account shape sign in gives (AccountApiController), so the app can replace what it holds. */

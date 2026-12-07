@@ -1100,11 +1100,8 @@ export type ParentAlerts = { filter: 'all' | 'attention' | 'routine'; unread: nu
 export type ChildOptions = {
   grades: string[];
   avatars: string[];
-  homeLanguages: string[];
-  readingStages: { key: string; label: string }[];
   supports: { key: string; label: string }[];
   interests: { key: string; label: string }[];
-  placementQuestions: Record<string, string[]>;
 };
 
 export type NewChild = {
@@ -1113,13 +1110,8 @@ export type NewChild = {
   last_name: string;
   grade_level: string;
   avatar_id: string;
-  reading_stage: string;
-  home_language?: string;
   supports: string[];
   interests: string[];
-  q1: string;
-  q2: string;
-  q3: string;
   pin: string;
   pin_confirmation: string;
   /** The parent's consent for the child's information (the Parent and Guardian Consent notice). Nothing is kept without it. */
@@ -1186,6 +1178,18 @@ export const parentAlerts = (filter: 'all' | 'attention' | 'routine') => request
 export const markParentAlertRead = (id: number) => request<{ unread: number }>(`/api/parent/alerts/${id}/read`, json({}));
 
 export const markAllParentAlertsRead = () => request<{ unread: number }>('/api/parent/alerts/read-all', json({}));
+
+/** The parent's language and text size, the same choice as on the website. */
+export type ParentPreferences = {
+  language: string;
+  textSize: string;
+  languages: { key: string; label: string }[];
+  textSizes: { key: string; label: string; scale: number }[];
+};
+
+export const parentPreferences = () => request<ParentPreferences>('/api/parent/preferences');
+
+export const saveParentPreferences = (body: { language?: string; text_size?: string }) => request<ParentPreferences>('/api/parent/preferences', put(body));
 
 export const teacherActivities = (query: { status?: ActivityStatus; tier?: Level | null; q?: string } = {}) => {
   const params = new URLSearchParams();

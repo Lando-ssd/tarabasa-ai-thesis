@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import * as api from '../api';
 import { Segmented } from '../fields';
 import { Btn, Busy, Icon, Notice, P, Small } from '../ui';
@@ -7,6 +7,7 @@ import { TonePill, type Tone } from '../teacher/kit';
 import { Sheet } from '../teacher/ClassDanger';
 import { colors, fonts, size, space } from '../theme';
 import { s } from '../scale';
+import { t, Text } from '../lang';
 
 /**
  * Everything that opens from a shared activity, in ONE sheet whose contents change: the activity itself (its words once unlocked
@@ -44,8 +45,13 @@ const STATUS_TONE: Record<string, Tone> = { paid: 'green', pending: 'amber', can
 
 const words = (e: unknown) => {
   const fields = api.fieldErrors(e);
-  return fields.unlock ?? fields.method ?? (e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+  return fields.unlock ?? fields.method ?? (e instanceof Error ? e.message : t('Something went wrong. Please try again.'));
 };
+
+/** The server names a mistake pattern in small letters ("word endings"); the list of words has it with a capital. */
+export function patternWords(pattern: string): string {
+  return t(pattern.charAt(0).toUpperCase() + pattern.slice(1)).toLowerCase();
+}
 
 export function ActivityFlow({ view, setView, listing, learnerId, first, mode, busy, problem, onUnlock, onRate, onPaid }: Props) {
   const [payment, setPayment] = useState<api.DemoPayment | null>(null);
@@ -120,19 +126,19 @@ export function ActivityFlow({ view, setView, listing, learnerId, first, mode, b
   // ------------------------------------------------------------------ payment history
   if (view.kind === 'history') {
     return (
-      <Sheet visible title="Payment history" sub="Demo payments use pretend money" onClose={close} footer={<Btn label="Close" tone="ghost" onPress={close} />}>
+      <Sheet visible title={t('Payment history')} sub={t('Demo payments use pretend money')} onClose={close} footer={<Btn label={t('Close')} tone="ghost" onPress={close} />}>
         {failed ? <Notice text={failed} /> : null}
-        {!history && !failed ? <Busy text="Getting your payments" /> : null}
-        {history && history.length === 0 ? <P>No payments yet. When you pay for a paid activity, each attempt is listed here.</P> : null}
+        {!history && !failed ? <Busy text={t('Getting your payments')} /> : null}
+        {history && history.length === 0 ? <P>{`${t('No payments yet')}. ${t('When you pay for a paid activity, each attempt is listed here.')}`}</P> : null}
         {(history ?? []).map((p) => (
           <View key={p.reference} style={st.row}>
             <Text maxFontSizeMultiplier={1.25} style={st.rowTitle}>
               {p.activity}
             </Text>
-            <Small>{[`For ${p.child}`, p.method, `${p.amount} (${p.word})`].filter(Boolean).join(' · ')}</Small>
+            <Small>{[t('for :name', { name: p.child }), p.method, `${p.amount} (${t(p.word)})`].filter(Boolean).join(' · ')}</Small>
             <Small>{[p.reference, p.date].filter(Boolean).join(' · ')}</Small>
             <View style={{ alignSelf: 'flex-start' }}>
-              <TonePill text={p.statusLabel} tone={STATUS_TONE[p.status] ?? 'grey'} />
+              <TonePill text={t(p.statusLabel)} tone={STATUS_TONE[p.status] ?? 'grey'} />
             </View>
           </View>
         ))}
@@ -145,52 +151,52 @@ export function ActivityFlow({ view, setView, listing, learnerId, first, mode, b
   // ------------------------------------------------------------------ the demo checkout
   if (view.kind === 'checkout') {
     const chosen = methods.find((m) => m.key === method)?.name ?? '';
-    let footer: ReactNode = <Btn label="Close" tone="ghost" onPress={close} />;
+    let footer: ReactNode = <Btn label={t('Close')} tone="ghost" onPress={close} />;
     if (payment && step === 'choose') {
       footer = (
         <View style={{ gap: space[8] }}>
           {/* Kept above the buttons so a short phone never hides it. */}
-          <Label>Demo only: what should happen?</Label>
-          <Segmented options={OUTCOMES} value={outcome} onChange={setOutcome} />
-          <Btn label="Continue" tone="blue" disabled={!method || working} onPress={() => setStep('pay')} />
-          <Btn label="Cancel and go back" tone="ghost" loading={working} onPress={() => answer('cancel')} />
+          <Label>{t('Demo only: what should happen?')}</Label>
+          <Segmented options={OUTCOMES.map((o) => ({ key: o.key, label: t(o.label) }))} value={outcome} onChange={setOutcome} />
+          <Btn label={t('Continue')} tone="blue" disabled={!method || working} onPress={() => setStep('pay')} />
+          <Btn label={t('Cancel and go back')} tone="ghost" loading={working} onPress={() => answer('cancel')} />
         </View>
       );
     } else if (payment && step === 'pay') {
       footer = (
         <View style={{ gap: space[8] }}>
-          <Btn label={`Pay ${payment.amount} (pretend)`} loading={working} onPress={() => answer(outcome)} />
-          <Btn label="Choose another way" tone="ghost" disabled={working} onPress={() => setStep('choose')} />
+          <Btn label={t('Pay :amount (pretend)', { amount: payment.amount })} loading={working} onPress={() => answer(outcome)} />
+          <Btn label={t('Choose another way')} tone="ghost" disabled={working} onPress={() => setStep('choose')} />
         </View>
       );
     } else if (payment && step === 'result') {
       footer = (
         <View style={{ gap: space[8] }}>
-          {payment.status === 'paid' ? <Btn label="See the activity" onPress={() => setView({ kind: 'detail', id: listing.id })} /> : <Btn label="Try again" onPress={() => setAttempt((n) => n + 1)} />}
-          <Btn label="Done" tone="ghost" onPress={close} />
+          {payment.status === 'paid' ? <Btn label={t('See the activity')} onPress={() => setView({ kind: 'detail', id: listing.id })} /> : <Btn label={t('Try again')} onPress={() => setAttempt((n) => n + 1)} />}
+          <Btn label={t('Done')} tone="ghost" onPress={close} />
         </View>
       );
     }
 
     return (
-      <Sheet visible title="Demo checkout" sub="Pretend money only" onClose={close} footer={footer}>
-        <Notice tone="info" text="Demo mode. Pretend money only. Nothing real is charged." />
+      <Sheet visible title={t('Demo checkout')} sub={t('Pretend money only')} onClose={close} footer={footer}>
+        <Notice tone="info" text={t('Demo mode. Pretend money only. Nothing real is charged.')} />
         {failed ? <Notice text={failed} /> : null}
-        {!payment && !failed ? <Busy text="Getting the checkout ready" /> : null}
+        {!payment && !failed ? <Busy text={t('Getting the checkout ready')} /> : null}
 
         {payment && step !== 'result' ? (
           <View style={st.amountBox}>
             <Text maxFontSizeMultiplier={1.2} style={st.amount}>
               {payment.amount}
             </Text>
-            <Small style={{ textAlign: 'center' }}>{`${payment.activity} · for ${payment.child}`}</Small>
-            <Small style={{ textAlign: 'center' }}>{`Reference ${payment.reference}`}</Small>
+            <Small style={{ textAlign: 'center' }}>{`${payment.activity} · ${t('for :name', { name: payment.child })}`}</Small>
+            <Small style={{ textAlign: 'center' }}>{`${t('Reference')} ${payment.reference}`}</Small>
           </View>
         ) : null}
 
         {payment && step === 'choose' ? (
           <>
-            <Label>How do you want to pay?</Label>
+            <Label>{t('How do you want to pay?')}</Label>
             <View accessibilityRole="radiogroup" style={{ gap: space[8] }}>
               {methods.map((m) => {
                 const on = m.key === method;
@@ -199,7 +205,7 @@ export function ActivityFlow({ view, setView, listing, learnerId, first, mode, b
                     <Text maxFontSizeMultiplier={1.25} style={st.optionTitle}>
                       {m.name}
                     </Text>
-                    <Small>{m.key === 'card' ? 'A pretend card. Nothing to type.' : 'A pretend wallet approval.'}</Small>
+                    <Small>{m.key === 'card' ? t('A pretend card. Nothing to type.') : t('A pretend wallet approval.')}</Small>
                   </Pressable>
                 );
               })}
@@ -211,12 +217,12 @@ export function ActivityFlow({ view, setView, listing, learnerId, first, mode, b
           <>
             <View style={st.row}>
               <Label>{chosen}</Label>
-              <Small>{method === 'card' ? 'Pretend card number (read only)' : `Pretend ${chosen} number (read only)`}</Small>
+              <Small>{method === 'card' ? t('Pretend card number (read only)') : t('Pretend :method number (read only)', { method: chosen })}</Small>
               <Text maxFontSizeMultiplier={1.2} style={st.digits}>
                 {method === 'card' ? '•••• •••• •••• 4242' : '0917 ••• 0000'}
               </Text>
             </View>
-            <Small>{`Demo ending: ${OUTCOMES.find((o) => o.key === outcome)?.label}. You chose it on the previous step.`}</Small>
+            <Small>{`${t('Demo ending:')} ${t(OUTCOMES.find((o) => o.key === outcome)?.label ?? '')}. ${t('You chose it on the previous step.')}`}</Small>
           </>
         ) : null}
 
@@ -225,9 +231,9 @@ export function ActivityFlow({ view, setView, listing, learnerId, first, mode, b
             <View style={st.result}>
               <Icon name={payment.status === 'paid' ? 'check-circle' : 'warning-circle'} size={s(64)} color={payment.status === 'paid' ? colors.ok : payment.declined ? colors.bad : colors.slate} />
               <Text maxFontSizeMultiplier={1.2} style={st.resultTitle}>
-                {payment.status === 'paid' ? `Unlocked for ${payment.child}` : payment.declined ? 'The payment was declined' : payment.status === 'cancelled' ? 'You cancelled' : payment.status === 'expired' ? 'The payment ran out of time' : 'The payment did not go through'}
+                {payment.status === 'paid' ? t('Unlocked for :name', { name: payment.child }) : payment.declined ? t('The payment was declined') : payment.status === 'cancelled' ? t('You cancelled') : payment.status === 'expired' ? t('The payment ran out of time') : t('The payment did not go through')}
               </Text>
-              <P style={{ textAlign: 'center' }}>{payment.status === 'paid' ? `${payment.activity} is ready to read. No real money was charged.` : 'Nothing was unlocked and nothing was charged.'}</P>
+              <P style={{ textAlign: 'center' }}>{payment.status === 'paid' ? t(':title is ready to read. No real money was charged.', { title: payment.activity }) : t('Nothing was unlocked and nothing was charged.')}</P>
             </View>
             <Record payment={payment} />
           </>
@@ -238,28 +244,28 @@ export function ActivityFlow({ view, setView, listing, learnerId, first, mode, b
 
   // ------------------------------------------------------------------ one activity
   const locked = !listing.unlocked;
-  let footer: ReactNode = <Btn label="Close" tone="ghost" onPress={close} />;
-  if (locked && !listing.paid) footer = <Btn label="Get for free" loading={busy} onPress={() => onUnlock(listing)} />;
-  else if (locked && mode === 'demo') footer = <Btn label="Go to demo checkout" icon="lock-simple" tone="blue" onPress={() => setView({ kind: 'checkout', id: listing.id })} />;
-  else if (locked && mode === 'off') footer = <Btn label="Confirm unlock" tone="blue" loading={busy} onPress={() => onUnlock(listing)} />;
+  let footer: ReactNode = <Btn label={t('Close')} tone="ghost" onPress={close} />;
+  if (locked && !listing.paid) footer = <Btn label={t('Get for free')} loading={busy} onPress={() => onUnlock(listing)} />;
+  else if (locked && mode === 'demo') footer = <Btn label={t('Go to demo checkout')} icon="lock-simple" tone="blue" onPress={() => setView({ kind: 'checkout', id: listing.id })} />;
+  else if (locked && mode === 'off') footer = <Btn label={t('Confirm unlock')} tone="blue" loading={busy} onPress={() => onUnlock(listing)} />;
 
   return (
-    <Sheet visible title={listing.title} sub={[listing.grade, listing.type ?? listing.skill, listing.words ? `${listing.words} words` : null].filter(Boolean).join(' · ')} onClose={close} footer={footer}>
+    <Sheet visible title={listing.title} sub={[listing.grade ? t(listing.grade) : null, (listing.type ?? listing.skill) ? t((listing.type ?? listing.skill) as string) : null, listing.words ? t(':count words', { count: listing.words }) : null].filter(Boolean).join(' · ')} onClose={close} footer={footer}>
       <View style={st.tags}>
-        {listing.level ? <TonePill text={listing.level} tone={listing.level === 'Easy' ? 'green' : listing.level === 'Medium' ? 'amber' : 'red'} /> : null}
-        {listing.unlocked ? <TonePill text="Unlocked" tone="green" /> : <TonePill text={listing.price} tone={listing.paid ? 'amber' : 'green'} />}
-        {listing.matchesLevel ? <TonePill text={`Right level for ${first}`} tone="blue" /> : null}
-        {listing.matchesPattern ? <TonePill text={`Practises ${listing.matchesPattern}`} tone="blue" /> : null}
+        {listing.level ? <TonePill text={t(listing.level)} tone={listing.level === 'Easy' ? 'green' : listing.level === 'Medium' ? 'amber' : 'red'} /> : null}
+        {listing.unlocked ? <TonePill text={t('Unlocked')} tone="green" /> : <TonePill text={t(listing.price)} tone={listing.paid ? 'amber' : 'green'} />}
+        {listing.matchesLevel ? <TonePill text={t('Right level for :name', { name: first })} tone="blue" /> : null}
+        {listing.matchesPattern ? <TonePill text={t('Practises :skill', { skill: patternWords(listing.matchesPattern) })} tone="blue" /> : null}
       </View>
-      {listing.teacher ? <Small>Shared by {listing.teacher}</Small> : null}
-      {listing.stars !== null ? <Small>{`Rated ${listing.stars} of 5 by ${listing.ratings} ${listing.ratings === 1 ? 'parent' : 'parents'}`}</Small> : null}
+      {listing.teacher ? <Small>{t('Shared by :teacher', { teacher: listing.teacher })}</Small> : null}
+      {listing.stars !== null ? <Small>{t(listing.ratings === 1 ? 'Rated :stars of 5 by 1 parent' : 'Rated :stars of 5 by :count parents', { stars: listing.stars, count: listing.ratings })}</Small> : null}
       {problem ? <Notice text={problem} /> : null}
 
       {listing.unlocked ? (
         <>
           {listing.passage ? (
             <>
-              <Label>{`What ${first} will read`}</Label>
+              <Label>{t('What :name will read', { name: first })}</Label>
               <View style={st.passageBox}>
                 <Text maxFontSizeMultiplier={1.25} style={st.passage}>
                   {listing.passage}
@@ -267,34 +273,34 @@ export function ActivityFlow({ view, setView, listing, learnerId, first, mode, b
               </View>
             </>
           ) : null}
-          <Small>{first} opens it from their own app, under extra practice.</Small>
-          <Label>Your rating</Label>
-          <View style={st.stars} accessibilityRole="radiogroup" accessibilityLabel="Your rating">
+          <Small>{t(':name opens it from their own app, under extra practice.', { name: first })}</Small>
+          <Label>{t('Your rating')}</Label>
+          <View style={st.stars} accessibilityRole="radiogroup" accessibilityLabel={t('Your rating')}>
             {[1, 2, 3, 4, 5].map((n) => (
-              <Pressable key={n} accessibilityRole="radio" accessibilityState={{ selected: listing.mine?.rating === n }} accessibilityLabel={`${n} ${n === 1 ? 'star' : 'stars'}`} disabled={busy} onPress={() => onRate(listing, n)} style={st.star}>
+              <Pressable key={n} accessibilityRole="radio" accessibilityState={{ selected: listing.mine?.rating === n }} accessibilityLabel={t(n === 1 ? '1 star' : ':count stars', { count: n })} disabled={busy} onPress={() => onRate(listing, n)} style={st.star}>
                 <Icon name="star" size={s(30)} color={(listing.mine?.rating ?? 0) >= n ? colors.goldDeep : colors.line} />
               </Pressable>
             ))}
           </View>
           {listing.receipt ? (
             <>
-              <Label>Receipt</Label>
+              <Label>{t('Receipt')}</Label>
               <Record payment={listing.receipt} />
-              <Btn label="Payment history" tone="ghost" compact onPress={() => setView({ kind: 'history' })} />
+              <Btn label={t('Payment history')} tone="ghost" compact onPress={() => setView({ kind: 'history' })} />
             </>
           ) : null}
         </>
       ) : (
         <>
-          <P>{`The words to read show here once it is unlocked for ${first}.`}</P>
+          <P>{t('The words to read show here once it is unlocked for :name.', { name: first })}</P>
           <View style={st.amountBox}>
             <Text maxFontSizeMultiplier={1.2} style={st.amount}>
               {listing.price}
             </Text>
           </View>
-          {listing.paid && mode === 'demo' ? <Small>You go to TaraBasa's demo checkout, inside the app. We never ask for a card or wallet number, nothing is sent to any other company, and no real money is charged.</Small> : null}
-          {listing.paid && mode === 'off' ? <Small>This is a simulated payment, so nothing is charged.</Small> : null}
-          {listing.paid && mode === 'paymongo' ? <Small>Paid activities are unlocked on the website, with a test payment.</Small> : null}
+          {listing.paid && mode === 'demo' ? <Small>{t("You go to TaraBasa's demo checkout, inside the app. We never ask for a card or wallet number, nothing is sent to any other company, and no real money is charged.")}</Small> : null}
+          {listing.paid && mode === 'off' ? <Small>{t('This is a simulated payment, so nothing is charged.')}</Small> : null}
+          {listing.paid && mode === 'paymongo' ? <Small>{t('Paid activities are unlocked on the website, with a test payment.')}</Small> : null}
         </>
       )}
     </Sheet>
@@ -312,13 +318,13 @@ function Label({ children }: { children: ReactNode }) {
 /** The same six facts the website's receipt shows. */
 function Record({ payment }: { payment: api.DemoPayment }) {
   const rows: [string, string | null][] = [
-    ['Status', payment.statusLabel],
-    ['Activity', payment.activity],
-    ['For', payment.child],
-    ['Paid with', payment.method ?? 'Not chosen yet'],
-    ['Amount', `${payment.amount} (${payment.word})`],
-    ['Reference', payment.reference],
-    ['Date', payment.date],
+    [t('Status'), t(payment.statusLabel)],
+    [t('Activity'), payment.activity],
+    [t('For'), payment.child],
+    [t('Paid with'), payment.method ?? t('Not chosen yet')],
+    [t('Amount'), `${payment.amount} (${t(payment.word)})`],
+    [t('Reference'), payment.reference],
+    [t('Date'), payment.date],
   ];
   return (
     <View style={st.row}>

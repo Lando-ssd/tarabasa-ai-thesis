@@ -1,9 +1,10 @@
 import { forwardRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { Linking, Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { Icon, Small } from './ui';
 import { colors, fonts, size, space } from './theme';
 import { s } from './scale';
 import { LEGAL_URLS } from './config';
+import { t, Text, useTextScale } from './lang';
 
 // Form pieces for the email sign in and sign up screens: a labelled field, a choice between a few options, and a link.
 // They follow the website's forms (label above, error under the field) and the phone rules (every tap at least 48dp).
@@ -35,6 +36,7 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field(
 ) {
   const [shown, setShown] = useState(false);
   const [focused, setFocused] = useState(false);
+  const scale = useTextScale();
 
   return (
     <View style={[st.field, style]}>
@@ -52,14 +54,14 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field(
           autoCorrect={false}
           placeholderTextColor="#9fb0c0"
           accessibilityLabel={label}
-          style={[st.input, !!lines && { minHeight: s(24) * lines + space[16], textAlignVertical: 'top' }]}
+          style={[st.input, scale !== 1 && { fontSize: s(18) * scale }, !!lines && { minHeight: s(24) * lines + space[16], textAlignVertical: 'top' }]}
           multiline={!!lines || input.multiline}
           {...input}
         />
         {password ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={shown ? 'Hide password' : 'Show password'}
+            accessibilityLabel={shown ? t('Hide password') : t('Show password')}
             onPress={() => setShown((v) => !v)}
             hitSlop={4}
             style={st.eye}
@@ -106,7 +108,7 @@ export function Segmented<K extends string>({ options, value, onChange }: { opti
 }
 
 /** Round chips to switch on or off (for example the grades a teacher handles). */
-export function Chips({ options, picked, onToggle, label }: { options: string[]; picked: string[]; onToggle: (option: string) => void; label: string }) {
+export function Chips({ options, picked, onToggle, label, show }: { options: string[]; picked: string[]; onToggle: (option: string) => void; label: string; /** How an option is written on screen. The value picked stays the option itself. */ show?: (option: string) => string }) {
   return (
     <View style={st.chips} accessibilityLabel={label}>
       {options.map((o) => {
@@ -120,7 +122,7 @@ export function Chips({ options, picked, onToggle, label }: { options: string[];
             style={[st.chip, on && st.chipOn]}
           >
             <Text maxFontSizeMultiplier={FONT_CAP} style={[st.chipText, on && { color: colors.white }]}>
-              {o}
+              {show ? show(o) : o}
             </Text>
           </Pressable>
         );

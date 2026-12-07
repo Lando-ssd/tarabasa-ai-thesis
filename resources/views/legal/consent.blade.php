@@ -25,7 +25,7 @@
   <ul>
     <li>A child's information can only be added by a parent or legal guardian, who must agree first.</li>
     <li>To make a child's profile you agree to us keeping the child's name, grade and reading results, and to the child's voice being sent to be scored. <b>The recording is not kept: it is deleted as soon as it has been scored.</b></li>
-    <li>The child's photo is optional and has its own separate tick box. Extra details (home language, what helps, topics) are optional too.</li>
+    <li>The child's photo is optional and has its own separate tick box. Extra details (what helps, topics) are optional too.</li>
     <li>You can withdraw consent at any time by archiving the child, or by asking in writing for the profile to be erased. Saying no costs you nothing except that the child cannot use TaraBasa AI.</li>
   </ul>
 @endsection
@@ -54,7 +54,7 @@
       <tr><td>Show this to you and any other guardian you link, to the teacher of a class your child joins, and, for running the service, to the site administrator.</td><td>Required</td><td>That is the purpose of the app. See "Who can see it" in the Privacy Policy.</td></tr>
       <tr><td>Use the outside services listed in the Privacy Policy (hosting, database, speech scoring, recommendation, email), sending each one only what it needs.</td><td>Required</td><td>They do part of the work.</td></tr>
       <tr><td>Keep a photo of your child.</td><td><b>Optional</b> (separate tick box)</td><td>So the child's picture shows in the app. Without it we show an avatar or the child's initial.</td></tr>
-      <tr><td>Keep home language, what helps your child learn, topics your child likes.</td><td><b>Optional</b></td><td>To help teachers and to suggest activities.</td></tr>
+      <tr><td>Keep what helps your child learn and topics your child likes.</td><td><b>Optional</b></td><td>To help teachers and to suggest activities.</td></tr>
     </tbody>
   </table></div>
 </section>

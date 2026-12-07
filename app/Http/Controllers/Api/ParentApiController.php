@@ -13,6 +13,7 @@ use App\Services\ArchiveService;
 use App\Services\LearnerPinService;
 use App\Services\ParentChildService;
 use App\Services\ParentRepositoryService;
+use App\Services\ParentScreenSettings;
 use App\Services\PaymentService;
 use App\Support\ChildSummary;
 use App\Support\LearnerClock;
@@ -79,6 +80,20 @@ class ParentApiController extends Controller
         ]);
     }
 
+    // ------------------------------------------------------------------ language and text size
+
+    public function preferences(Request $request): JsonResponse
+    {
+        return response()->json(ParentScreenSettings::forPhone($request->user()));
+    }
+
+    public function savePreferences(Request $request): JsonResponse
+    {
+        ParentScreenSettings::save($request->user(), $request->validate(ParentScreenSettings::rules()));
+
+        return response()->json(ParentScreenSettings::forPhone($request->user()->fresh()));
+    }
+
     // ------------------------------------------------------------------ children
 
     public function children(Request $request): JsonResponse
@@ -115,7 +130,7 @@ class ParentApiController extends Controller
         $validated = $request->validate($rules, $this->children->createMessages());
         $learner = $this->children->create($request->user(), $validated, null, 'app');
 
-        return response()->json(['child' => $this->childRow($learner->load('schoolClass'), false), 'message' => "{$learner->first_name} was added."], 201);
+        return response()->json(['child' => $this->childRow($learner->load('schoolClass'), false), 'message' => __(':name was added.', ['name' => $learner->first_name])], 201);
     }
 
     /** A second guardian joins a child with the code and the child's PIN. Refusals come back under `learner_code`, in the website's words. */
@@ -134,7 +149,7 @@ class ParentApiController extends Controller
 
         $learner = $this->children->link($request->user(), $validated['learner_code'], $validated['pin'], $validated['relationship'], $validated['guardian_confirm'] ?? false, 'app');
 
-        return response()->json(['child' => $this->childRow($learner->load('schoolClass'), false), 'message' => "You're now linked to {$learner->first_name} as a guardian."]);
+        return response()->json(['child' => $this->childRow($learner->load('schoolClass'), false), 'message' => __("You're now linked to :name as a guardian.", ['name' => $learner->first_name])]);
     }
 
     /** The child's card: name, Learner Code and the QR code (the code only, never the PIN), drawn here so no outside service sees it. */
@@ -168,7 +183,7 @@ class ParentApiController extends Controller
     {
         $archive->archiveChild($request->user(), $learner);
 
-        return response()->json(['message' => "{$learner->first_name} is archived."]);
+        return response()->json(['message' => __(':name is archived.', ['name' => $learner->first_name])]);
     }
 
     /** A guardian brings an archived child back. */
@@ -176,7 +191,7 @@ class ParentApiController extends Controller
     {
         $child = $archive->restoreChild($request->user(), $learner);
 
-        return response()->json(['message' => "{$child->first_name} is back."]);
+        return response()->json(['message' => __(':name is back.', ['name' => $child->first_name])]);
     }
 
     // ------------------------------------------------------------------ progress
@@ -317,7 +332,7 @@ class ParentApiController extends Controller
 
         $this->repository->unlock($parent, $listing, $learner);
 
-        return response()->json(['message' => "Unlocked \"{$listing->activity->title}\" for {$learner->first_name}."]);
+        return response()->json(['message' => __('Unlocked ":title" for :name.', ['title' => $listing->activity->title, 'name' => $learner->first_name])]);
     }
 
     public function rate(Request $request, OpenRepositoryListing $listing): JsonResponse
@@ -332,7 +347,7 @@ class ParentApiController extends Controller
 
         $this->repository->rate($parent, $listing, $learner, (int) $validated['rating'], $validated['comment'] ?? null);
 
-        return response()->json(['message' => 'Thanks for rating "'.$listing->activity->title.'"!']);
+        return response()->json(['message' => __('Thanks for rating ":title"!', ['title' => $listing->activity->title])]);
     }
 
     // ------------------------------------------------------------------ alerts

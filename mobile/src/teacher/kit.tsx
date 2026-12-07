@@ -1,9 +1,10 @@
 import { Children, useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text as PlainText, View, type StyleProp, type ViewStyle } from 'react-native';
 import * as api from '../api';
 import { Btn, Icon, IconBtn, Notice, P, Small, H1, Busy } from '../ui';
 import { colors, fonts, size, space } from '../theme';
 import { s } from '../scale';
+import { t, Text } from '../lang';
 
 // Small pieces the Teacher screens share, so a row, a tag or a heading looks the same everywhere.
 
@@ -19,10 +20,10 @@ const TONES: Record<Tone, { bg: string; fg: string }> = {
 
 /** A small coloured tag ("Needs support", "8 learners"). The words carry the meaning; the colour only helps. */
 export function TonePill({ text, tone = 'blue', palette }: { text: string; tone?: Tone; palette?: { bg: string; fg: string } }) {
-  const t = palette ?? TONES[tone];
+  const look = palette ?? TONES[tone];
   return (
-    <View style={[st.pill, { backgroundColor: t.bg }]}>
-      <Text maxFontSizeMultiplier={1.25} style={[st.pillText, { color: t.fg }]}>
+    <View style={[st.pill, { backgroundColor: look.bg }]}>
+      <Text maxFontSizeMultiplier={1.25} style={[st.pillText, { color: look.fg }]}>
         {text}
       </Text>
     </View>
@@ -33,7 +34,7 @@ export function TonePill({ text, tone = 'blue', palette }: { text: string; tone?
 export function TopBar({ title, sub, onBack, right }: { title: string; sub?: string; onBack?: () => void; right?: ReactNode }) {
   return (
     <View style={st.top}>
-      {onBack ? <IconBtn icon="caret-left" label="Back" onPress={onBack} /> : null}
+      {onBack ? <IconBtn icon="caret-left" label={t('Back')} onPress={onBack} /> : null}
       <View style={{ flex: 1 }}>
         <H1 numberOfLines={2}>{title}</H1>
         {sub ? <Small>{sub}</Small> : null}
@@ -122,19 +123,19 @@ export function Tile({ value, label, onPress }: { value: number | string; label:
 export function Initial({ name, px = s(44) }: { name: string; px?: number }) {
   return (
     <View style={[st.initial, { width: px, height: px, borderRadius: px / 2 }]} accessible={false}>
-      <Text style={[st.initialText, { fontSize: px * 0.46, lineHeight: px * 0.66 }]}>{(name || '?').trim().charAt(0).toUpperCase()}</Text>
+      <PlainText style={[st.initialText, { fontSize: px * 0.46, lineHeight: px * 0.66 }]}>{(name || '?').trim().charAt(0).toUpperCase()}</PlainText>
     </View>
   );
 }
 
 /** A banner for something that needs the teacher: a heading, a line under it and an optional button. */
 export function Banner({ tone, icon, title, text, action }: { tone: 'red' | 'amber' | 'blue'; icon: string; title: string; text?: string; action?: ReactNode }) {
-  const t = TONES[tone];
+  const look = TONES[tone];
   return (
-    <View style={[st.banner, { backgroundColor: t.bg }]} accessibilityRole="alert">
-      <Icon name={icon} size={s(28)} color={t.fg} />
+    <View style={[st.banner, { backgroundColor: look.bg }]} accessibilityRole="alert">
+      <Icon name={icon} size={s(28)} color={look.fg} />
       <View style={{ flex: 1, gap: space[2] }}>
-        <Text maxFontSizeMultiplier={1.25} style={[st.bannerTitle, { color: t.fg }]}>
+        <Text maxFontSizeMultiplier={1.25} style={[st.bannerTitle, { color: look.fg }]}>
           {title}
         </Text>
         {text ? (
@@ -154,13 +155,13 @@ export function Loading({ error, onRetry, text = 'Loading' }: { error: string | 
     return (
       <View style={{ gap: space[12], paddingTop: space[20] }}>
         <Notice text={error} />
-        <Btn label="Try Again" tone="ghost" onPress={onRetry} />
+        <Btn label={t('Try Again')} tone="ghost" onPress={onRetry} />
       </View>
     );
   }
   return (
     <View style={{ paddingTop: space[24], alignItems: 'center' }}>
-      <Busy text={text} />
+      <Busy text={t(text)} />
     </View>
   );
 }
@@ -184,7 +185,7 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []) {
         }
       })
       .catch((e) => {
-        if (alive) setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+        if (alive) setError(e instanceof Error ? e.message : t('Something went wrong. Please try again.'));
       });
     return () => {
       alive = false;
@@ -192,7 +193,7 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, tick]);
 
-  const reload = useCallback(() => setTick((t) => t + 1), []);
+  const reload = useCallback(() => setTick((n) => n + 1), []);
   return { data, error, reload, setData };
 }
 

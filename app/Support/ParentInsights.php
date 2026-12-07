@@ -32,7 +32,7 @@ class ParentInsights
             'pill' => $info['name'] ?? 'First check not done',
             'skill' => $info['skill'] ?? null,
             'class' => $number ? "step-{$number}" : 'step-new',
-            'text' => $number ? "Step {$number} of 4: {$info['skill']}" : null,
+            'text' => $number ? __('Step :number of 4: :skill', ['number' => $number, 'skill' => __($info['skill'])]) : null,
         ];
     }
 
@@ -55,12 +55,12 @@ class ParentInsights
             'name' => $step['name'],
             'skill' => $step['skill'],
             'class' => $step['class'],
-            'plain' => [
-                1 => "{$name} is learning the sounds of letters. A few minutes of happy practice each day helps most.",
-                2 => "{$name} is learning to sound out and read words. Reading a few words together each day helps.",
-                3 => "{$name} is reading sentences and growing steadily. Reading a short sentence aloud together helps.",
-                4 => "{$name} reads stories and is working on reading smoothly and understanding them. Talking about a story afterwards helps.",
-            ][$step['number']] ?? "{$name} has not finished the first reading check yet.",
+            'plain' => __([
+                1 => ':name is learning the sounds of letters. A few minutes of happy practice each day helps most.',
+                2 => ':name is learning to sound out and read words. Reading a few words together each day helps.',
+                3 => ':name is reading sentences and growing steadily. Reading a short sentence aloud together helps.',
+                4 => ':name reads stories and is working on reading smoothly and understanding them. Talking about a story afterwards helps.',
+            ][$step['number']] ?? ':name has not finished the first reading check yet.', ['name' => $name]),
         ];
     }
 
@@ -77,7 +77,7 @@ class ParentInsights
         }
         $name = ReadingLevel::STEPS[$after]['name'];
 
-        return $after > $before ? "moved up to {$name}" : "moved back to {$name}";
+        return __($after > $before ? 'moved up to :step' : 'moved back to :step', ['step' => $name]);
     }
 
     /**
@@ -97,8 +97,8 @@ class ParentInsights
         $category = ErrorPatterns::CATEGORIES[$main];
 
         return [
-            'say' => $category['parent'],
-            'tip' => $category['tip'],
+            'say' => __($category['parent']),
+            'tip' => __($category['tip']),
             'code' => $category['code'],
             'codeText' => $category['codeText'],
             'early' => $profile['early'],

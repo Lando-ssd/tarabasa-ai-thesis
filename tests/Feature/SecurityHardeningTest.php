@@ -50,7 +50,7 @@ class SecurityHardeningTest extends TestCase
         $kid = $this->child();
 
         $this->actingAs($stranger)->get(route('parent.children.link', ['code' => $kid->learner_code]))
-            ->assertOk()->assertDontSee('Secretname')->assertDontSee($kid->last_name)->assertSee("Child's PIN", false);
+            ->assertOk()->assertDontSee('Secretname')->assertDontSee($kid->last_name)->assertSee("Child's PIN");
     }
 
     public function test_a_code_without_the_pin_links_nothing_and_a_wrong_pin_looks_like_an_unknown_code(): void

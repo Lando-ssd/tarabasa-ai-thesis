@@ -43,13 +43,6 @@ class LearnerController extends Controller
 
     public const AVATARS = ['🦁', '🐰', '🦊', '🐻', '🐼', '🐯', '🐨', '🐸'];
 
-    /**
-     * The language spoken at home (the manuscript's Create Child Profile figure). Context for the
-     * teacher only: the curriculum starts from the child's first language, so it helps to know it.
-     * Age and school are left out on purpose (the grade gives the level, the class gives the school).
-     */
-    public const HOME_LANGUAGES = ['Filipino', 'Cebuano', 'Hiligaynon', 'Ilocano', 'Waray', 'Bikol', 'Kapampangan', 'Pangasinan', 'English', 'Other'];
-
     /** What helps the child most. These switch on supports; they never decide the activities. */
     public const SUPPORTS = [
         'read_aloud' => 'Hearing the words read aloud',
@@ -156,7 +149,7 @@ class LearnerController extends Controller
 
         return redirect()
             ->route('parent.children.index')
-            ->with('status', "You're now linked to {$learner->first_name} as a guardian.");
+            ->with('status', __("You're now linked to :name as a guardian.", ['name' => $learner->first_name]));
     }
 
     /**
@@ -183,13 +176,13 @@ class LearnerController extends Controller
     {
         $archive->archiveChild($request->user(), $learner);
 
-        return redirect()->route('parent.children.index')->with('status', "{$learner->first_name} is archived.");
+        return redirect()->route('parent.children.index')->with('status', __(':name is archived.', ['name' => $learner->first_name]));
     }
 
     public function restoreChild(Request $request, int $learner, ArchiveService $archive): RedirectResponse
     {
         $child = $archive->restoreChild($request->user(), $learner);
 
-        return redirect()->route('parent.children.index')->with('status', "{$child->first_name} is back.");
+        return redirect()->route('parent.children.index')->with('status', __(':name is back.', ['name' => $child->first_name]));
     }
 }

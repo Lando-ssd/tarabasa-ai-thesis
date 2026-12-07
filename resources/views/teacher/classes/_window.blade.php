@@ -398,11 +398,10 @@
             <div class="fact"><b>{{ $l->readingDayStreak() }}</b><span>Days in a row</span></div>
           </div>
           @php $pf = \App\Support\LearnerProfile::forTeacher($l); @endphp
-          @if ($pf['language'] || $pf['supports'] || $pf['interests'])
+          @if ($pf['supports'] || $pf['interests'])
             <div class="block profile">
               <span class="eyebrow">What the parent shared</span>
               <dl class="pf">
-                @if ($pf['language'])<div><dt>Home language</dt><dd>{{ $pf['language'] }}</dd></div>@endif
                 @if ($pf['supports'])<div><dt>What helps most</dt><dd>{{ implode(', ', $pf['supports']) }}</dd></div>@endif
                 @if ($pf['interests'])<div><dt>Topics {{ $l->first_name }} likes</dt><dd>{{ implode(', ', $pf['interests']) }}</dd></div>@endif
               </dl>

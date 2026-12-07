@@ -5,7 +5,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
+  Text as PlainText,
   View,
   type StyleProp,
   type TextStyle,
@@ -17,6 +17,7 @@ import LottieView from 'lottie-react-native';
 import { ICON_PATHS } from './iconPaths';
 import { colors, fonts, size, space } from './theme';
 import { s } from './scale';
+import { Text } from './lang';
 
 // Small building blocks shared by every screen, so spacing, tap sizes and type stay the same everywhere.
 
@@ -219,7 +220,7 @@ export function Pill({
 export function Avatar({ name, px = s(48) }: { name: string; px?: number }) {
   return (
     <View style={[st.avatar, { width: px, height: px, borderRadius: px / 2 }]} accessible={false}>
-      <Text style={[st.avatarText, { fontSize: px * 0.5, lineHeight: px * 0.7 }]}>{(name || '?').trim().charAt(0).toUpperCase()}</Text>
+      <PlainText style={[st.avatarText, { fontSize: px * 0.5, lineHeight: px * 0.7 }]}>{(name || '?').trim().charAt(0).toUpperCase()}</PlainText>
     </View>
   );
 }

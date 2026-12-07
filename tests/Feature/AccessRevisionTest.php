@@ -330,7 +330,8 @@ class AccessRevisionTest extends TestCase
         $kid = Learner::firstWhere('first_name', 'Maria');
         $this->assertMatchesRegularExpression('/^TB\d{2}-\d{5}$/', $kid->learner_code);
         $this->assertTrue(LearnerCode::checkDigitOk($kid->learner_code));
-        $this->assertSame('Cebuano', $kid->home_language);
+        // The language spoken at home is no longer asked: what an older phone app still sends is thrown away.
+        $this->assertNull($kid->home_language);
         $this->assertSame(['read_aloud', 'games'], $kid->supports);
         $this->assertSame(['animals'], $kid->interests);
         $this->assertNull($kid->learning_style);
@@ -360,11 +361,10 @@ class AccessRevisionTest extends TestCase
         }
     }
 
-    public function test_the_form_rejects_unknown_languages_supports_and_answers(): void
+    public function test_the_form_rejects_unknown_supports_and_answers(): void
     {
         $this->actingAs($this->parent());
 
-        $this->from('/x')->post(route('parent.children.store'), $this->childForm(['home_language' => 'Klingon']))->assertSessionHasErrors('home_language');
         $this->from('/x')->post(route('parent.children.store'), $this->childForm(['supports' => ['mind_reading']]))->assertSessionHasErrors('supports.0');
         $this->from('/x')->post(route('parent.children.store'), $this->childForm(['q1' => 'maybe']))->assertSessionHasErrors('q1');
         $this->assertSame(0, Learner::count());

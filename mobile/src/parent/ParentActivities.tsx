@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import * as api from '../api';
 import { Segmented } from '../fields';
 import { Btn, Icon, Notice, P, Screen, Small } from '../ui';
 import { Loading, TonePill, TopBar, useLoad, type Tone } from '../teacher/kit';
-import { ActivityFlow, type FlowView, type PayMode } from './ActivityFlow';
+import { ActivityFlow, patternWords, type FlowView, type PayMode } from './ActivityFlow';
 import { ChildChips } from './kit';
 import { colors, fonts, size, space } from '../theme';
 import { s } from '../scale';
+import { t, Text } from '../lang';
 
 type Filter = 'all' | 'free' | 'paid' | 'unlocked';
 
@@ -52,7 +53,7 @@ export function ParentActivities({ childId, onPick, refreshKey, onAdd }: Props) 
       reload();
     } catch (e) {
       const fields = api.fieldErrors(e);
-      setProblem(fields.unlock ?? (e instanceof Error ? e.message : 'Something went wrong. Please try again.'));
+      setProblem(fields.unlock ?? (e instanceof Error ? e.message : t('Something went wrong. Please try again.')));
     } finally {
       setBusy(null);
     }
@@ -60,15 +61,15 @@ export function ParentActivities({ childId, onPick, refreshKey, onAdd }: Props) 
 
   return (
     <Screen withTabBar>
-      <TopBar title="Activities" sub="Shared by teachers" />
+      <TopBar title={t('Activities')} sub={t('Shared by teachers')} />
 
       <View style={{ gap: space[12] }}>
         {!data ? (
           <Loading error={error} onRetry={reload} text="Getting the activities" />
         ) : !kid ? (
           <View style={{ gap: space[10], alignItems: 'center', paddingVertical: space[20] }}>
-            <P style={{ textAlign: 'center' }}>Add a child first. Activities are unlocked for one child at a time.</P>
-            <Btn label="Add your child" icon="plus" onPress={onAdd} style={{ alignSelf: 'stretch' }} />
+            <P style={{ textAlign: 'center' }}>{t('Add a child first. Activities are unlocked for one child at a time.')}</P>
+            <Btn label={t('Add your child')} icon="plus" onPress={onAdd} style={{ alignSelf: 'stretch' }} />
           </View>
         ) : (
           <>
@@ -76,10 +77,10 @@ export function ParentActivities({ childId, onPick, refreshKey, onAdd }: Props) 
 
             <Segmented
               options={[
-                { key: 'all', label: 'All' },
-                { key: 'free', label: 'Free' },
-                { key: 'paid', label: 'Paid' },
-                { key: 'unlocked', label: 'Unlocked' },
+                { key: 'all', label: t('All') },
+                { key: 'free', label: t('Free') },
+                { key: 'paid', label: t('Paid') },
+                { key: 'unlocked', label: t('Unlocked') },
               ]}
               value={filter}
               onChange={setFilter}
@@ -89,20 +90,20 @@ export function ParentActivities({ childId, onPick, refreshKey, onAdd }: Props) 
               <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: best }} onPress={() => setBest((v) => !v)} style={st.only}>
                 <View style={[st.box, best && st.boxOn]}>{best ? <Icon name="check" size={s(18)} color={colors.white} /> : null}</View>
                 <Text maxFontSizeMultiplier={1.25} style={st.onlyText}>
-                  Only what suits {kid.firstName}
+                  {t('Only what suits :name', { name: kid.firstName })}
                 </Text>
               </Pressable>
             ) : (
-              <Small>{kid.firstName} has not read enough yet for the app to say what suits them. The list is in the order teachers shared it.</Small>
+              <Small>{t(':name has not read enough yet for the app to say what suits them. The list is in the order teachers shared it.', { name: kid.firstName })}</Small>
             )}
 
-            {mode === 'demo' ? <Btn label="Payment history" tone="ghost" compact onPress={() => setView({ kind: 'history' })} /> : null}
+            {mode === 'demo' ? <Btn label={t('Payment history')} tone="ghost" compact onPress={() => setView({ kind: 'history' })} /> : null}
 
             {message ? <Notice tone="info" text={message} /> : null}
             {problem ? <Notice text={problem} /> : null}
 
             {data.listings.length === 0 ? (
-              <P style={{ textAlign: 'center', paddingVertical: space[16] }}>{best || filter !== 'all' ? 'Nothing matches. Try another filter.' : 'Teachers have not shared any activities yet.'}</P>
+              <P style={{ textAlign: 'center', paddingVertical: space[16] }}>{best || filter !== 'all' ? t('Nothing matches. Try another filter.') : t('Teachers have not shared any activities yet.')}</P>
             ) : (
               data.listings.map((l) => (
                 <Listing
@@ -151,49 +152,49 @@ function Listing({ l, first, busy, confirming, onConfirm, onCancel, onUnlock, on
       <Text maxFontSizeMultiplier={1.25} style={st.title}>
         {l.title}
       </Text>
-      <Small>{[l.grade, l.skill, l.words ? `${l.words} words` : null].filter(Boolean).join(' · ')}</Small>
+      <Small>{[l.grade ? t(l.grade) : null, l.skill ? t(l.skill) : null, l.words ? t(':count words', { count: l.words }) : null].filter(Boolean).join(' · ')}</Small>
       <View style={st.tags}>
-        {l.level ? <TonePill text={l.level} tone={LEVEL_TONE[l.level] ?? 'grey'} /> : null}
-        {l.unlocked ? <TonePill text="Unlocked" tone="green" /> : <TonePill text={l.price} tone={l.paid ? 'amber' : 'green'} />}
-        {l.matchesLevel ? <TonePill text={`Right level for ${first}`} tone="blue" /> : null}
-        {l.matchesPattern ? <TonePill text={`Practises ${l.matchesPattern}`} tone="blue" /> : null}
+        {l.level ? <TonePill text={t(l.level)} tone={LEVEL_TONE[l.level] ?? 'grey'} /> : null}
+        {l.unlocked ? <TonePill text={t('Unlocked')} tone="green" /> : <TonePill text={t(l.price)} tone={l.paid ? 'amber' : 'green'} />}
+        {l.matchesLevel ? <TonePill text={t('Right level for :name', { name: first })} tone="blue" /> : null}
+        {l.matchesPattern ? <TonePill text={t('Practises :skill', { skill: patternWords(l.matchesPattern) })} tone="blue" /> : null}
       </View>
-      {l.teacher ? <Small>Shared by {l.teacher}</Small> : null}
+      {l.teacher ? <Small>{t('Shared by :teacher', { teacher: l.teacher })}</Small> : null}
       {l.stars !== null ? (
         <Small>
-          Rated {l.stars} of 5 by {l.ratings} {l.ratings === 1 ? 'parent' : 'parents'}
+          {t(l.ratings === 1 ? 'Rated :stars of 5 by 1 parent' : 'Rated :stars of 5 by :count parents', { stars: l.stars, count: l.ratings })}
         </Small>
       ) : null}
 
       {l.unlocked ? (
         <View style={{ gap: space[6] }}>
-          <Small>{first} can read this from their own app, under extra practice.</Small>
-          <View style={st.stars} accessibilityRole="radiogroup" accessibilityLabel="Your rating">
+          <Small>{t(':name can read this from their own app, under extra practice.', { name: first })}</Small>
+          <View style={st.stars} accessibilityRole="radiogroup" accessibilityLabel={t('Your rating')}>
             {[1, 2, 3, 4, 5].map((n) => {
               const on = (l.mine?.rating ?? 0) >= n;
               return (
-                <Pressable key={n} accessibilityRole="radio" accessibilityState={{ selected: l.mine?.rating === n }} accessibilityLabel={`${n} ${n === 1 ? 'star' : 'stars'}`} disabled={busy !== null} onPress={() => onRate(n)} style={st.star}>
+                <Pressable key={n} accessibilityRole="radio" accessibilityState={{ selected: l.mine?.rating === n }} accessibilityLabel={t(n === 1 ? '1 star' : ':count stars', { count: n })} disabled={busy !== null} onPress={() => onRate(n)} style={st.star}>
                   <Icon name="star" size={s(30)} color={on ? colors.goldDeep : colors.line} />
                 </Pressable>
               );
             })}
           </View>
-          <Small>{l.mine ? `You rated this ${l.mine.rating} of 5. Tap a star to change it.` : 'Tap a star to rate it.'}</Small>
+          <Small>{l.mine ? t('You rated this :stars of 5. Tap a star to change it.', { stars: l.mine.rating }) : t('Tap a star to rate it.')}</Small>
         </View>
       ) : confirming ? (
         <View style={{ gap: space[8] }}>
           <P style={{ color: colors.ink }}>
-            Unlock this for {l.price} for {first}? This is a simulated payment, so nothing is charged.
+            {t('Unlock this for :price for :name? This is a simulated payment, so nothing is charged.', { price: l.price, name: first })}
           </P>
           <View style={{ flexDirection: 'row', gap: space[8] }}>
-            <Btn label="Yes, unlock" compact loading={busy === `u${l.id}`} disabled={busy !== null} onPress={onUnlock} style={{ flex: 1 }} />
-            <Btn label="Cancel" tone="ghost" compact onPress={onCancel} style={{ flex: 1 }} />
+            <Btn label={t('Yes, unlock')} compact loading={busy === `u${l.id}`} disabled={busy !== null} onPress={onUnlock} style={{ flex: 1 }} />
+            <Btn label={t('Cancel')} tone="ghost" compact onPress={onCancel} style={{ flex: 1 }} />
           </View>
         </View>
       ) : (
-        <Btn label={l.paid ? `Unlock for ${l.price}` : `Unlock for ${first}`} icon="lock-simple" tone={l.paid ? 'blue' : 'orange'} compact loading={busy === `u${l.id}`} disabled={busy !== null} onPress={!l.paid ? onUnlock : mode === 'demo' ? onCheckout : mode === 'off' ? onConfirm : onOpen} />
+        <Btn label={l.paid ? t('Unlock for :price', { price: l.price }) : t('Unlock for :name', { name: first })} icon="lock-simple" tone={l.paid ? 'blue' : 'orange'} compact loading={busy === `u${l.id}`} disabled={busy !== null} onPress={!l.paid ? onUnlock : mode === 'demo' ? onCheckout : mode === 'off' ? onConfirm : onOpen} />
       )}
-      <Btn label={l.unlocked ? 'Open activity' : 'View details'} tone="ghost" compact onPress={onOpen} />
+      <Btn label={l.unlocked ? t('Open activity') : t('View details')} tone="ghost" compact onPress={onOpen} />
     </Pressable>
   );
 }

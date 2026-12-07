@@ -49,6 +49,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'teacher' => \App\Http\Middleware\EnsureUserIsTeacher::class,
             'teacher.active' => \App\Http\Middleware\EnsureTeacherIsActive::class,
             'parent' => \App\Http\Middleware\EnsureUserIsParent::class,
+            // A parent's own screens in the language they chose (config/parent_ui.php).
+            'parent.language' => \App\Http\Middleware\SetParentLanguage::class,
             'learner.auth' => \App\Http\Middleware\EnsureLearnerLoggedIn::class,
             'learner.diagnostic' => \App\Http\Middleware\EnsureDiagnosticComplete::class,
             // API-only counterpart of 'learner.diagnostic' — same rule

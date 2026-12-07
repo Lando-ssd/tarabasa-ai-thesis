@@ -5,6 +5,7 @@ import * as api from '../api';
 import { Btn, H1, IconBtn, Notice, P, Small } from '../ui';
 import { colors, size, space } from '../theme';
 import { s } from '../scale';
+import { t } from '../lang';
 
 /**
  * The two ways a Teacher lets go of a child or a class, each behind a sheet that says in plain words what changes and what does not.
@@ -22,7 +23,7 @@ export function Sheet({ visible, title, sub, onClose, children, footer }: { visi
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View style={[st.root, { paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 12) }]}>
           <View style={st.top}>
-            <IconBtn icon="x" label="Close" onPress={onClose} />
+            <IconBtn icon="x" label={t('Close')} onPress={onClose} />
             <View style={{ flex: 1 }}>
               <H1>{title}</H1>
               {sub ? <Small>{sub}</Small> : null}

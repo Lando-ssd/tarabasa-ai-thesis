@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
+import * as api from './api';
 import type { Account, ClassCard, ClassList, ParentChild } from './api';
 import { ArchiveAccount } from './ArchiveAccount';
 import { MyProfile } from './MyProfile';
@@ -11,6 +12,8 @@ import { ParentActivities } from './parent/ParentActivities';
 import { ParentAlerts } from './parent/ParentAlerts';
 import { ParentHome } from './parent/ParentHome';
 import { ParentProgress } from './parent/ParentProgress';
+import { ScreenButton, ScreenSettingsSheet } from './parent/ScreenSettings';
+import { setLanguage, t, TextScale } from './lang';
 import { Activities } from './teacher/Activities';
 import { ActivityScreen } from './teacher/ActivityScreen';
 import { Alerts } from './teacher/Alerts';
@@ -23,7 +26,7 @@ import { More } from './teacher/More';
 import { Promotions } from './teacher/Promotions';
 import { TeacherHome } from './teacher/TeacherHome';
 import { TabBar, type TabItem } from './TabBar';
-import { Btn } from './ui';
+import { Btn, Busy } from './ui';
 import { colors } from './theme';
 
 type TeacherTab = 'home' | 'classes' | 'activities' | 'alerts' | 'more';
@@ -254,7 +257,7 @@ function TeacherApp({ account: initial, onSignOut, onArchived }: Props) {
     screen = null;
   }
 
-  const tabs = TEACHER_TABS.map((t) => (t.key === 'alerts' && alertCount > 0 ? { ...t, badge: alertCount } : t));
+  const tabs = TEACHER_TABS.map((item) => (item.key === 'alerts' && alertCount > 0 ? { ...item, badge: alertCount } : item));
 
   return (
     <View style={st.root}>
@@ -279,6 +282,24 @@ function ParentApp({ account: initial, onSignOut, onArchived }: Props) {
   const [refresh, setRefresh] = useState(0);
   const [unread, setUnread] = useState(0);
   const [flash, setFlash] = useState<string | null>(null);
+  // The parent's language and text size (the same choice as on the website). Undefined while it is being fetched, null when it
+  // could not be (the screens then stay in English at the normal size).
+  const [prefs, setPrefs] = useState<api.ParentPreferences | null | undefined>(undefined);
+  const [choosing, setChoosing] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    api
+      .parentPreferences()
+      .then((p) => alive && setPrefs(p))
+      .catch(() => alive && setPrefs(null));
+    return () => {
+      alive = false;
+      setLanguage('en'); // signing out leaves the sign in screens in English
+    };
+  }, []);
+  const language = prefs?.language ?? 'en';
+  setLanguage(language); // before any screen below is drawn
+  const scale = prefs?.textSizes.find((x) => x.key === prefs.textSize)?.scale ?? 1;
 
   const goTab = (next: ParentTab) => {
     setProfile(false);
@@ -324,7 +345,9 @@ function ParentApp({ account: initial, onSignOut, onArchived }: Props) {
   }, [back]);
 
   let screen;
-  if (profile && deleting) {
+  if (prefs === undefined) {
+    screen = <Busy text="Getting ready" style={{ flex: 1, justifyContent: 'center' }} />;
+  } else if (profile && deleting) {
     screen = <ArchiveAccount onBack={() => setDeleting(false)} onArchived={onArchived} />;
   } else if (profile) {
     screen = (
@@ -333,11 +356,24 @@ function ParentApp({ account: initial, onSignOut, onArchived }: Props) {
         onBack={() => setProfile(false)}
         onAccount={setAccount}
         onArchive={() => setDeleting(true)}
-        extra={<Btn label="Log out" tone="ghost" icon="sign-out" onPress={onSignOut} />}
+        onScreenSettings={prefs ? () => setChoosing(true) : undefined}
+        extra={<Btn label={t('Log out')} tone="ghost" icon="sign-out" onPress={onSignOut} />}
       />
     );
   } else if (tab === 'home') {
-    screen = <ParentHome account={account} childId={childId} onPick={setChildId} refreshKey={refresh} onProfile={() => setProfile(true)} onAdd={addChild} go={goTab} onLoaded={(h) => setUnread(h.unread)} />;
+    screen = (
+      <ParentHome
+        account={account}
+        childId={childId}
+        onPick={setChildId}
+        refreshKey={refresh}
+        onProfile={() => setProfile(true)}
+        onAdd={addChild}
+        go={goTab}
+        onLoaded={(h) => setUnread(h.unread)}
+        settings={prefs ? <ScreenButton language={prefs.language} onPress={() => setChoosing(true)} /> : null}
+      />
+    );
   } else if (tab === 'children') {
     if (route.name === 'add') {
       screen = (
@@ -415,13 +451,19 @@ function ParentApp({ account: initial, onSignOut, onArchived }: Props) {
     screen = <ParentAlerts refreshKey={refresh} onUnread={setUnread} />;
   }
 
-  const tabs = PARENT_TABS.map((t) => (t.key === 'alerts' && unread > 0 ? { ...t, badge: unread } : t));
+  const tabs = PARENT_TABS.map((item) => ({ ...item, label: t(item.label), badge: item.key === 'alerts' && unread > 0 ? unread : undefined }));
 
   return (
-    <View style={st.root}>
-      <View style={{ flex: 1 }}>{screen}</View>
-      <TabBar tabs={tabs} active={tab} onChange={goTab} />
-    </View>
+    <TextScale scale={scale}>
+      <View style={st.root}>
+        {/* A new language starts the screen afresh, so the sentences from the server arrive in it too. */}
+        <View key={language} style={{ flex: 1 }}>
+          {screen}
+        </View>
+        <TabBar tabs={tabs} active={tab} onChange={goTab} />
+        {prefs ? <ScreenSettingsSheet visible={choosing} prefs={prefs} onClose={() => setChoosing(false)} onSave={async (change) => setPrefs(await api.saveParentPreferences(change))} /> : null}
+      </View>
+    </TextScale>
   );
 }
 

@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import * as api from '../api';
 import { AccountAvatar } from '../AccountAvatar';
 import { Avatar, Btn, H2, Icon, P, Panel, Screen, Small } from '../ui';
@@ -7,6 +7,7 @@ import { Banner, ListRow, Loading, TonePill, Tile, useLoad } from '../teacher/ki
 import { Card, ChildChips, ChildFace, LevelPill, Meter } from './kit';
 import { colors, fonts, size, space } from '../theme';
 import { s } from '../scale';
+import { t, Text } from '../lang';
 
 type Props = {
   account: api.Account;
@@ -18,6 +19,8 @@ type Props = {
   go: (to: 'children' | 'progress' | 'activities' | 'alerts') => void;
   /** Tells the app how many alerts are unread (for the badge on the bottom bar) and which child is showing. */
   onLoaded: (home: api.ParentHome) => void;
+  /** The language and text size button, beside the picture. */
+  settings?: ReactNode;
 };
 
 /** "Good morning" and so on, in the family's own time (the Philippines), whatever the phone's clock says. A phone whose engine lacks this just says "Hello". */
@@ -36,7 +39,7 @@ function greeting(): string {
  * child's week (days in a row, points, words a minute), this week's goal, badges, who started the readings, and the recent ones.
  * Every number comes from the same sources the child's own Home uses, so the two screens never disagree.
  */
-export function ParentHome({ account, childId, onPick, refreshKey, onProfile, onAdd, go, onLoaded }: Props) {
+export function ParentHome({ account, childId, onPick, refreshKey, onProfile, onAdd, go, onLoaded, settings }: Props) {
   const { data, error, reload } = useLoad(() => api.parentHome(childId), [childId, refreshKey]);
   useEffect(() => {
     if (data) onLoaded(data);
@@ -49,16 +52,20 @@ export function ParentHome({ account, childId, onPick, refreshKey, onProfile, on
     <Screen withTabBar>
       <View style={st.top}>
         <View style={{ flex: 1 }}>
-          <Text maxFontSizeMultiplier={1.2} style={st.hi} numberOfLines={1}>
-            Hi, {account.firstName}
+          <Text maxFontSizeMultiplier={1.2} style={st.hi} numberOfLines={2}>
+            {t('Hi, :name', { name: account.firstName })}
           </Text>
-          <Small>{data && data.children.length > 0 ? `${greeting()}. Here is how your ${data.children.length === 1 ? 'child is' : 'children are'} doing.` : `${greeting()}. Welcome to TaraBasa AI`}</Small>
+          <Small>{data && data.children.length > 0 ? `${t(greeting())}. ${t(data.children.length === 1 ? 'Here is how your child is doing.' : 'Here is how your children are doing.')}` : `${t(greeting())}. ${t('Welcome to TaraBasa AI')}`}</Small>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="My profile" onPress={onProfile} style={st.profile}>
-          <AccountAvatar account={account} px={s(44)}>
-            <Avatar name={account.firstName} px={s(44)} />
-          </AccountAvatar>
-        </Pressable>
+        {/* The picture, with the language and text size button under it, so the greeting keeps its width. */}
+        <View style={st.corner}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('My profile')} onPress={onProfile} style={st.profile}>
+            <AccountAvatar account={account} px={s(44)}>
+              <Avatar name={account.firstName} px={s(44)} />
+            </AccountAvatar>
+          </Pressable>
+          {settings}
+        </View>
       </View>
 
       <View style={{ gap: space[14] }}>
@@ -67,9 +74,9 @@ export function ParentHome({ account, childId, onPick, refreshKey, onProfile, on
         ) : data.children.length === 0 ? (
           <View style={st.empty}>
             <Icon name="users-three" size={s(56)} color={colors.blue} />
-            <H2 style={{ textAlign: 'center' }}>No children added yet</H2>
-            <P style={{ textAlign: 'center' }}>Add your first child to follow their reading with TaraBasa AI.</P>
-            <Btn label="Add your child" icon="plus" onPress={onAdd} style={{ alignSelf: 'stretch' }} />
+            <H2 style={{ textAlign: 'center' }}>{t('No children added yet')}</H2>
+            <P style={{ textAlign: 'center' }}>{t('Add your first child to follow their reading with TaraBasa AI.')}</P>
+            <Btn label={t('Add your child')} icon="plus" onPress={onAdd} style={{ alignSelf: 'stretch' }} />
           </View>
         ) : (
           <>
@@ -79,9 +86,9 @@ export function ParentHome({ account, childId, onPick, refreshKey, onProfile, on
               <Banner
                 tone="red"
                 icon="warning-circle"
-                title={`${c.firstName} needs attention`}
-                text="Their most recent reading was flagged for extra support. A quick look could help."
-                action={<Btn label="See" compact onPress={() => go('progress')} />}
+                title={t(':name needs attention', { name: c.firstName })}
+                text={t('Their most recent reading was flagged for extra support. A quick look could help.')}
+                action={<Btn label={t('See')} compact onPress={() => go('progress')} />}
               />
             ) : null}
 
@@ -94,31 +101,31 @@ export function ParentHome({ account, childId, onPick, refreshKey, onProfile, on
                       <Text maxFontSizeMultiplier={1.2} style={st.name} numberOfLines={2}>
                         {c.firstName}
                       </Text>
-                      <Small>{[c.grade, c.className ?? 'Not in a class yet'].join(' · ')}</Small>
+                      <Small>{[t(c.grade ?? ''), c.className ?? t('Not in a class yet')].join(' · ')}</Small>
                       <LevelPill level={c.level} />
                     </View>
                   </View>
                   <View style={{ flexDirection: 'row', gap: space[10] }}>
-                    <Tile value={c.summary.dayStreak} label="Days in a row" />
-                    <Tile value={c.points} label="Points" />
-                    <Tile value={c.wcpm ?? 'None'} label="Words a minute" />
+                    <Tile value={c.summary.dayStreak} label={t('Days in a row')} />
+                    <Tile value={c.points} label={t('Points')} />
+                    <Tile value={c.wcpm ?? t('None')} label={t('Words a minute')} />
                   </View>
                 </Card>
 
                 <Panel style={{ gap: space[8] }}>
-                  <H2>This week's goal</H2>
+                  <H2>{t("This week's goal")}</H2>
                   <Meter value={c.summary.weeklyCount} max={c.summary.weeklyTarget} tone={c.summary.weeklyMet ? 'green' : 'blue'} />
                   <P style={{ color: colors.ink }}>
                     {c.summary.weeklyMet
-                      ? `Goal reached! ${c.firstName} read ${c.summary.weeklyCount} ${c.summary.weeklyCount === 1 ? 'time' : 'times'} this week.`
-                      : `${c.summary.weeklyCount} of ${c.summary.weeklyTarget} readings this week. ${c.summary.weeklyLeft} to go.`}
+                      ? t(c.summary.weeklyCount === 1 ? 'Goal reached! :name read 1 time this week.' : 'Goal reached! :name read :count times this week.', { name: c.firstName, count: c.summary.weeklyCount })
+                      : t(':done of :target readings this week. :left to go.', { done: c.summary.weeklyCount, target: c.summary.weeklyTarget, left: c.summary.weeklyLeft })}
                   </P>
                 </Panel>
 
                 <Panel style={{ gap: space[8] }}>
-                  <H2>Badges</H2>
+                  <H2>{t('Badges')}</H2>
                   <P style={{ color: colors.ink }}>
-                    {c.summary.badgesEarned} of {c.summary.badgesTotal} earned
+                    {t(':earned of :total earned', { earned: c.summary.badgesEarned, total: c.summary.badgesTotal })}
                   </P>
                   {c.summary.latestBadges.length > 0 ? (
                     <View style={st.badges}>
@@ -132,34 +139,34 @@ export function ParentHome({ account, childId, onPick, refreshKey, onProfile, on
                       ))}
                     </View>
                   ) : (
-                    <Small>No badges yet. They are earned by reading.</Small>
+                    <Small>{t('No badges yet. They are earned by reading.')}</Small>
                   )}
                 </Panel>
 
                 <View style={{ flexDirection: 'row', gap: space[10] }}>
-                  <Source label="From your teacher" s={c.sources.teacher} />
-                  <Source label="Started by you" s={c.sources.parent} />
+                  <Source label={t('From your teacher')} s={c.sources.teacher} />
+                  <Source label={t('Started by you')} s={c.sources.parent} />
                 </View>
 
                 <View style={st.head}>
-                  <H2>Recent readings</H2>
-                  <Pressable accessibilityRole="button" accessibilityLabel="See all readings" onPress={() => go('progress')} style={st.link}>
+                  <H2>{t('Recent readings')}</H2>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('See all readings')} onPress={() => go('progress')} style={st.link}>
                     <Text maxFontSizeMultiplier={1.2} style={st.linkText}>
-                      See all
+                      {t('See all')}
                     </Text>
                   </Pressable>
                 </View>
                 {c.recent.length === 0 ? (
-                  <Small>{`No readings yet for ${c.firstName}. Once they read something, it shows up here.`}</Small>
+                  <Small>{t('No readings yet for :name. Once they read something, it shows up here.', { name: c.firstName })}</Small>
                 ) : (
                   c.recent.map((r) => <Reading key={r.id} r={r} />)
                 )}
 
-                <Btn label="Browse extra activities" icon="books" onPress={() => go('activities')} />
+                <Btn label={t('Browse extra activities')} icon="books" onPress={() => go('activities')} />
               </>
             ) : null}
 
-            <Btn label="Add another child" tone="ghost" compact icon="plus" onPress={onAdd} />
+            <Btn label={t('Add another child')} tone="ghost" compact icon="plus" onPress={onAdd} />
           </>
         )}
       </View>
@@ -174,20 +181,21 @@ function Source({ label, s: x }: { label: string; s: { count: number; average: n
         {x.count}
       </Text>
       <Small style={{ textAlign: 'center' }}>{label}</Small>
-      <Small style={{ textAlign: 'center' }}>{x.average !== null ? `Average ${x.average}%` : 'No readings'}</Small>
+      <Small style={{ textAlign: 'center' }}>{x.average !== null ? t('Average :percent%', { percent: x.average }) : t('No readings')}</Small>
     </View>
   );
 }
 
 /** One reading, as the parent sees it: the activity, the accuracy and who started it. Never a harsh word for a low score. */
 export function Reading({ r }: { r: api.ParentSession }) {
-  const sub = r.flagged ? 'Flagged for extra support' : r.movedText ? `${r.accuracy ?? 0}% accuracy, ${r.movedText}` : r.moved ? `${r.accuracy ?? 0}% accuracy, moved to ${r.moved}` : r.accuracy !== null ? `${r.accuracy}% accuracy` : 'No score';
+  const accuracy = t(':percent% accuracy', { percent: r.accuracy ?? 0 });
+  const sub = r.flagged ? t('Flagged for extra support') : r.movedText ? `${accuracy}, ${r.movedText}` : r.moved ? `${accuracy}, ${t('moved to :step', { step: r.moved })}` : r.accuracy !== null ? accuracy : t('No score');
   return (
     <ListRow
       lead={<Icon name={r.flagged ? 'warning-circle' : 'check-circle'} size={s(28)} color={r.flagged ? colors.bad : colors.ok} />}
       title={r.title}
-      sub={`${sub} · ${r.day}`}
-      right={<TonePill text={r.source === 'Parent' ? 'You' : 'Teacher'} tone={r.source === 'Parent' ? 'blue' : 'grey'} />}
+      sub={`${sub} · ${t(r.day)}`}
+      right={<TonePill text={r.source === 'Parent' ? t('You') : t('Teacher')} tone={r.source === 'Parent' ? 'blue' : 'grey'} />}
     />
   );
 }
@@ -196,6 +204,7 @@ const st = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: space[12], marginBottom: space[12] },
   hi: { fontFamily: fonts.display, fontSize: s(26), lineHeight: s(36), color: colors.orange },
   profile: { width: size.button, height: size.button, alignItems: 'center', justifyContent: 'center' },
+  corner: { alignItems: 'center', gap: space[2] },
   empty: { alignItems: 'center', gap: space[10], paddingVertical: space[24] },
   who: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
   name: { fontFamily: fonts.display, fontSize: s(26), lineHeight: s(34), color: colors.ink },

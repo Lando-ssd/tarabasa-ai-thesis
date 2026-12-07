@@ -51,7 +51,8 @@ class ParentChildService
         return [
             'grades' => ['Grade 1', 'Grade 2', 'Grade 3'],
             'avatars' => LearnerController::AVATARS,
-            'homeLanguages' => LearnerController::HOME_LANGUAGES,
+            // The language spoken at home is no longer asked (December 2026). Empty, so an older phone app offers no choices.
+            'homeLanguages' => [],
             // Only for phone apps built before December 2026 (see READING_STAGES); a newer app does not ask.
             'readingStages' => collect(self::READING_STAGES)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values()->all(),
             'supports' => collect(LearnerController::SUPPORTS)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values()->all(),
@@ -81,7 +82,6 @@ class ParentChildService
             // Sent only by phone apps built before December 2026, and thrown away: the reading level comes only from the check.
             'reading_stage' => ['nullable', Rule::in(array_keys(self::READING_STAGES))],
             // Learning style is no longer asked: the research does not support teaching to a style (Pashler et al., 2008).
-            'home_language' => ['nullable', Rule::in(LearnerController::HOME_LANGUAGES)],
             'supports' => ['nullable', 'array'],
             'supports.*' => ['string', Rule::in(array_keys(LearnerController::SUPPORTS))],
             'interests' => ['nullable', 'array'],
@@ -137,7 +137,6 @@ class ParentChildService
                 'avatar_id' => $validated['avatar_id'],
                 'theme_color' => $validated['theme_color'] ?? 'blue',
                 'mastery_level' => null,
-                'home_language' => $validated['home_language'] ?? null,
                 'supports' => array_values($validated['supports'] ?? []),
                 'interests' => array_values($validated['interests'] ?? []),
                 'status' => 'Active',

@@ -86,7 +86,7 @@ class RepositoryController extends Controller
 
         return redirect()
             ->route('parent.repository.index', ['learner_id' => $learner->id])
-            ->with('status', "Unlocked \"{$listing->activity->title}\" for {$learner->first_name}.");
+            ->with('status', __('Unlocked ":title" for :name.', ['title' => $listing->activity->title, 'name' => $learner->first_name]));
     }
 
     /**
@@ -114,6 +114,6 @@ class RepositoryController extends Controller
 
         return redirect()
             ->route('parent.repository.index', ['learner_id' => $learner->id])
-            ->with('status', 'Thanks for rating "'.$listing->activity->title.'"!');
+            ->with('status', __('Thanks for rating ":title"!', ['title' => $listing->activity->title]));
     }
 }

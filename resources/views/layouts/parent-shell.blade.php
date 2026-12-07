@@ -9,9 +9,9 @@
   public/css/parent-app.css. $navUnread (the Alerts count) comes from a view composer
   (AppServiceProvider), so no controller has to pass it.
 --}}
-@php $me = auth()->user(); @endphp
+@php $me = auth()->user(); $screen = \App\Services\ParentScreenSettings::of($me); @endphp
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ $screen['language'] }}" data-text="{{ $screen['textSize'] }}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -28,9 +28,12 @@
   <div class="main-col">
     <div class="phone-top">
       <div class="brand">TaraBasa<span>AI</span></div>
-      <a class="me-av" href="{{ route('parent.profile.edit') }}" aria-label="My profile">{{ mb_strtoupper(mb_substr($me->first_name, 0, 1)) }}@if ($me->photo_version)<img src="{{ $me->photoUrl() }}" alt="" onerror="this.style.display='none'">@endif</a>
+      @include('parent._screen-settings', ['class' => 'ps-phone'])
+      <a class="me-av" href="{{ route('parent.profile.edit') }}" aria-label="{{ __('My profile') }}">{{ mb_strtoupper(mb_substr($me->first_name, 0, 1)) }}@if ($me->photo_version)<img src="{{ $me->photoUrl() }}" alt="" onerror="this.style.display='none'">@endif</a>
     </div>
-    <main class="main"><div class="wrap">
+    <main class="main">
+      <div class="ps-row">@include('parent._screen-settings', ['class' => 'ps-desk'])</div>
+      <div class="wrap">
       @yield('content')
     </div></main>
   </div>

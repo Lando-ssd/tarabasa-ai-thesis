@@ -300,12 +300,12 @@ class TeacherApiTest extends TestCase
         [, $t, $token] = $this->teacher();
         $class = $this->schoolClass($t);
         $kid = $this->child($class, 'Mia', 'Grade 1', 2);
-        $kid->update(['reading_stage' => 'blending', 'home_language' => 'Tagalog', 'interests' => ['animals']]);
+        $kid->update(['reading_stage' => 'blending', 'interests' => ['animals']]);
         $elsewhere = $this->child($this->schoolClass($t, 'Grade 1', null, 'Other'), 'Ben');
 
         $r = $this->api($token)->getJson("/api/teacher/classes/{$class->id}/learners/{$kid->id}")->assertOk();
 
-        $r->assertJsonPath('learner.name', 'Mia Cruz')->assertJsonPath('profile.stage', null)->assertJsonPath('profile.language', 'Tagalog');
+        $r->assertJsonPath('learner.name', 'Mia Cruz')->assertJsonPath('profile.stage', null)->assertJsonPath('profile.language', null);
         $this->assertSame(['Animals'], $r->json('profile.interests'));
         foreach (['check', 'bestFit', 'teach', 'progress'] as $key) {
             $this->assertArrayHasKey($key, $r->json('profile'), $key);

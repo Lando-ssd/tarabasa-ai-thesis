@@ -169,7 +169,7 @@ class ParentApiTest extends TestCase
         $this->assertSame(['Grade 1', 'Grade 2', 'Grade 3'], $r->json('grades'));
         $this->assertCount(3, $r->json('placementQuestions.Grade 1'));
         $this->assertSame('starting', $r->json('readingStages.0.key'));
-        $this->assertContains('Filipino', $r->json('homeLanguages'));
+        $this->assertSame([], $r->json('homeLanguages'), 'The question is gone; an older app is offered no choices.');
         $this->assertSame('read_aloud', $r->json('supports.0.key'));
     }
 

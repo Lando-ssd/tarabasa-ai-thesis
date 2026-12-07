@@ -54,7 +54,6 @@ class Learner extends Model implements AuthenticatableContract
         'streak',
         'status',
         'reading_font_step',
-        'home_language',
         'supports',
         'interests',
         'reading_rung',

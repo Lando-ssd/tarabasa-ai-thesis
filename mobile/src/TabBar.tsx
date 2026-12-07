@@ -31,7 +31,7 @@ export function TabBar<K extends string>({ tabs, active, onChange }: { tabs: Tab
                 </View>
               ) : null}
             </View>
-            <Text maxFontSizeMultiplier={1.1} style={[st.label, on && { color: colors.orangeDark }]}>
+            <Text maxFontSizeMultiplier={1.1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[st.label, on && { color: colors.orangeDark }]}>
               {t.label}
             </Text>
           </Pressable>

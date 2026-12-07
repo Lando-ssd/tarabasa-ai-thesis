@@ -69,10 +69,9 @@ export function LearnerScreen({ classId, id, onBack, onMoved, onRemoved }: Props
         </Section>
 
         <Section title="What the parent shared">
-          {p.stage || p.language || p.supports.length || p.interests.length || p.answers.length ? (
+          {p.stage || p.supports.length || p.interests.length || p.answers.length ? (
             <>
               {p.stage ? <Line label="Reading, in the parent's words" value={p.stage} /> : null}
-              {p.language ? <Line label="Home language" value={p.language} /> : null}
               {p.supports.length ? <Line label="What helps" value={p.supports.join(', ')} /> : null}
               {p.interests.length ? <Line label="Likes" value={p.interests.join(', ')} /> : null}
               {p.answers.map((a) => (

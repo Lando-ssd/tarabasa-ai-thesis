@@ -47,7 +47,7 @@ Route::prefix('auth')->name('api.auth.')->group(function () {
     Route::post('/resend-verification', [AccountApiController::class, 'resendVerification'])->middleware('throttle:10,1,api-resend-verification')->name('resend');
     Route::post('/forgot-password', [AccountApiController::class, 'forgotPassword'])->middleware('throttle:10,1,api-forgot-password')->name('forgot');
 
-    Route::middleware(['auth:sanctum', 'token.actor:teacher,parent'])->group(function () {
+    Route::middleware(['auth:sanctum', 'token.actor:teacher,parent', 'parent.language'])->group(function () {
         Route::get('/me', [AccountApiController::class, 'me'])->name('me');
         Route::post('/logout', [AccountApiController::class, 'logout'])->name('logout');
 
@@ -125,7 +125,11 @@ Route::middleware(['auth:sanctum', 'token.actor:teacher'])->prefix('teacher')->n
 
 // The Parent's screens in the phone app. A Parent has no approval step, so everything here is open to a signed in Parent, and only
 // ever reaches the children linked to their own account.
-Route::middleware(['auth:sanctum', 'token.actor:parent'])->prefix('parent')->name('api.parent.')->group(function () {
+Route::middleware(['auth:sanctum', 'token.actor:parent', 'parent.language'])->prefix('parent')->name('api.parent.')->group(function () {
+    // The language and text size of the parent's own screens (the same choice as on the website).
+    Route::get('/preferences', [ParentApiController::class, 'preferences'])->name('preferences.show');
+    Route::put('/preferences', [ParentApiController::class, 'savePreferences'])->name('preferences.update');
+
     // A guardian makes a new PIN for a child who forgot theirs (password again, 3 changes a day, no weak PINs: LearnerPinService).
     Route::post('/children/{learner}/pin', [ParentApiController::class, 'resetPin'])->whereNumber('learner')->middleware('throttle:20,1,api-children-pin')->name('children.pin');
     // A guardian removes a child's profile (password again; with another guardian linked it only unlinks this one).

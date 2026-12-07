@@ -6,6 +6,7 @@ import { TopBar } from '../teacher/kit';
 import { ChildFace } from './kit';
 import { space } from '../theme';
 import { s } from '../scale';
+import { t } from '../lang';
 
 /**
  * A guardian archives a child: hidden, signed out and kept, never deleted. Every real rule is on the server (ArchiveService); this
@@ -24,21 +25,21 @@ export function ArchiveChild({ child, onBack, onDone }: { child: api.ParentChild
       const result = await api.archiveChild(child.id);
       onDone(result.message);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+      setError(e instanceof Error ? e.message : t('Something went wrong. Please try again.'));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Screen withTabBar header={<IconBtn icon="caret-left" label="Back" onPress={onBack} />} footer={<Btn label={`Archive ${first}`} icon="archive" onPress={submit} loading={busy} />}>
+    <Screen withTabBar header={<IconBtn icon="caret-left" label={t('Back')} onPress={onBack} />} footer={<Btn label={t('Archive :name', { name: first })} icon="archive" onPress={submit} loading={busy} />}>
       <View style={{ gap: space[10], paddingVertical: space[8] }}>
-        <TopBar title={`Archive ${first}?`} right={<ChildFace child={child} px={s(52)} />} />
+        <TopBar title={t('Archive :name?', { name: first })} right={<ChildFace child={child} px={s(52)} />} />
         <Panel style={{ gap: space[10] }}>
-          <P>{first} cannot sign in while archived, and leaves the class.</P>
-          <P>Readings, badges and words are kept.</P>
-          <P>Restore any time from Archived children.</P>
-          <P>To erase for good, ask the administrator in writing.</P>
+          <P>{t(':name cannot sign in while archived, and leaves the class.', { name: first })}</P>
+          <P>{t('Readings, badges and words are kept.')}</P>
+          <P>{t('Restore any time from Archived children.')}</P>
+          <P>{t('To erase for good, ask the administrator in writing.')}</P>
         </Panel>
         {error ? <Notice text={error} /> : null}
       </View>

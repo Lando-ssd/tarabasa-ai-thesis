@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import * as api from '../api';
 import { Segmented } from '../fields';
 import { Btn, H2, Icon, Notice, P, Screen, Small } from '../ui';
 import { Loading, TopBar, useLoad } from '../teacher/kit';
 import { colors, fonts, size, space } from '../theme';
 import { s } from '../scale';
+import { t, Text } from '../lang';
 
 type Filter = 'all' | 'attention' | 'routine';
 
@@ -40,7 +41,7 @@ export function ParentAlerts({ refreshKey, onUnread }: Props) {
       const r = await api.markParentAlertRead(a.id);
       setData((d) => (d ? { ...d, unread: r.unread } : d));
     } catch (e) {
-      setProblem(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+      setProblem(e instanceof Error ? e.message : t('Something went wrong. Please try again.'));
       reload();
     }
   }
@@ -53,7 +54,7 @@ export function ParentAlerts({ refreshKey, onUnread }: Props) {
       await api.markAllParentAlertsRead();
       reload();
     } catch (e) {
-      setProblem(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+      setProblem(e instanceof Error ? e.message : t('Something went wrong. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -63,7 +64,7 @@ export function ParentAlerts({ refreshKey, onUnread }: Props) {
 
   return (
     <Screen withTabBar>
-      <TopBar title="Alerts" sub={data ? (data.unread === 0 ? 'Nothing new' : `${data.unread} unread`) : undefined} />
+      <TopBar title={t('Alerts')} sub={data ? (data.unread === 0 ? t('Nothing new') : t(':count unread', { count: data.unread })) : undefined} />
 
       <View style={{ gap: space[12] }}>
         {!data ? (
@@ -72,27 +73,27 @@ export function ParentAlerts({ refreshKey, onUnread }: Props) {
           <>
             <Segmented
               options={[
-                { key: 'all', label: 'All' },
-                { key: 'attention', label: 'Attention' },
-                { key: 'routine', label: 'Updates' },
+                { key: 'all', label: t('All') },
+                { key: 'attention', label: t('Attention') },
+                { key: 'routine', label: t('Updates') },
               ]}
               value={filter}
               onChange={setFilter}
             />
-            {data.unread > 0 ? <Btn label="Mark all as read" tone="ghost" compact loading={busy} onPress={readAll} /> : null}
+            {data.unread > 0 ? <Btn label={t('Mark all as read')} tone="ghost" compact loading={busy} onPress={readAll} /> : null}
             {problem ? <Notice text={problem} /> : null}
 
             {groups.length === 0 ? (
               <View style={{ alignItems: 'center', gap: space[8], paddingVertical: space[24] }}>
                 <Icon name="bell" size={s(44)} color={colors.line} />
-                <P style={{ textAlign: 'center' }}>{filter === 'all' ? 'No alerts yet. When your child reads, a summary shows here.' : 'Nothing here right now.'}</P>
+                <P style={{ textAlign: 'center' }}>{filter === 'all' ? t('No alerts yet. When your child reads, a summary shows here.') : t('Nothing here right now.')}</P>
               </View>
             ) : (
               groups.map((g) => (
                 <View key={g.day} style={{ gap: space[8] }}>
-                  <H2>{g.day}</H2>
+                  <H2>{t(g.day)}</H2>
                   {g.items.map((a) => (
-                    <Pressable key={a.id} accessibilityRole="button" accessibilityLabel={`${a.read ? '' : 'Unread. '}${a.child ? `${a.child}. ` : ''}${a.message}`} accessibilityHint={a.read ? undefined : 'Marks it as read'} onPress={() => read(a)} style={[st.card, !a.read && st.unread, a.attention && st.attention]}>
+                    <Pressable key={a.id} accessibilityRole="button" accessibilityLabel={`${a.read ? '' : `${t('Unread')}. `}${a.child ? `${a.child}. ` : ''}${a.message}`} accessibilityHint={a.read ? undefined : t('Marks it as read')} onPress={() => read(a)} style={[st.card, !a.read && st.unread, a.attention && st.attention]}>
                       <Icon name={a.type.startsWith('PIN') ? 'key' : a.attention ? 'warning-circle' : a.type === 'New Shared Activity' ? 'book-open-text' : 'check-circle'} size={s(28)} color={a.attention ? colors.bad : colors.ok} />
                       <View style={{ flex: 1, gap: space[2] }}>
                         {a.child ? <Small>{a.child}</Small> : null}

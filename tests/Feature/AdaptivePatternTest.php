@@ -253,7 +253,7 @@ class AdaptivePatternTest extends TestCase
 
         $page = $this->actingAs($this->parentOf($kid))->get(route('parent.repository.index'))->assertOk();
         $page->assertSeeInOrder(['Medium Animals', 'Hard Stuff'])
-            ->assertSee("Matches Mara's level", false)->assertSee('Practises word endings')
+            ->assertSee("Matches Mara's level")->assertSee('Practises word endings')
             ->assertSee('Activities that suit Mara are shown first')->assertSee('Only matches for Mara');
 
         // "Only matches": the plain easy one is left out, the others stay.

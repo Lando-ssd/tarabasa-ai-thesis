@@ -1,6 +1,6 @@
 {{-- This week's reading goal for one child. Expects: $learner, $summary (App\Support\ChildSummary). --}}
-<div class="eyebrow">This week's goal</div>
-<div class="goal-top"><b>{{ $summary['weeklyCount'] }} <small>of {{ $summary['weeklyTarget'] }} readings</small></b></div>
+<div class="eyebrow">{{ __("This week's goal") }}</div>
+<div class="goal-top"><b>{{ $summary['weeklyCount'] }} <small>{{ __('of :target readings', ['target' => $summary['weeklyTarget']]) }}</small></b></div>
 <div class="segs">
   @for ($i = 1; $i <= $summary['weeklyTarget']; $i++)
     <span class="seg {{ $i <= $summary['weeklyCount'] ? 'on' : '' }}"></span>
@@ -8,8 +8,8 @@
 </div>
 <p class="goal-note">
   @if ($summary['weeklyMet'])
-    {{ $learner->first_name }} reached the goal this week. Well done.
+    {{ __(':name reached the goal this week. Well done.', ['name' => $learner->first_name]) }}
   @else
-    {{ $learner->first_name }} is {{ $summary['weeklyLeft'] }} {{ $summary['weeklyLeft'] === 1 ? 'reading' : 'readings' }} away from the weekly goal.
+    {{ $summary['weeklyLeft'] === 1 ? __(':name is 1 reading away from the weekly goal.', ['name' => $learner->first_name]) : __(':name is :left readings away from the weekly goal.', ['name' => $learner->first_name, 'left' => $summary['weeklyLeft']]) }}
   @endif
 </p>

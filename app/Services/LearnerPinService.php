@@ -97,7 +97,7 @@ class LearnerPinService
             exceptUserId: $user->id,
         );
 
-        return ['pin' => $shown, 'message' => "{$learner->first_name}'s PIN was changed. The old PIN no longer works."];
+        return ['pin' => $shown, 'message' => __(":name's PIN was changed. The old PIN no longer works.", ['name' => $learner->first_name])];
     }
 
     /** The fields of the "new PIN" form, the same on the website and the phone. */

@@ -20,7 +20,7 @@
   @foreach ($nav as [$icon, $route, $pattern, $label, $query])
     <a class="nav-item" href="{{ route($route, $query) }}" @if (request()->routeIs($pattern)) aria-current="page" @endif>
       @include('learner._badge-icon', ['icon' => $icon, 'class' => 'ico'])
-      <span>{{ $label }}</span>
+      <span>{{ __($label) }}</span>
       @if ($route === 'parent.notifications.index' && ($navUnread ?? 0) > 0)
         <span class="nav-count">{{ $navUnread > 9 ? '9+' : $navUnread }}</span>
       @endif
@@ -32,12 +32,12 @@
       @csrf
       <button type="submit" class="nav-item">
         @include('learner._badge-icon', ['icon' => 'sign-out', 'class' => 'ico'])
-        <span>Log out</span>
+        <span>{{ __('Log out') }}</span>
       </button>
     </form>
     <a class="me" href="{{ route('parent.profile.edit') }}" style="text-decoration:none;color:inherit;">
       <div class="me-av">{{ mb_strtoupper(mb_substr($me->first_name, 0, 1)) }}@if ($me->photo_version)<img src="{{ $me->photoUrl() }}" alt="" onerror="this.style.display='none'">@endif</div>
-      <div><b>Hi, {{ $me->first_name }}!</b><span>Parent</span></div>
+      <div><b>{{ __('Hi, :name!', ['name' => $me->first_name]) }}</b><span>{{ __('Parent') }}</span></div>
     </a>
   </div>
 </aside>

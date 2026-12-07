@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, View } from 'react-native';
 import * as api from './api';
 import { AccountAvatar } from './AccountAvatar';
 import { Chips, Field, LegalLinks, Segmented } from './fields';
@@ -8,6 +8,7 @@ import { TopBar } from './teacher/kit';
 import { Avatar, Btn, H2, Notice, P, Panel, Screen, Small } from './ui';
 import { s } from './scale';
 import { colors, fonts, space } from './theme';
+import { t } from './lang';
 
 const GRADES = ['Grade 1', 'Grade 2', 'Grade 3'];
 
@@ -22,6 +23,8 @@ type Props = {
   extra?: ReactNode;
   /** Opens the screen that deletes this account (it says what would happen first). */
   onArchive?: () => void;
+  /** A parent's language and text size. A teacher has no such choice. */
+  onScreenSettings?: () => void;
 };
 
 /**
@@ -29,14 +32,15 @@ type Props = {
  * Teacher's school and employee ID are shown but not changed here, as on the website: the Admin checked them, so a change goes
  * through the Admin.
  */
-export function MyProfile({ account, onBack, onAccount, withTabBar = true, extra, onArchive }: Props) {
+export function MyProfile({ account, onBack, onAccount, withTabBar = true, extra, onArchive, onScreenSettings }: Props) {
   const teacher = account.role === 'teacher';
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <Screen withTabBar={withTabBar}>
-        <TopBar title="My profile" sub={account.email} onBack={onBack} />
+        <TopBar title={t('My profile')} sub={account.email} onBack={onBack} />
         <View style={{ gap: space[16] }}>
+          {onScreenSettings ? <Btn label={t('Language and text size')} tone="ghost" onPress={onScreenSettings} /> : null}
           <PhotoCard account={account} onAccount={onAccount} />
           <Details account={account} onAccount={onAccount} />
           {teacher ? <Grades account={account} onAccount={onAccount} /> : null}
@@ -50,14 +54,14 @@ export function MyProfile({ account, onBack, onAccount, withTabBar = true, extra
           ) : null}
           {onArchive ? (
             <Panel style={{ gap: space[6] }}>
-              <H2>Archive my account</H2>
-              <Small>Nothing is deleted. Sign in again to bring it back.</Small>
-              <Btn label="Archive my account" tone="ghost" icon="archive" onPress={onArchive} />
+              <H2>{t('Archive my account')}</H2>
+              <Small>{t('Nothing is deleted. Sign in again to bring it back.')}</Small>
+              <Btn label={t('Archive my account')} tone="ghost" icon="archive" onPress={onArchive} />
             </Panel>
           ) : null}
           <Panel style={{ gap: space[6] }}>
-            <H2>Privacy and terms</H2>
-            <Small>What TaraBasa AI keeps, what you agreed to, and how to ask for something to be removed. These open in your browser.</Small>
+            <H2>{t('Privacy and terms')}</H2>
+            <Small>{t('What TaraBasa AI keeps, what you agreed to, and how to ask for something to be removed. These open in your browser.')}</Small>
             <LegalLinks />
           </Panel>
           {extra}
@@ -86,7 +90,7 @@ function useSaver() {
     } catch (e) {
       const fields = api.fieldErrors(e);
       setErrors(fields);
-      if (!Object.keys(fields).length) setProblem(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+      if (!Object.keys(fields).length) setProblem(e instanceof Error ? e.message : t('Something went wrong. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -122,7 +126,7 @@ function PhotoCard({ account, onAccount }: { account: api.Account; onAccount: (a
       onAccount(result.account);
     } catch (e) {
       const fields = api.fieldErrors(e);
-      setProblem(fields.photo ?? (e instanceof Error ? e.message : 'Something went wrong. Please try again.'));
+      setProblem(fields.photo ?? (e instanceof Error ? e.message : t('Something went wrong. Please try again.')));
     } finally {
       setWorking(null);
     }
@@ -138,7 +142,7 @@ function PhotoCard({ account, onAccount }: { account: api.Account; onAccount: (a
       setMessage(result.message);
       onAccount(result.account);
     } catch (e) {
-      setProblem(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+      setProblem(e instanceof Error ? e.message : t('Something went wrong. Please try again.'));
     } finally {
       setWorking(null);
     }
@@ -146,24 +150,24 @@ function PhotoCard({ account, onAccount }: { account: api.Account; onAccount: (a
 
   return (
     <Panel style={{ gap: space[10] }}>
-      <H2>Profile photo</H2>
+      <H2>{t('Profile photo')}</H2>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[16] }}>
         <AccountAvatar account={account} px={s(88)}>
           <Avatar name={account.firstName} px={s(88)} />
         </AccountAvatar>
-        <Small style={{ flex: 1 }}>Only you see your photo. It appears next to your name on your own screens, never to children, parents, teachers or the Admin.</Small>
+        <Small style={{ flex: 1 }}>{t('Only you see your photo.')}</Small>
       </View>
       {message ? <Notice tone="good" text={message} /> : null}
       {problem ? <Notice text={problem} /> : null}
       <Btn
-        label={working === 'saving' ? 'Saving your photo' : has ? 'Change photo' : 'Choose a photo'}
+        label={working === 'saving' ? t('Saving your photo') : has ? t('Change photo') : t('Choose a photo')}
         icon={has ? 'pencil-simple' : 'plus'}
         onPress={choose}
         loading={working === 'choosing' || working === 'saving'}
         disabled={working === 'removing'}
       />
-      {has ? <Btn label="Remove photo" tone="ghost" icon="x" onPress={remove} loading={working === 'removing'} disabled={working === 'choosing' || working === 'saving'} /> : null}
-      <Small>A square picture works best. You pick it from your photos, and it is shrunk on your phone before it is saved.</Small>
+      {has ? <Btn label={t('Remove photo')} tone="ghost" icon="x" onPress={remove} loading={working === 'removing'} disabled={working === 'choosing' || working === 'saving'} /> : null}
+      <Small>{t('A square picture works best.')}</Small>
     </Panel>
   );
 }
@@ -177,8 +181,8 @@ function Details({ account, onAccount }: { account: api.Account; onAccount: (a: 
 
   const save = () => {
     const found: Record<string, string> = {};
-    if (!first.trim()) found.first_name = 'Please type your first name.';
-    if (!last.trim()) found.last_name = 'Please type your last name.';
+    if (!first.trim()) found.first_name = t('Please type your first name.');
+    if (!last.trim()) found.last_name = t('Please type your last name.');
     if (Object.keys(found).length) {
       sv.setErrors(found);
       return;
@@ -188,14 +192,14 @@ function Details({ account, onAccount }: { account: api.Account; onAccount: (a: 
 
   return (
     <Panel style={{ gap: space[10] }}>
-      <H2>Your details</H2>
-      <Field label="First name" value={first} onChangeText={setFirst} error={sv.errors.first_name} autoComplete="given-name" />
-      <Field label="Middle initial (optional)" value={mi} onChangeText={setMi} error={sv.errors.middle_initial} maxLength={5} autoCapitalize="characters" />
-      <Field label="Last name" value={last} onChangeText={setLast} error={sv.errors.last_name} autoComplete="family-name" />
-      <Field label="Contact number (optional)" value={phone} onChangeText={setPhone} error={sv.errors.contact_number} keyboardType="phone-pad" maxLength={30} />
+      <H2>{t('Your details')}</H2>
+      <Field label={t('First name')} value={first} onChangeText={setFirst} error={sv.errors.first_name} autoComplete="given-name" />
+      <Field label={t('Middle initial (optional)')} value={mi} onChangeText={setMi} error={sv.errors.middle_initial} maxLength={5} autoCapitalize="characters" />
+      <Field label={t('Last name')} value={last} onChangeText={setLast} error={sv.errors.last_name} autoComplete="family-name" />
+      <Field label={t('Contact number (optional)')} value={phone} onChangeText={setPhone} error={sv.errors.contact_number} keyboardType="phone-pad" maxLength={30} />
       {sv.message ? <Notice tone="info" text={sv.message} /> : null}
       {sv.problem ? <Notice text={sv.problem} /> : null}
-      <Btn label="Save details" onPress={save} loading={sv.busy} />
+      <Btn label={t('Save details')} onPress={save} loading={sv.busy} />
     </Panel>
   );
 }
@@ -289,9 +293,9 @@ function Password() {
 
   const save = () => {
     const found: Record<string, string> = {};
-    if (!current) found.current_password = 'Type your current password.';
-    if (next.length < 8) found.password = 'Use at least 8 characters.';
-    else if (next !== again) found.password_confirmation = 'The two new passwords are not the same.';
+    if (!current) found.current_password = t('Type your current password.');
+    if (next.length < 8) found.password = t('Use at least 8 characters.');
+    else if (next !== again) found.password_confirmation = t('The two new passwords are not the same.');
     setLocal(found);
     if (Object.keys(found).length) return;
     sv.run(
@@ -308,13 +312,13 @@ function Password() {
 
   return (
     <Panel style={{ gap: space[10] }}>
-      <H2>Change your password</H2>
-      <Field label="Current password" value={current} onChangeText={setCurrent} password error={err('current_password')} autoComplete="current-password" />
-      <Field label="New password" value={next} onChangeText={setNext} password error={err('password')} hint="At least 8 characters." autoComplete="new-password" />
-      <Field label="Confirm new password" value={again} onChangeText={setAgain} password error={local.password_confirmation} autoComplete="new-password" />
+      <H2>{t('Change your password')}</H2>
+      <Field label={t('Current password')} value={current} onChangeText={setCurrent} password error={err('current_password')} autoComplete="current-password" />
+      <Field label={t('New password')} value={next} onChangeText={setNext} password error={err('password')} hint={t('At least 8 characters.')} autoComplete="new-password" />
+      <Field label={t('Confirm new password')} value={again} onChangeText={setAgain} password error={local.password_confirmation} autoComplete="new-password" />
       {sv.message ? <Notice tone="info" text={sv.message} /> : null}
       {sv.problem ? <Notice text={sv.problem} /> : null}
-      <Btn label="Change password" onPress={save} loading={sv.busy} />
+      <Btn label={t('Change password')} onPress={save} loading={sv.busy} />
     </Panel>
   );
 }

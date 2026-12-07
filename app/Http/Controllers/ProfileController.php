@@ -59,14 +59,14 @@ class ProfileController extends Controller
 
         $this->profile->setPhoto($user, $request->file('photo'));
 
-        return back()->with('status', 'Photo saved.');
+        return back()->with('status', __('Photo saved.'));
     }
 
     public function removePhoto(Request $request): RedirectResponse
     {
         $this->profile->removePhoto($this->photoOwner($request));
 
-        return back()->with('status', 'Photo removed.');
+        return back()->with('status', __('Photo removed.'));
     }
 
     /** Only a Teacher or a Parent has a profile photo. Anyone else who reaches this address (a child's session, an Administrator) is turned away. */
@@ -84,7 +84,7 @@ class ProfileController extends Controller
 
         $this->profile->updateProfile($request->user(), $validated);
 
-        return back()->with('status', 'Profile updated.');
+        return back()->with('status', __('Profile updated.'));
     }
 
     /**
@@ -126,13 +126,13 @@ class ProfileController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/')->with('status', 'Your account is archived. Sign in again to bring it back.');
+        return redirect('/')->with('status', __('Your account is archived. Sign in again to bring it back.'));
     }
 
     public function updatePassword(Request $request): RedirectResponse
     {
         $this->profile->changePassword($request->user(), $request->validate($this->profile->passwordRules()));
 
-        return back()->with('status', 'Password changed.');
+        return back()->with('status', __('Password changed.'));
     }
 }

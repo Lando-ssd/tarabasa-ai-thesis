@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import * as api from '../api';
 import { Chips, Consent, Field } from '../fields';
@@ -9,6 +9,7 @@ import { Loading, TonePill, TopBar, useLoad } from '../teacher/kit';
 import { ChildFace, LevelPill } from './kit';
 import { colors, fonts, space } from '../theme';
 import { s } from '../scale';
+import { t, Text } from '../lang';
 
 type ListProps = {
   refreshKey: number;
@@ -27,7 +28,7 @@ export function Children({ refreshKey, flash, onOpen, onAdd, onLink, onRestored 
 
   return (
     <Screen withTabBar>
-      <TopBar title="Children" sub={data ? `${data.children.length} ${data.children.length === 1 ? 'child' : 'children'}` : undefined} />
+      <TopBar title={t('Children')} sub={data ? t(data.children.length === 1 ? '1 child' : ':count children', { count: data.children.length }) : undefined} />
       <View style={{ gap: space[12] }}>
         {!data ? (
           <Loading error={error} onRetry={reload} text="Getting your children" />
@@ -37,9 +38,9 @@ export function Children({ refreshKey, flash, onOpen, onAdd, onLink, onRestored 
             {data.children.map((c) => (
               <ChildRow key={c.id} c={c} onPress={() => onOpen(c)} />
             ))}
-            {data.children.length === 0 ? <P style={{ textAlign: 'center', paddingVertical: space[16] }}>You have not added a child yet.</P> : null}
-            <Btn label="Add a child" icon="plus" onPress={onAdd} />
-            <Btn label="Link an existing child" icon="link-simple" tone="ghost" onPress={onLink} />
+            {data.children.length === 0 ? <P style={{ textAlign: 'center', paddingVertical: space[16] }}>{t('You have not added a child yet.')}</P> : null}
+            <Btn label={t('Add a child')} icon="plus" onPress={onAdd} />
+            <Btn label={t('Link an existing child')} icon="link-simple" tone="ghost" onPress={onLink} />
             {(data.archived ?? []).length > 0 ? <ArchivedChildren rows={data.archived ?? []} onRestored={onRestored} /> : null}
           </>
         )}
@@ -60,7 +61,7 @@ function ArchivedChildren({ rows, onRestored }: { rows: api.ArchivedChild[]; onR
     try {
       onRestored((await api.restoreChild(id)).message);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+      setError(e instanceof Error ? e.message : t('Something went wrong. Please try again.'));
     } finally {
       setBusy(null);
     }
@@ -68,16 +69,16 @@ function ArchivedChildren({ rows, onRestored }: { rows: api.ArchivedChild[]; onR
 
   return (
     <Panel style={{ gap: space[10], marginTop: space[12] }}>
-      <H2>Archived children</H2>
+      <H2>{t('Archived children')}</H2>
       {rows.map((c) => (
         <View key={c.id} style={st.archRow}>
           <View style={{ flex: 1 }}>
             <Text maxFontSizeMultiplier={1.25} style={st.rowName}>
               {c.firstName}
             </Text>
-            <Small>Readings and badges are kept.</Small>
+            <Small>{t('Readings and badges are kept.')}</Small>
           </View>
-          <Btn label="Restore" tone="ghost" icon="arrow-counter-clockwise" compact onPress={() => restore(c.id)} loading={busy === c.id} accessibilityHint={`Brings ${c.firstName} back`} />
+          <Btn label={t('Restore')} tone="ghost" icon="arrow-counter-clockwise" compact onPress={() => restore(c.id)} loading={busy === c.id} accessibilityHint={t('Brings :name back', { name: c.firstName })} />
         </View>
       ))}
       {error ? <Notice text={error} /> : null}
@@ -88,16 +89,16 @@ function ArchivedChildren({ rows, onRestored }: { rows: api.ArchivedChild[]; onR
 /** One child: the picture, the name and where they are, with the level tag under the name so a long name never gets squeezed. */
 function ChildRow({ c, onPress }: { c: api.ParentChildRow; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${c.name}, ${c.grade ?? ''}, open the card`} onPress={onPress} style={({ pressed }) => [st.row, pressed && { opacity: 0.7 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${c.name}, ${t(c.grade ?? '')}, ${t('open the card')}`} onPress={onPress} style={({ pressed }) => [st.row, pressed && { opacity: 0.7 }]}>
       <ChildFace child={c} px={s(52)} />
       <View style={{ flex: 1, gap: space[4] }}>
         <Text maxFontSizeMultiplier={1.25} style={st.rowName}>
           {c.name}
         </Text>
-        <Small>{[c.grade, c.className ?? 'Not in a class yet'].join(' · ')}</Small>
+        <Small>{[t(c.grade ?? ''), c.className ?? t('Not in a class yet')].join(' · ')}</Small>
         <View style={st.rowTags}>
           <LevelPill level={c.level} />
-          {c.dayStreak > 0 ? <TonePill text={`${c.dayStreak} ${c.dayStreak === 1 ? 'day' : 'days'} in a row`} tone="green" /> : null}
+          {c.dayStreak > 0 ? <TonePill text={t(c.dayStreak === 1 ? '1 day in a row' : ':count days in a row', { count: c.dayStreak })} tone="green" /> : null}
         </View>
       </View>
       <Icon name="caret-right" size={s(20)} color={colors.slate} />
@@ -114,27 +115,27 @@ export function ChildCard({ child, onBack, onProgress, onNewPin, onArchive }: { 
 
   return (
     <Screen withTabBar>
-      <TopBar title={child.firstName} sub={[child.grade, child.className].filter(Boolean).join(' · ')} onBack={onBack} right={<ChildFace child={child} px={s(52)} />} />
+      <TopBar title={child.firstName} sub={[t(child.grade ?? ''), child.className].filter(Boolean).join(' · ')} onBack={onBack} right={<ChildFace child={child} px={s(52)} />} />
       <View style={{ gap: space[14] }}>
         {!data ? (
           <Loading error={error} onRetry={reload} text="Getting the card" />
         ) : (
           <>
             <Panel style={{ alignItems: 'center', gap: space[10] }}>
-              <Small>Learner Code</Small>
-              <Text selectable maxFontSizeMultiplier={1.2} style={st.code} accessibilityLabel={`Learner code ${data.code.split('').join(' ')}`}>
+              <Small>{t('Learner Code')}</Small>
+              <Text selectable maxFontSizeMultiplier={1.2} style={st.code} accessibilityLabel={`${t('Learner Code')} ${data.code.split('').join(' ')}`}>
                 {data.code}
               </Text>
-              <View style={st.qr} accessible accessibilityLabel={`QR code for ${data.firstName}`}>
+              <View style={st.qr} accessible accessibilityLabel={t('QR code for :name', { name: data.firstName })}>
                 <SvgXml xml={data.qrSvg} width={s(220)} height={s(220)} />
               </View>
-              <Small style={{ textAlign: 'center' }}>Show this to the teacher so they can add {data.firstName} to the class. The PIN is never in the QR code.</Small>
+              <Small style={{ textAlign: 'center' }}>{t('Show this to the teacher so they can add :name to the class. The PIN is never in the QR code.', { name: data.firstName })}</Small>
             </Panel>
-            <Btn label={`See ${data.firstName}'s progress`} icon="chart-bar" onPress={onProgress} />
+            <Btn label={t("See :name's progress", { name: data.firstName })} icon="chart-bar" onPress={onProgress} />
             {/* Forgot the PIN? Only a guardian can make a new one (the child has no email, and a brother could reset a PIN they do not know). */}
-            <Btn label="New PIN" icon="key" tone="ghost" onPress={onNewPin} accessibilityHint={`Make a new PIN for ${data.firstName}`} />
+            <Btn label={t('New PIN')} icon="key" tone="ghost" onPress={onNewPin} accessibilityHint={t('New PIN for :name', { name: data.firstName })} />
             {/* At the very end of the card, away from the everyday buttons. It opens a screen that says what changes; nothing is deleted. */}
-            <Btn label={`Archive ${data.firstName}'s profile`} tone="ghost" icon="archive" onPress={onArchive} accessibilityHint={`Hides ${data.firstName}'s profile. Nothing is deleted.`} />
+            <Btn label={t("Archive :name's profile", { name: data.firstName })} tone="ghost" icon="archive" onPress={onArchive} accessibilityHint={t("Hides :name's profile. Nothing is deleted.", { name: data.firstName })} />
           </>
         )}
       </View>
@@ -157,9 +158,9 @@ export function LinkChild({ onBack, onLinked }: { onBack: () => void; onLinked: 
   async function link() {
     if (busy) return;
     const found: Record<string, string> = {};
-    if (!code.trim()) found.learner_code = 'Type the child\'s Learner Code.';
-    if (!/^\d{4}$/.test(pin)) found.pin = 'The PIN is 4 digits.';
-    if (!confirmed) found.guardian_confirm = "Please tick the box to confirm you are this child's parent or guardian.";
+    if (!code.trim()) found.learner_code = t("Type the child's Learner Code.");
+    if (!/^\d{4}$/.test(pin)) found.pin = t('The PIN is 4 digits.');
+    if (!confirmed) found.guardian_confirm = t("Please tick the box to confirm you are this child's parent or guardian.");
     setErrors(found);
     if (Object.keys(found).length) return;
 
@@ -171,7 +172,7 @@ export function LinkChild({ onBack, onLinked }: { onBack: () => void; onLinked: 
     } catch (e) {
       const fields = api.fieldErrors(e);
       setErrors(fields);
-      if (!Object.keys(fields).length) setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+      if (!Object.keys(fields).length) setError(e instanceof Error ? e.message : t('Something went wrong. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -179,17 +180,17 @@ export function LinkChild({ onBack, onLinked }: { onBack: () => void; onLinked: 
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-      <Screen withTabBar anchor="content" header={<IconBtn icon="caret-left" label="Back" onPress={onBack} />} footer={<Btn label="Link this child" onPress={link} loading={busy} />}>
+      <Screen withTabBar anchor="content" header={<IconBtn icon="caret-left" label={t('Back')} onPress={onBack} />} footer={<Btn label={t('Link this child')} onPress={link} loading={busy} />}>
         <View style={{ gap: space[10], paddingVertical: space[8] }}>
-          <TopBar title="Link an existing child" sub="For a second guardian" />
-          <P>Ask the child's other guardian for the Learner Code and the child's PIN. Both are needed, so nobody can look a child up by guessing.</P>
-          <Field label="Learner Code" value={code} onChangeText={(t) => (setErrors((e) => ({ ...e, learner_code: '' })), setCode(t.toUpperCase()))} placeholder="TB26-48293" autoCapitalize="characters" maxLength={20} error={errors.learner_code} />
-          <Field label="The child's PIN" value={pin} onChangeText={(t) => (setErrors((e) => ({ ...e, pin: '' })), setPin(t.replace(/\D/g, '').slice(0, 4)))} keyboardType="number-pad" maxLength={4} password error={errors.pin} />
+          <TopBar title={t('Link an existing child')} sub={t('For a second guardian')} />
+          <P>{t("Ask the child's other guardian for the Learner Code and the child's PIN. Both are needed, so nobody can look a child up by guessing.")}</P>
+          <Field label={t('Learner Code')} value={code} onChangeText={(v) => (setErrors((e) => ({ ...e, learner_code: '' })), setCode(v.toUpperCase()))} placeholder="TB26-48293" autoCapitalize="characters" maxLength={20} error={errors.learner_code} />
+          <Field label={t("The child's PIN")} value={pin} onChangeText={(v) => (setErrors((e) => ({ ...e, pin: '' })), setPin(v.replace(/\D/g, '').slice(0, 4)))} keyboardType="number-pad" maxLength={4} password error={errors.pin} />
           <View style={{ gap: space[6] }}>
             <Text maxFontSizeMultiplier={1.25} style={st.label}>
-              You are the child's
+              {t("You are the child's")}
             </Text>
-            <Chips label="Relationship" options={RELATIONSHIPS} picked={[relationship]} onToggle={setRelationship} />
+            <Chips label={t('Relationship')} options={RELATIONSHIPS} show={(r) => t(r)} picked={[relationship]} onToggle={setRelationship} />
             {errors.relationship ? <Small style={{ color: colors.bad }}>{errors.relationship}</Small> : null}
           </View>
           <Consent

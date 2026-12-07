@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import * as api from '../api';
 import { Field, Segmented } from '../fields';
 import { Btn, IconBtn, Notice, P, Panel, Screen, Small } from '../ui';
@@ -7,6 +7,7 @@ import { TopBar } from '../teacher/kit';
 import { ChildFace } from './kit';
 import { colors, fonts, space } from '../theme';
 import { s } from '../scale';
+import { t, Text } from '../lang';
 
 type Mode = 'generate' | 'choose';
 
@@ -34,10 +35,10 @@ export function ResetPin({ child, onBack, onDone }: { child: api.ParentChild; on
     if (busy) return;
     const found: Record<string, string> = {};
     if (mode === 'choose') {
-      if (!/^\d{4}$/.test(pin)) found.pin = 'The PIN must be exactly 4 numbers.';
-      else if (again !== pin) found.pin_confirmation = 'The two PINs are not the same.';
+      if (!/^\d{4}$/.test(pin)) found.pin = t('The PIN must be exactly 4 numbers.');
+      else if (again !== pin) found.pin_confirmation = t('The two PINs are not the same.');
     }
-    if (!password) found.password = 'Type your password, so we know it is you.';
+    if (!password) found.password = t('Type your password, so we know it is you.');
     setErrors(found);
     setError(null);
     if (Object.keys(found).length) return;
@@ -54,7 +55,7 @@ export function ResetPin({ child, onBack, onDone }: { child: api.ParentChild; on
       const fields = api.fieldErrors(e);
       setErrors(fields);
       setPassword('');
-      if (!Object.keys(fields).length) setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+      if (!Object.keys(fields).length) setError(e instanceof Error ? e.message : t('Something went wrong. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -63,11 +64,11 @@ export function ResetPin({ child, onBack, onDone }: { child: api.ParentChild; on
   if (made) {
     const digits = made.pin ? made.pin.split('') : [];
     return (
-      <Screen withTabBar anchor="content" footer={<Btn label="Done" onPress={onDone} />}>
+      <Screen withTabBar anchor="content" footer={<Btn label={t('Done')} onPress={onDone} />}>
         <View style={{ gap: space[12], paddingVertical: space[8] }}>
-          <TopBar title={`${first}'s new PIN`} right={<ChildFace child={child} px={s(52)} />} />
+          <TopBar title={t(":name's new PIN", { name: first })} right={<ChildFace child={child} px={s(52)} />} />
           {digits.length ? (
-            <View style={st.digits} accessible accessibilityLabel={`New PIN: ${digits.join(' ')}`}>
+            <View style={st.digits} accessible accessibilityLabel={`${t('New PIN')}: ${digits.join(' ')}`}>
               {digits.map((d, i) => (
                 <View key={i} style={st.digit}>
                   <Text maxFontSizeMultiplier={1.2} style={st.digitText}>
@@ -79,12 +80,12 @@ export function ResetPin({ child, onBack, onDone }: { child: api.ParentChild; on
           ) : null}
           <Notice
             tone="info"
-            text={digits.length ? `Tell ${first} now, or write it down. For safety, TaraBasa cannot show this PIN again.` : `Tell ${first} the PIN you chose. TaraBasa cannot show it again.`}
+            text={digits.length ? `${t('Tell :name now, or write it down.', { name: first })} ${t('For safety, TaraBasa cannot show this PIN again.')}` : t('Tell :name the PIN you chose. TaraBasa cannot show it again.', { name: first })}
           />
           <Panel style={{ gap: space[6] }}>
-            <P>The old PIN does not work any more.</P>
-            <P>{first} is signed out on any other device.</P>
-            <P>{first} can type the new PIN right away.</P>
+            <P>{t('The old PIN does not work any more.')}</P>
+            <P>{t(':name is signed out on any other device.', { name: first })}</P>
+            <P>{t(':name can type the new PIN right away.', { name: first })}</P>
           </Panel>
         </View>
       </Screen>
@@ -96,17 +97,17 @@ export function ResetPin({ child, onBack, onDone }: { child: api.ParentChild; on
       <Screen
         withTabBar
         anchor="content"
-        header={<IconBtn icon="caret-left" label="Back" onPress={onBack} />}
-        footer={<Btn label={mode === 'choose' ? 'Save new PIN' : 'Make a new PIN'} onPress={submit} loading={busy} />}
+        header={<IconBtn icon="caret-left" label={t('Back')} onPress={onBack} />}
+        footer={<Btn label={mode === 'choose' ? t('Save new PIN') : t('Make a new PIN')} onPress={submit} loading={busy} />}
       >
         <View style={{ gap: space[10], paddingVertical: space[8] }}>
-          <TopBar title={`New PIN for ${first}`} sub="Forgot the PIN?" right={<ChildFace child={child} px={s(52)} />} />
-          <P>Make a new one. The old PIN stops working right away.</P>
+          <TopBar title={t('New PIN for :name', { name: first })} sub={t('Forgot the PIN?')} right={<ChildFace child={child} px={s(52)} />} />
+          <P>{t('Make a new one. The old PIN stops working right away.')}</P>
 
           <Segmented<Mode>
             options={[
-              { key: 'generate', label: 'Make one for me' },
-              { key: 'choose', label: "I'll choose one" },
+              { key: 'generate', label: t('Make one for me') },
+              { key: 'choose', label: t("I'll choose one") },
             ]}
             value={mode}
             onChange={(next) => {
@@ -115,30 +116,30 @@ export function ResetPin({ child, onBack, onDone }: { child: api.ParentChild; on
               setError(null);
             }}
           />
-          <Small>{mode === 'generate' ? 'We pick a random PIN and show it once, in big numbers.' : `Four numbers ${first} can remember.`}</Small>
+          <Small>{mode === 'generate' ? t('We pick a random PIN and show it once.') : t('Four numbers :name can remember.', { name: first })}</Small>
 
           {mode === 'choose' ? (
             <>
-              <Field label="New PIN" value={pin} onChangeText={(t) => (clear('pin'), setPin(t.replace(/\D/g, '').slice(0, 4)))} keyboardType="number-pad" maxLength={4} password error={errors.pin} />
+              <Field label={t('New PIN')} value={pin} onChangeText={(v) => (clear('pin'), setPin(v.replace(/\D/g, '').slice(0, 4)))} keyboardType="number-pad" maxLength={4} password error={errors.pin} />
               <Field
-                label="Confirm PIN"
+                label={t('Confirm PIN')}
                 value={again}
-                onChangeText={(t) => (clear('pin_confirmation'), setAgain(t.replace(/\D/g, '').slice(0, 4)))}
+                onChangeText={(v) => (clear('pin_confirmation'), setAgain(v.replace(/\D/g, '').slice(0, 4)))}
                 keyboardType="number-pad"
                 maxLength={4}
                 password
                 error={errors.pin_confirmation}
-                hint={`Not allowed: four of the same number (1111), a run (1234, 4321) or the PIN ${first} has now.`}
+                hint={t('Not allowed: four of the same number (1111) or a run (1234, 4321), or the PIN :name has now.', { name: first })}
               />
             </>
           ) : errors.pin ? (
             <Notice text={errors.pin} />
           ) : null}
 
-          <Field label="Your TaraBasa password" value={password} onChangeText={(t) => (clear('password'), setPassword(t))} password autoCapitalize="none" autoComplete="current-password" error={errors.password} hint="So we know it is you." />
+          <Field label={t('Your TaraBasa password')} value={password} onChangeText={(v) => (clear('password'), setPassword(v))} password autoCapitalize="none" autoComplete="current-password" error={errors.password} hint={t('So we know it is you.')} />
 
           {error ? <Notice text={error} /> : null}
-          <Small>You can make up to 3 new PINs a day for each child. The other guardians are told when a PIN changes.</Small>
+          <Small>{t('You can make up to 3 new PINs a day for each child. The other guardians are told when a PIN changes.')}</Small>
         </View>
       </Screen>
     </KeyboardAvoidingView>

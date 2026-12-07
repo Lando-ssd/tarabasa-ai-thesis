@@ -38,10 +38,10 @@ class LearnerProfile
         $profile = ErrorPatterns::forLearner($learner);
 
         return [
-            // The Parent no longer describes the child's reading (December 2026): the level comes only from the check. The keys
-            // stay, empty, for phone apps built before that.
+            // The Parent no longer describes the child's reading or names a home language (December 2026). The keys stay,
+            // empty, for phone apps built before that.
             'stage' => null,
-            'language' => $learner->home_language,
+            'language' => null,
             'supports' => $supports,
             'interests' => $interests,
             'answers' => [],
