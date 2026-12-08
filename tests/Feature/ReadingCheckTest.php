@@ -7,6 +7,8 @@ use App\Models\Learner;
 use App\Models\ParentAccount;
 use App\Models\ReadingCheck;
 use App\Models\ReadingSession;
+use App\Models\SchoolClass;
+use App\Models\Teacher;
 use App\Models\User;
 use App\Services\LearnerDiagnosticService;
 use App\Support\DiagnosticPlacement;
@@ -427,6 +429,76 @@ class ReadingCheckTest extends TestCase
         $this->assertNull($result['comprehension']);
         $this->assertSame('independent', $result['profile'], 'the word reading alone');
         $this->assertSame('phone', $result['channel']);
+    }
+
+    public function test_the_answers_a_phone_sends_with_a_story_are_counted_and_looking_back_is_noted(): void
+    {
+        $kid = $this->learner();
+        $token = $kid->createToken('t')->plainTextToken;
+        $service = app(LearnerDiagnosticService::class);
+
+        $state = $service->ensureBundleGenerated($kid);
+        $state['index'] = 2;
+        Cache::put("diagnostic_state:{$kid->id}", $state, now()->addHour());
+        $this->shown = Activity::find($service->currentActivityId($state));
+        $this->missed = 0;
+
+        // The same fields the app puts in its upload: text only, the first three answers right, the second looked back for.
+        $data = ['audio' => UploadedFile::fake()->create('r.m4a', 30, 'audio/mp4'), 'with_questions' => '1'];
+        foreach ($this->shown->follow_up_questions as $i => $q) {
+            $data['answers'][$i] = $i < 3 ? $q['answer'] : collect($q['choices'])->first(fn ($c) => $c !== $q['answer']);
+            $data['looked_back'][$i] = $i === 1 ? '1' : '0';
+        }
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->post('/api/learner/diagnostic/record', $data, ['Accept' => 'application/json'])
+            ->assertOk()->assertJsonPath('status', 'continue');
+
+        $result = $this->state($kid)['results'][0];
+        $this->assertSame([3, 5], [$result['questions']['correct'], $result['questions']['total']]);
+        $this->assertSame([false, true, false, false, false], array_column($result['questions']['items'], 'lookedBack'));
+        $this->assertEquals(60.0, $result['comprehension']);
+        $this->assertSame('instructional', $result['profile'], 'every word right but 3 of 5 questions: the lower of the two');
+        $this->assertSame('phone', $result['channel']);
+    }
+
+    public function test_a_teacher_gets_the_same_record_on_the_phone_as_on_the_website(): void
+    {
+        $user = User::create(['first_name' => 'Elena', 'last_name' => 'Reyes', 'email' => 'check.teacher@example.com', 'password' => 'Passw0rd!', 'user_type' => 'Teacher']);
+        $user->forceFill(['email_verified_at' => now()])->save();
+        $teacher = Teacher::create(['user_id' => $user->id, 'school_name' => 'Rizal ES', 'employee_id' => 'CHK1', 'status' => 'Active', 'free_generation_credits_remaining' => 2, 'grades_handled' => ['Grade 1']]);
+        $class = SchoolClass::create(['teacher_id' => $teacher->id, 'name' => 'A', 'grade_level' => 'Grade 1', 'section' => 'A', 'school_year' => SchoolClass::currentSchoolYear()]);
+        $kid = $this->learner('Grade 1');
+        $kid->update(['class_id' => $class->id]);
+        $token = $user->createToken('mobile')->plainTextToken;
+        $page = function () use ($class, $kid, $token) {
+            $this->app['auth']->forgetGuards();
+
+            return $this->withToken($token)->getJson("/api/teacher/classes/{$class->id}/learners/{$kid->id}")->assertOk();
+        };
+
+        $page()->assertJsonPath('record', null);
+
+        $this->read($kid);   // letters
+        $this->read($kid);   // words
+        $this->read($kid, questionsRight: 4);   // the Grade 1 story, the child's own grade
+        $this->read($kid, missed: 12, miss: 'substitution');   // the Grade 2 story: too many mistakes, the check ends
+
+        $record = $page()
+            ->assertJsonPath('record.summary.badge', 'Independent')
+            ->assertJsonPath('record.summary.title', "on the Grade 1 story, {$kid->first_name}'s own grade.")
+            ->assertJsonPath('record.parts.0.score', '10 of 10')
+            ->assertJsonPath('record.stories.0.questions', '4 of 5')
+            ->assertJsonPath('record.stories.1.level', 'Frustration')
+            ->json('record');
+        $this->assertCount(2, $record['stories']);
+        $this->assertCount(5, $record['stories'][0]['answers']);
+
+        $web = view('partials.check-record', ['check' => ReadingCheck::latestFor($kid), 'learner' => $kid->fresh()])->render();
+        $said = [$record['summary']['title'], $record['summary']['text'], $record['note'], $record['stories'][0]['wordFormula'], $record['stories'][0]['kinds'], $record['stories'][0]['answers'][4]['verdict']];
+        foreach ($said as $line) {
+            $this->assertStringContainsString(e($line), $web);
+        }
     }
 
     // ------------------------------------------------------------- when the recording cannot be used

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import * as api from './api';
+import { CheckQuestions } from './CheckQuestions';
 import { Feedback } from './Feedback';
 import { MicButton } from './MicButton';
 import { ReadingScene } from './ReadingScene';
@@ -16,8 +17,10 @@ type Phase =
   | { name: 'loading' }
   | { name: 'warm'; item: api.DiagnosticPassage }
   | { name: 'item'; item: api.DiagnosticPassage }
-  | { name: 'sending'; item: api.DiagnosticPassage; uri: string }
-  | { name: 'failed'; item: api.DiagnosticPassage; uri: string; message: string }
+  // A story's questions, asked after it is read and sent together with the recording.
+  | { name: 'questions'; item: api.DiagnosticPassage; uri: string }
+  | { name: 'sending'; item: api.DiagnosticPassage; uri: string; quiz?: api.CheckAnswers }
+  | { name: 'failed'; item: api.DiagnosticPassage; uri: string; quiz?: api.CheckAnswers; message: string }
   | { name: 'next'; message: string }
   | { name: 'unclear'; item: api.DiagnosticPassage; final: boolean }
   | { name: 'done'; outcome: Extract<api.CheckOutcome, { status: 'finished' }> };
@@ -26,7 +29,8 @@ const WELCOME = 'Tara will pick the best story for you. Say the words out loud w
 
 /**
  * The first reading check. Every new child does it once; it places them on the reading path. No score is shown, so
- * nobody feels tested. Up to three short items, each one a recording scored by the server.
+ * nobody feels tested. Up to five items (letters, words, then three stories with questions), each one a recording
+ * scored by the server; it ends as soon as the child's step is known.
  */
 export function FirstCheck({ firstName, onDone }: { firstName: string; onDone: () => void }) {
   const [phase, setPhase] = useState<Phase>({ name: 'intro' });
@@ -55,15 +59,15 @@ export function FirstCheck({ firstName, onDone }: { firstName: string; onDone: (
     }
   }
 
-  async function send(item: api.DiagnosticPassage, uri: string) {
-    setPhase({ name: 'sending', item, uri });
+  async function send(item: api.DiagnosticPassage, uri: string, quiz?: api.CheckAnswers) {
+    setPhase({ name: 'sending', item, uri, quiz });
     try {
-      const outcome = await api.firstCheckRecord(uri);
+      const outcome = await api.firstCheckRecord(uri, quiz);
       if (outcome.status === 'finished') setPhase({ name: 'done', outcome });
       else if (outcome.status === 'continue') setPhase({ name: 'next', message: outcome.message });
       else setPhase({ name: 'unclear', item, final: outcome.final });
     } catch (e) {
-      setPhase({ name: 'failed', item, uri, message: e instanceof Error ? e.message : 'Something went wrong.' });
+      setPhase({ name: 'failed', item, uri, quiz, message: e instanceof Error ? e.message : 'Something went wrong.' });
     }
   }
 
@@ -100,26 +104,38 @@ export function FirstCheck({ firstName, onDone }: { firstName: string; onDone: (
         />
       );
 
-    case 'item':
+    case 'item': {
+      const { item } = phase;
+      const { activity } = item;
+      const letters = activity.kind === 'letters';
       return (
         <ReadingScene
-          eyebrow={phase.item.activity.kind === 'letters' ? 'Letters' : `Passage ${phase.item.passageNumber}`}
+          eyebrow={activity.label ?? (letters ? 'Letters' : `Passage ${item.passageNumber}`)}
           // The check stops as soon as it knows the child's level, so the dots never promise a total: none on the
           // first item, then one dot per item reached so far (the same as the website).
-          dots={phase.item.passageNumber > 1 ? { done: phase.item.passageNumber - 1, total: phase.item.passageNumber } : undefined}
-          direction={phase.item.activity.prompt}
-          passage={
-            phase.item.activity.kind === 'letters'
-              ? { kind: 'letters', letters: phase.item.activity.letters ?? [] }
-              : { kind: 'text', text: phase.item.activity.passageText }
-          }
-          speakText={phase.item.activity.kind === 'letters' ? undefined : phase.item.activity.passageText}
+          dots={item.passageNumber > 1 ? { done: item.passageNumber - 1, total: item.passageNumber } : undefined}
+          direction={activity.prompt}
+          passage={letters ? { kind: 'letters', letters: activity.letters ?? [] } : { kind: 'text', text: activity.passageText }}
+          // The speaker reads what to do, never what the child is being checked on.
+          speakText={activity.prompt}
           footer={
             <MicButton
-              idleLabel={phase.item.activity.kind === 'letters' ? 'Tap the mic and say the letters' : 'Tap the mic and read the words'}
-              onRecorded={(uri) => send(phase.item, uri)}
+              idleLabel={
+                letters ? 'Tap the mic and say the letters' : activity.part === 'story' ? 'Tap the mic and read the story' : 'Tap the mic and read the words'
+              }
+              onRecorded={(uri) => (activity.questions?.length ? setPhase({ name: 'questions', item, uri }) : send(item, uri))}
             />
           }
+        />
+      );
+    }
+
+    case 'questions':
+      return (
+        <CheckQuestions
+          questions={phase.item.activity.questions ?? []}
+          storyText={phase.item.activity.passageText}
+          onDone={(quiz) => send(phase.item, phase.uri, quiz)}
         />
       );
 
@@ -127,7 +143,7 @@ export function FirstCheck({ firstName, onDone }: { firstName: string; onDone: (
       return <Waiting />;
 
     case 'failed':
-      return <SendFailed message={phase.message} onRetry={() => send(phase.item, phase.uri)} onReread={() => setPhase({ name: 'item', item: phase.item })} />;
+      return <SendFailed message={phase.message} onRetry={() => send(phase.item, phase.uri, phase.quiz)} onReread={() => setPhase({ name: 'item', item: phase.item })} />;
 
     case 'next':
       return <Feedback mood="happy" heading="Great job!" message={phase.message} buttonLabel="Keep Going" onButton={loadItem} />;

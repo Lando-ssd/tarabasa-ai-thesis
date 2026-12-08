@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Activity;
 use App\Models\Learner;
+use App\Models\ReadingCheck;
 use App\Models\SchoolClass;
 use App\Services\TeacherAlerts;
 use App\Services\TeacherClassService;
+use App\Support\CheckRecord;
 use App\Support\ClassLevel;
 use App\Support\LearnerProfile;
 use App\Support\ReadingLevel;
@@ -224,7 +226,11 @@ class TeacherApiController extends Controller
         // Moving a child takes an Active teacher and a school year in progress; the choices are this teacher's other classes of the child's grade.
         $canMove = $teacher->status === 'Active' && $class->allows('manage');
 
+        // The first reading check's record (December 2026 or later); null for a child checked before, or not yet.
+        $check = ReadingCheck::latestFor($learner);
+
         return response()->json([
+            'record' => $check ? CheckRecord::forTeacher($check, $learner) : null,
             'learner' => TeacherRoster::learner($learner, TeacherRoster::tags($teacher), ReadingLevel::levelChecks($class->learners)),
             // The class the child is in, so a screen can say "Take Mary out of Sampaguita?".
             'class' => ['id' => $class->id, 'name' => $class->name, 'section' => $class->section],

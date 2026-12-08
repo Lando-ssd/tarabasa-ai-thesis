@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import * as api from '../api';
 import { Chips } from '../fields';
 import { Btn, Notice, H2, P, Panel, Screen, Small } from '../ui';
+import { CheckRecordSheet } from './CheckRecordSheet';
 import { RemoveLearnerSheet } from './ClassDanger';
 import { Initial, Loading, TonePill, TopBar, useLoad } from './kit';
 import { colors, fonts, space } from '../theme';
@@ -55,6 +56,7 @@ export function LearnerScreen({ classId, id, onBack, onMoved, onRemoved }: Props
             <>
               <Line label="Reading check" value={`Done. ${first} is a ${p.check.step}.`} />
               {p.check.band ? <Line label="Phil-IRI level" value={p.check.band} /> : null}
+              {data.record ? <Record name={l.name} record={data.record} /> : null}
               {p.progress ? (
                 <Line
                   label="Toward the next step"
@@ -208,6 +210,18 @@ function Remove({ classId, className, learner, onRemoved }: { classId: number; c
         }}
       />
     </View>
+  );
+}
+
+/** The first reading check's record opens in its own sheet, as it does in its own window on the website. */
+function Record({ name, record }: { name: string; record: api.CheckRecord }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <Btn label="How it was worked out" tone="ghost" icon="list-checks" compact onPress={() => setOpen(true)} />
+      <CheckRecordSheet visible={open} name={name} record={record} onClose={() => setOpen(false)} />
+    </>
   );
 }
 

@@ -273,8 +273,25 @@ export type ActivityDetail = {
   practice: { triesLeft: number; startAt: 'listen' | 'try' | 'real' };
 };
 
+/** One question about a story in the first check. The right answer never leaves the server. */
+export type CheckQuestion = { question: string; choices: string[] };
+
+/** What the child picked for each question, and which ones they looked at the story again for. */
+export type CheckAnswers = { answers: string[]; lookedBack: boolean[] };
+
 export type DiagnosticPassage = {
-  activity: { id: number; title: string; passageText: string; kind: 'letters' | 'passage'; prompt: string; letters: { upper: string; lower: string }[] | null };
+  activity: {
+    id: number;
+    title: string;
+    passageText: string;
+    kind: 'letters' | 'passage';
+    prompt: string;
+    letters: { upper: string; lower: string }[] | null;
+    // The next three come from a server of December 2026 or later: 'story' items carry five questions.
+    part?: 'letters' | 'words' | 'story';
+    label?: string;
+    questions?: CheckQuestion[];
+  };
   passageNumber: number;
   maxPassages: number;
 };
@@ -653,6 +670,39 @@ export type ClassDetail = {
 
 export type ClassBody = { name: string; grade_level: string; section: string; group_tag?: string };
 
+/** The teacher's record of the first reading check. Every line is written on the server, the same words as the website's. */
+export type CheckRecord = {
+  band: string;
+  grade: string;
+  date: string | null;
+  summary: { badge: string | null; badgeBand: string | null; title: string; text: string };
+  practice: { before: string; step: string; after: string };
+  partsTitle: string;
+  parts: { title: string; score: string; detail: string | null }[];
+  storiesTitle: string;
+  stories: {
+    grade: number;
+    own: boolean;
+    title: string;
+    words: string;
+    miscues: string;
+    miscuesDetail: string;
+    wordReading: string;
+    wordFormula: string;
+    questions: string | null;
+    kinds: string | null;
+    comprehension: string | null;
+    comprehensionFormula: string | null;
+    notAsked: string | null;
+    level: string;
+    profile: string;
+    speed: string;
+    speedFormula: string;
+    answers: { kind: string; question: string; answered: string; correct: boolean; verdict: string; lookedBack: string }[];
+  }[];
+  note: string;
+};
+
 /** What the parent shared, where the child reads now, and what suits them: the website's learner window, as data. */
 /** Another class of the same grade a child can be moved to. */
 export type MoveTarget = { id: number; name: string; grade: string; section: string };
@@ -666,6 +716,8 @@ export type LearnerPage = {
   /** Taking the child out of this class takes the same. Optional so an older server just hides the button. */
   canRemove?: boolean;
   moveTargets?: MoveTarget[];
+  /** How the first reading check worked out the level. Null for a child with no record; absent on an older server. */
+  record?: CheckRecord | null;
   profile: {
     stage: string | null;
     language: string | null;
@@ -1474,8 +1526,14 @@ export function firstCheckPassage() {
   return request<DiagnosticPassage>('/api/learner/diagnostic/passage');
 }
 
-export function firstCheckRecord(uri: string) {
-  return uploadAudio<CheckOutcome>('/api/learner/diagnostic/record', uri);
+/** A story's answers travel with its recording. `with_questions` tells the server that this app asked them. */
+export function firstCheckRecord(uri: string, quiz?: CheckAnswers) {
+  if (!quiz) return uploadAudio<CheckOutcome>('/api/learner/diagnostic/record', uri);
+  const fields: Record<string, string> = { with_questions: '1' };
+  quiz.lookedBack.forEach((looked, i) => {
+    fields[`looked_back[${i}]`] = looked ? '1' : '0';
+  });
+  return uploadAudio<CheckOutcome>('/api/learner/diagnostic/record', uri, quiz.answers, fields);
 }
 
 /**

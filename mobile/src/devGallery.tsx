@@ -11,6 +11,7 @@ import { ComingSoon } from './ComingSoon';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Feedback } from './Feedback';
 import { useAppFonts } from './fonts';
+import { CheckQuestions } from './CheckQuestions';
 import { FirstCheck } from './FirstCheck';
 import { Home } from './Home';
 import { MicButton } from './MicButton';
@@ -193,6 +194,20 @@ function screenFor(name: string) {
           direction="Say the name of each letter, one at a time."
           passage={{ kind: 'letters', letters: ['S', 'A', 'T', 'P', 'I', 'N'].map((c) => ({ upper: c, lower: c.toLowerCase() })) }}
           footer={<MicButton onRecorded={noop} />}
+        />
+      );
+    case 'check-questions':
+      return (
+        <CheckQuestions
+          questions={[
+            { question: 'What pet does Ben have?', choices: ['a frog', 'a cat', 'a fish'] },
+            { question: 'When does Ben give the frog water?', choices: ['every morning', 'every night', 'on Sundays'] },
+            { question: 'How does Ben feel when the frog splashes?', choices: ['happy', 'sad', 'angry'] },
+            { question: 'Why does Ben give the frog water every day?', choices: ['He takes care of it.', 'He wants it to go away.', 'He is cleaning the bowl.'] },
+            { question: 'What do you think of Ben?', choices: ['He is kind to his pet.', 'He is mean to his pet.', 'He forgets his pet.'] },
+          ]}
+          storyText="Ben has a small pet frog. Every morning, he gives the frog a drink of water. The frog jumps in the bowl and splashes. Ben laughs and claps his hands."
+          onDone={noop}
         />
       );
     case 'check-next':

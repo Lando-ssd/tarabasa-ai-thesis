@@ -4,20 +4,11 @@
   (parent/children/_why-step) and the child sees only their step.
 
   Expects: $check (App\Models\ReadingCheck) and $learner.
-  The arithmetic is App\Support\PhilIri's; the lines come from config/diagnostic.php (`check`).
+  The words and numbers come from App\Support\CheckRecord, which the phone app's teacher screen shows too.
 --}}
 @php
-  $name = $learner->first_name;
-  $grade = max(1, min(3, (int) preg_replace('/\D/', '', (string) $check->grade_level)));
-  $goOn = (float) config('diagnostic.check.go_on_at');
-  $line = config('diagnostic.check');
-  $kindLabel = ['literal' => 'Literal', 'inferential' => 'Inferential', 'critical' => 'Critical'];
-  $stories = $check->stories ?? [];
-  $parts = collect($check->parts ?? [])->keyBy('part');
-  $own = collect($stories)->firstWhere('grade', $grade);
-  $rungLabel = \App\Support\ReadingLevel::RUNG_LABELS[$check->start_rung] ?? '';
-  $stepName = \App\Support\ReadingLevel::stepNameForRung((int) $check->start_rung);
-  $fmt = fn ($n) => rtrim(rtrim(number_format((float) $n, 1, '.', ''), '0'), '.');
+  $record = \App\Support\CheckRecord::forTeacher($check, $learner);
+  $sum = $record['summary'];
 @endphp
 @once
 <style>
@@ -51,71 +42,58 @@
 
 <div class="cr">
   <div class="cr-sum">
-    @if ($check->band === 'non')
-      <b>Non-reader.</b>
-      <span>{{ $name }} did not reach the stories: {{ ! $parts->has('words') ? 'the letters part ended the check' : 'the words part ended the check' }}. Phil-IRI gives a non-reader a listening test and no number (p. 6); this app has no listening test yet.</span>
-    @elseif ($own)
-      <b><span class="cr-band {{ $check->band }}">{{ \App\Support\PhilIri::label($check->band) }}</span> on the Grade {{ $grade }} story, {{ $name }}'s own grade.</b>
-      <span>Phil-IRI reports the level on the grade level passage (Manual p. 10 to 11).</span>
-    @else
-      <b><span class="cr-band frustration">Frustration</span> before the Grade {{ $grade }} story.</b>
-      <span>The check stopped on an easier story, so {{ $name }} did not read the Grade {{ $grade }} story. A passage below grade level at Frustration means the grade level passage is at Frustration too.</span>
-    @endif
-    <span>Practice starts on <b>{{ $stepName }}</b> ({{ strtolower($rungLabel) }}): the hardest story without Frustration, or short sentences when the Grade 1 story was Frustration.</span>
+    <b>@if ($sum['badge'])<span class="cr-band {{ $sum['badgeBand'] }}">{{ $sum['badge'] }}</span> @endif{{ $sum['title'] }}</b>
+    <span>{{ $sum['text'] }}</span>
+    <span>{{ $record['practice']['before'] }}<b>{{ $record['practice']['step'] }}</b>{{ $record['practice']['after'] }}</span>
   </div>
 
   <div>
-    <h4>Parts 1 and 2: letters and words (7 of 10 goes on)</h4>
+    <h4>{{ $record['partsTitle'] }}</h4>
     <div class="cr-parts">
-      @foreach (['letters' => 'Letters', 'words' => 'Words'] as $key => $title)
-        @php $p = $parts->get($key); @endphp
+      @foreach ($record['parts'] as $p)
         <div class="cr-part">
-          <div class="cr-small">{{ $title }}</div>
-          @if ($p)
-            <div class="cr-big">{{ $p['correct'] }} of {{ $p['total'] - ($p['notSure'] ?? 0) }}</div>
-            <div class="cr-small">{{ $fmt($p['percent']) }}%{{ ($p['notSure'] ?? 0) > 0 ? ', '.$p['notSure'].' not heard clearly, left out' : '' }}. {{ $p['passed'] ? 'Went on.' : 'Under '.$fmt($goOn).'%, the check ended here.' }}</div>
-          @else
-            <div class="cr-big">Not reached</div>
+          <div class="cr-small">{{ $p['title'] }}</div>
+          <div class="cr-big">{{ $p['score'] }}</div>
+          @if ($p['detail'])
+            <div class="cr-small">{{ $p['detail'] }}</div>
           @endif
         </div>
       @endforeach
     </div>
   </div>
 
-  @if ($stories)
+  @if ($record['stories'])
     <div>
-      <h4>Part 3: stories (Phil-IRI Table 7 and Table 8)</h4>
+      <h4>{{ $record['storiesTitle'] }}</h4>
         <div class="cr-tablewrap">
           <table>
             <thead><tr><th>Story</th><th>Miscues</th><th>Word reading</th><th>Questions</th><th>Comprehension</th><th>Level</th><th>Speed</th></tr></thead>
             <tbody>
-              @foreach ($stories as $s)
-                @php $isOwn = (int) $s['grade'] === $grade; @endphp
+              @foreach ($record['stories'] as $s)
                 <tr>
-                  <td class="{{ $isOwn ? 'own' : '' }}">Grade {{ $s['grade'] }}: {{ $s['title'] }}<span class="cr-fx">{{ $s['counted'] }} words{{ ($s['notSure'] ?? 0) > 0 ? ' ('.$s['notSure'].' not heard clearly, left out)' : '' }}</span></td>
-                  <td>{{ $s['miscues']['total'] }}<span class="cr-fx">read as another word {{ $s['miscues']['substitution'] }}, left out {{ $s['miscues']['omission'] }}, added {{ $s['miscues']['insertion'] }}</span></td>
-                  <td>{{ $fmt($s['wordScore']) }}% {{ \App\Support\PhilIri::label($s['wordBand']) }}<span class="cr-fx">({{ $s['counted'] }} − {{ $s['miscues']['total'] }}) ÷ {{ $s['counted'] }} × 100</span></td>
+                  <td class="{{ $s['own'] ? 'own' : '' }}">{{ $s['title'] }}<span class="cr-fx">{{ $s['words'] }}</span></td>
+                  <td>{{ $s['miscues'] }}<span class="cr-fx">{{ $s['miscuesDetail'] }}</span></td>
+                  <td>{{ $s['wordReading'] }}<span class="cr-fx">{{ $s['wordFormula'] }}</span></td>
                   @if ($s['questions'])
-                    @php $byKind = collect($s['questions']['items'])->groupBy('kind'); @endphp
-                    <td>{{ $s['questions']['correct'] }} of {{ $s['questions']['total'] }}<span class="cr-fx">@foreach (['literal', 'inferential', 'critical'] as $k)@if ($byKind->has($k)){{ $kindLabel[$k] }} {{ $byKind[$k]->where('correct', true)->count() }}/{{ $byKind[$k]->count() }}@if (! $loop->last), @endif @endif @endforeach</span></td>
-                    <td>{{ $fmt($s['comprehension']) }}% {{ \App\Support\PhilIri::label($s['comprehensionBand']) }}<span class="cr-fx">{{ $s['questions']['correct'] }} ÷ {{ $s['questions']['total'] }} × 100</span></td>
+                    <td>{{ $s['questions'] }}<span class="cr-fx">{{ $s['kinds'] }}</span></td>
+                    <td>{{ $s['comprehension'] }}<span class="cr-fx">{{ $s['comprehensionFormula'] }}</span></td>
                   @else
-                    <td colspan="2">Not asked<span class="cr-fx">read on a phone app made before the questions; level from word reading only</span></td>
+                    <td colspan="2">Not asked<span class="cr-fx">{{ $s['notAsked'] }}</span></td>
                   @endif
-                  <td class="{{ $isOwn ? 'own' : '' }}">{{ \App\Support\PhilIri::label($s['profile']) }}<span class="cr-fx">the lower of the two</span></td>
-                  <td>{{ $s['speed'] !== null ? $s['speed'].' words a minute' : 'Unknown' }}<span class="cr-fx">{{ $s['seconds'] !== null ? $s['words'].' × 60 ÷ '.$fmt($s['seconds']).' s' : '' }}</span></td>
+                  <td class="{{ $s['own'] ? 'own' : '' }}">{{ $s['level'] }}<span class="cr-fx">the lower of the two</span></td>
+                  <td>{{ $s['speed'] }}<span class="cr-fx">{{ $s['speedFormula'] }}</span></td>
                 </tr>
               @endforeach
             </tbody>
           </table>
         </div>
-        @foreach ($stories as $s)
-          @if ($s['questions'])
+        @foreach ($record['stories'] as $s)
+          @if ($s['answers'])
             <details style="margin-top:8px">
               <summary>Grade {{ $s['grade'] }} story: each question</summary>
               <ul class="cr-q">
-                @foreach ($s['questions']['items'] as $n => $q)
-                  <li><span class="cr-k">{{ $kindLabel[$q['kind']] ?? $q['kind'] }}</span><span>{{ $n + 1 }}. {{ $q['question'] }}<br>Answered: {{ $q['picked'] ?? 'no answer' }} <span class="{{ $q['correct'] ? 'ok' : 'no' }}">{{ $q['correct'] ? 'right' : 'not right (the answer: '.$q['answer'].')' }}</span>{{ $q['lookedBack'] ? ', LB (looked back at the story)' : '' }}</span></li>
+                @foreach ($s['answers'] as $q)
+                  <li><span class="cr-k">{{ $q['kind'] }}</span><span>{{ $q['question'] }}<br>{{ $q['answered'] }} <span class="{{ $q['correct'] ? 'ok' : 'no' }}">{{ $q['verdict'] }}</span>{{ $q['lookedBack'] }}</span></li>
                 @endforeach
               </ul>
             </details>
@@ -125,6 +103,6 @@
   @endif
 
   <p class="cr-note">
-      Word reading = (words − miscues) ÷ words × 100 (Phil-IRI Manual 2018, p. 19). Comprehension = correct ÷ questions × 100 (p. 20). Table 7 (p. 21): Independent {{ $line['word_reading']['independent'] }}% and up and {{ $line['comprehension']['independent'] }}% and up; Instructional {{ $line['word_reading']['instructional'] }}% and up and {{ $line['comprehension']['instructional'] }}% and up; below that, Frustration. Table 8: the lower of the two. A score between two ranges takes the lower one (ours). Self-corrections may be counted as miscues by the speech checker. This is not the Phil-IRI test: the stories and questions are the team's own and Phil-IRI is made for Grades 3 to 6. Checked {{ $check->finished_at?->timezone('Asia/Manila')->format('M j, Y g:i A') }}{{ $check->channel === 'phone' ? ', on the phone app' : '' }}.
+      {{ $record['note'] }}
   </p>
 </div>
