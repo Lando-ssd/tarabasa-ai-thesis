@@ -59,7 +59,14 @@ export function Badges() {
                   style={({ pressed }) => [styles.cell, pressed && { opacity: 0.7 }]}
                 >
                   <Medal icon={badge.icon} off={!badge.earned} />
-                  <Text maxFontSizeMultiplier={1.15} numberOfLines={2} style={[styles.name, !badge.earned && { color: colors.slate }]}>
+                  {/* One long word ("Overachiever") stays on one line and shrinks a little; it must never be broken in the middle. */}
+                  <Text
+                    maxFontSizeMultiplier={1.15}
+                    numberOfLines={(badge.name ?? '').trim().includes(' ') ? 2 : 1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.75}
+                    style={[styles.name, !badge.earned && { color: colors.slate }]}
+                  >
                     {badge.name}
                   </Text>
                 </Pressable>

@@ -128,9 +128,14 @@ export function Initial({ name, px = s(44) }: { name: string; px?: number }) {
   );
 }
 
-/** A banner for something that needs the teacher: a heading, a line under it and an optional button. */
+/**
+ * A banner for something that needs the teacher: a heading, a line under it and an optional button. A button beside a whole
+ * sentence leaves the sentence a sliver once the text is large (a parent's "Larger" setting, the phone's own large text, a long
+ * Cebuano word), so with a sentence the button sits under it. A banner with only a heading keeps its short button on the right.
+ */
 export function Banner({ tone, icon, title, text, action }: { tone: 'red' | 'amber' | 'blue'; icon: string; title: string; text?: string; action?: ReactNode }) {
   const look = TONES[tone];
+  const below = !!text && !!action;
   return (
     <View style={[st.banner, { backgroundColor: look.bg }]} accessibilityRole="alert">
       <Icon name={icon} size={s(28)} color={look.fg} />
@@ -143,8 +148,9 @@ export function Banner({ tone, icon, title, text, action }: { tone: 'red' | 'amb
             {text}
           </Text>
         ) : null}
+        {below ? <View style={{ alignSelf: 'flex-start', marginTop: space[8] }}>{action}</View> : null}
       </View>
-      {action}
+      {below ? null : action}
     </View>
   );
 }

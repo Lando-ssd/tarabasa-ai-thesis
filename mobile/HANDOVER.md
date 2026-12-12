@@ -4,6 +4,16 @@ React Native with Expo, Learner side only (Teacher, Parent and Admin stay on the
 The phone app talks to the same Laravel server and database as the website through a small JSON API
 (`routes/api.php`, Sanctum bearer tokens). It holds no secret keys: only a sign in token after login.
 
+## 0.7.1 (versionCode 31), 12 December 2026
+
+A clean-up of what a real phone showed after 0.7.0 and what a second look at every screen found. No server change is needed. No new package.
+
+- **A word is never broken in the middle.** On the phone the level tabs on the teacher's Activities screen (All, Easy, Medium, Hard) showed "Mediu m". The same tab control is used on the parent screens, My profile and the sign in steps. One word now stays on one line and shrinks a little before it would be cut; a label of several words may take two lines. The same rule now covers the badge names (the long word "Overachiever" was split on a narrow phone) and the child's own name at the top of Home (a name such as "Christian" or "Juan Carlos" was cut to "Christi" on a 360 wide phone).
+- **Parent, Larger text.** The "most recent reading was flagged" banner put its button beside the sentence, which left the sentence a column about 100 wide and broke words apart ("nagkinah / anglan"). With a sentence, the button now sits under it (shared `Banner` in `teacher/kit.tsx`; a banner with only a heading, such as the teacher's Undo, is unchanged). The "Recent readings" heading and its "See all" link now wrap instead of squeezing the heading into three lines.
+- **Password boxes.** A browser gave the box a width of its own and pushed the show-password eye off the screen at Larger text (`minWidth: 0`). Phones were not affected; the browser preview was.
+- **Not changed on purpose:** the 43 point height of the flame and star pills on Home (the finger target is 48 through `hitSlop`, as designed), the horizontal strips of filter chips in Alerts and the child picker (they scroll by design).
+- Checked in the browser version at 360 by 800 and 320 by 640 against a local server with demo accounts (learner, teacher, parent, Cebuano with Larger text, the first check screens from the developer gallery), by type check, and by a script that looks for words split across lines, clipped text, sideways overflow and small tap targets. **The shrink-to-fit lines (the level tabs, the badge names, the child's name on Home) only work on a phone, not in the browser. An Android emulator was built and started three times on the owner's computer, but it ran out of memory before the app could be opened, so these three lines were NOT seen working on any Android screen. They use the same `adjustsFontSizeToFit` pattern that `TabBar.tsx`, `BalloonPop.tsx` and the stat tile already ship, but they need a real phone.**
+
 ## 0.7.0 (versionCode 30), 8 December 2026
 
 - **Teacher:** activities are written by grade and the credits number matches the plan; the school year's first and last day are typed; "Archive class" with Restore replaces "Delete class"; a learner's screen has "How it was worked out" (the first reading check record, same numbers as the website, from `app/Support/CheckRecord.php`).

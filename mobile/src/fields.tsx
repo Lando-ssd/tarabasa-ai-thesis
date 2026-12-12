@@ -97,7 +97,15 @@ export function Segmented<K extends string>({ options, value, onChange }: { opti
             onPress={() => onChange(o.key)}
             style={[st.segItem, on && st.segOn]}
           >
-            <Text maxFontSizeMultiplier={FONT_CAP} style={[st.segText, on && { color: colors.ink }]}>
+            {/* A word is never broken in the middle ("Mediu m" on a real phone): one word stays on one line, a label of several words may
+                take two, and the letters shrink a little before either would be cut. */}
+            <Text
+              maxFontSizeMultiplier={FONT_CAP}
+              numberOfLines={(o.label ?? '').trim().includes(' ') ? 2 : 1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+              style={[st.segText, on && { color: colors.ink }]}
+            >
               {o.label}
             </Text>
           </Pressable>
@@ -229,11 +237,12 @@ const st = StyleSheet.create({
   boxTall: { alignItems: 'stretch' },
   boxFocus: { borderColor: colors.blue },
   boxBad: { borderColor: colors.bad },
-  input: { flex: 1, fontFamily: fonts.ui, fontSize: s(18), color: colors.ink, paddingHorizontal: space[14], paddingVertical: space[8] },
+  // minWidth 0: a browser gives a text box a width of its own, and with larger letters it pushed the show-password eye off the screen.
+  input: { flex: 1, minWidth: 0, fontFamily: fonts.ui, fontSize: s(18), color: colors.ink, paddingHorizontal: space[14], paddingVertical: space[8] },
   eye: { width: size.touch, height: size.touch, alignItems: 'center', justifyContent: 'center' },
 
   seg: { alignSelf: 'stretch', flexDirection: 'row', backgroundColor: colors.sky, borderRadius: s(14), padding: space[4], gap: space[4] },
-  segItem: { flex: 1, minHeight: size.touch, borderRadius: s(11), alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[8] },
+  segItem: { flex: 1, minHeight: size.touch, borderRadius: s(11), alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[4] },
   segOn: { backgroundColor: colors.white },
   segText: { fontFamily: fonts.uiBold, fontSize: s(15), color: colors.slate, textAlign: 'center' },
 

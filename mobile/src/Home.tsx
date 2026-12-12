@@ -51,7 +51,15 @@ export function Home({ onStartReading, onOpenBadges }: { onStartReading: () => v
       <View style={styles.header}>
         <Avatar name={learner.firstName} px={s(52)} />
         <View style={{ flex: 1 }}>
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.name}>
+          {/* The two numbers beside the name leave it only about 87 wide on a 360 phone, so "Christian" or "Juan Carlos" would be
+              cut ("Christi…"). One word stays on one line and shrinks to fit; two words may take two lines. */}
+          <Text
+            numberOfLines={(learner.firstName ?? '').trim().includes(' ') ? 2 : 1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.6}
+            maxFontSizeMultiplier={1.2}
+            style={styles.name}
+          >
             {learner.firstName}
           </Text>
           {learner.gradeLevel ? <Small>{learner.gradeLevel}</Small> : null}

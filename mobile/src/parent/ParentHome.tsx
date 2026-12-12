@@ -213,7 +213,8 @@ const st = StyleSheet.create({
   badgeText: { fontFamily: fonts.uiBold, fontSize: s(14), color: colors.warn },
   source: { flex: 1, minWidth: 0, backgroundColor: colors.sky, borderRadius: s(16), alignItems: 'center', justifyContent: 'center', padding: space[10], gap: space[2] },
   sourceValue: { fontFamily: fonts.display, fontSize: s(28), lineHeight: s(34), color: colors.blueDark },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  // The link drops under a long title (Larger text, a long Cebuano heading) instead of squeezing it into a column of three lines.
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
   link: { minHeight: s(48), minWidth: s(48), alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[8] },
   linkText: { fontFamily: fonts.uiBold, fontSize: s(16), color: colors.blueDark, textDecorationLine: 'underline' },
 });
