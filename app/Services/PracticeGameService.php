@@ -21,7 +21,8 @@ use Illuminate\Validation\ValidationException;
  * Every game is a reading game: the child reads something out loud (Balloon Pop a word, Word Train a row of words or letters,
  * Sentence Stars a sentence) and the same speech checker that scores readings listens. Practice Games are free play: no
  * points, no streak, no level, and nothing a child says is kept. The one thing a finished session reports is a game_plays
- * row, so the ten Games badges can be earned.
+ * row, so the ten Games badges can be earned. ("My words", App\Services\MyWords, also uses listen() and keeps only the
+ * word's dot and the day it was earned.)
  *
  * They adapt to the child in two ways, both from data the app already has: the level a game STARTS at comes from the child's
  * step on the reading path, and what a game OFFERS comes first from the words the child has been missing and the kind of
@@ -283,6 +284,21 @@ class PracticeGameService
      */
     public function checkText(Learner $learner, array $words, string $kind, UploadedFile $audio, ReadingAiClient $readingAi): array
     {
+        ['status' => $status, 'matched' => $matched] = $this->listen($learner, $words, $kind, $audio, $readingAi);
+
+        return ['status' => $status, 'matched' => $matched];
+    }
+
+    /**
+     * The check itself. `feedback` is the word by word result (empty when the recording could not be judged), for "My words",
+     * which tells the child what was heard; the games are only ever told "heard" or "again".
+     *
+     * @param  list<string>  $words
+     * @param  'word'|'row'|'letters'|'sentence'  $kind
+     * @return array{status: 'heard'|'again'|'unavailable', matched: list<bool>, feedback: array<int, array<string, mixed>>}
+     */
+    public function listen(Learner $learner, array $words, string $kind, UploadedFile $audio, ReadingAiClient $readingAi): array
+    {
         $none = array_fill(0, count($words), false);
         $grade = max(1, min(3, (int) substr((string) $learner->grade_level, 6)));
 
@@ -310,11 +326,11 @@ class PracticeGameService
         try {
             $outcome = $readingAi->analyze($audio, $activity);
         } catch (ValidationException) {
-            return ['status' => 'unavailable', 'matched' => $none];
+            return ['status' => 'unavailable', 'matched' => $none, 'feedback' => []];
         }
 
         if ($outcome['unclear']) {
-            return ['status' => 'again', 'matched' => $none];
+            return ['status' => 'again', 'matched' => $none, 'feedback' => []];
         }
 
         $feedback = NotSure::apply($outcome['result'])['accuracy']['word_feedback'] ?? [];
@@ -337,7 +353,7 @@ class PracticeGameService
         // About two thirds of the words asked (config/practice_games.php), not counting the ones the checker was unsure of.
         $needed = max(1, (int) ceil((float) config('practice_games.heard_share') * max(1, count($words) - $unsure)));
 
-        return ['status' => $right >= $needed ? 'heard' : 'again', 'matched' => $matched];
+        return ['status' => $right >= $needed ? 'heard' : 'again', 'matched' => $matched, 'feedback' => $feedback];
     }
 
     /**

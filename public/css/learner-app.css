@@ -1325,3 +1325,66 @@ button.bdg-chip{ font-family:var(--font-game); cursor:pointer; }
   background-color:transparent; --dlip:#cf8d10; color:#fff;
   box-shadow:0 6px 0 var(--dlip), 0 16px 20px -12px rgba(0,0,0,.3), inset 0 -7px 10px rgba(0,0,0,.08);
 }
+
+  /* =========================================================
+     My words (the child's own missed words). Prefixed mw- so
+     nothing else on a child's page picks these up.
+     ========================================================= */
+  .mw-promo{ display:flex; flex-direction:row; align-items:center; gap:18px; max-width:900px; margin-bottom:28px; padding:18px 24px; }
+  .mw-promo-owl{ width:132px; aspect-ratio:700 / 458; flex:none; }
+  .mw-promo-text{ flex:1; min-width:0; }
+  .mw-promo-text h3{ margin:0; }
+  .mw-promo.gm-card p{ margin:2px 0 0; white-space:nowrap; }
+  .mw-promo.gm-card .clay-btn{ align-self:center; flex:none; white-space:nowrap; text-decoration:none; }
+  .mw-head{ display:flex; align-items:center; gap:14px; margin-bottom:16px; }
+  .mw-head .pg-title{ margin:0; white-space:nowrap; }
+  .mw-back{ flex:none; width:48px; height:48px; border-radius:50%; background:#fff; border:2px solid #d3e3f4; display:grid; place-items:center; }
+  .mw-back::after{ content:''; width:10px; height:10px; margin-left:5px; border-left:4px solid #1d3a5a; border-bottom:4px solid #1d3a5a; transform:rotate(45deg); }
+  .mw-owl{ width:92px; aspect-ratio:700 / 458; flex:none; }
+  .mw-tabs{ display:flex; gap:4px; padding:4px; margin-bottom:18px; max-width:440px; border-radius:16px; background:rgba(255,255,255,.6); }
+  .mw-tab{ flex:1; min-height:46px; display:flex; align-items:center; justify-content:center; gap:8px; border-radius:12px; text-decoration:none; white-space:nowrap; font:600 19px/1 var(--font-game); color:#4a5f73; }
+  .mw-tab.on{ background:#fff; color:#131f2b; box-shadow:0 2px 0 rgba(19,31,43,.12); }
+  .mw-tab b{ font-weight:700; padding:3px 9px 2px; border-radius:999px; background:#e4eefa; color:#0f5fae; }
+  .clay-btn.mw-go{ display:inline-block; margin:0 0 20px; text-decoration:none; white-space:nowrap; }
+  .mw-list{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr)); gap:14px; }
+  .mw-card{ display:flex; align-items:center; gap:12px; padding:14px 14px 14px 18px; background:#fff; border-radius:22px; box-shadow:0 6px 0 rgba(84,70,160,.18); }
+  .mw-text{ flex:1; min-width:0; display:flex; flex-direction:column; gap:5px; }
+  .mw-word{ font:600 30px/1.15 'Lexend',var(--font-game); color:#131f2b; white-space:nowrap; }
+  .mw-word.mw-long{ font-size:22px; }
+  .mw-word.mw-xlong{ font-size:18px; }
+  .mw-note{ font:600 16px/1.25 var(--font-game); color:#4a5f73; white-space:nowrap; }
+  .mw-dots{ display:flex; gap:6px; }
+  .mw-dots i{ width:13px; height:13px; border-radius:50%; border:2px solid #1f9e83; background:#fff; }
+  .mw-dots i.on{ background:#1f9e83; }
+  .mw-speak{ flex:none; width:48px; height:48px; padding:0; border-radius:50%; border:2px solid #9ccbf5; background:#eaf4ff; color:#0f5fae; display:grid; place-items:center; cursor:pointer; }
+  .mw-speak[hidden]{ display:none; }
+  .mw-speak .badge-svg{ width:24px; height:24px; }
+  .mw-card .clay-btn.mw-try{ flex:none; white-space:nowrap; text-decoration:none; padding:11px 18px 9px; }
+  .mw-foot, .mw-credit{ margin:18px 0 0; font:500 18px/1.35 var(--font-game); color:#41396f; }
+  .mw-credit{ font-size:14px; }
+  .mw-grid{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); grid-auto-rows:1fr; gap:14px; }
+  .mw-tile{ min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; min-height:176px; padding:14px 10px; background:#fff; border-radius:22px; box-shadow:0 6px 0 rgba(84,70,160,.18); }
+  .mw-tile-pic{ width:100px; height:100px; display:flex; align-items:center; justify-content:center; }
+  .mw-tile-pic img{ width:100%; height:100%; object-fit:contain; display:block; }
+  .mw-star{ width:76px; height:76px; border-radius:50%; display:grid; place-items:center; background:#fff1cc; color:#e0a21b; }
+  .mw-star .badge-svg{ width:42px; height:42px; }
+  .mw-empty{ max-width:440px; padding:28px 22px; text-align:center; background:#fff; border-radius:24px; box-shadow:0 6px 0 rgba(84,70,160,.18); }
+  .mw-empty h2{ margin:0 0 6px; font:700 24px/1.2 var(--font-game); }
+  .mw-empty p{ margin:0 0 16px; font:500 19px/1.35 var(--font-game); color:#4a5f73; }
+  .mw-empty .clay-btn.mw-go{ margin:0; }
+  @media (max-width:640px){
+    .mw-promo{ flex-wrap:wrap; justify-content:center; gap:10px 14px; padding:16px; }
+    .mw-promo-owl{ width:96px; }
+    .mw-promo.gm-card .clay-btn{ width:100%; text-align:center; }
+    .mw-owl{ width:68px; }
+    .mw-tabs{ max-width:none; }
+    .clay-btn.mw-go{ display:block; text-align:center; }
+    .mw-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  }
+  @media (max-width:380px){
+    .mw-card{ gap:8px; padding:12px 10px 12px 14px; }
+    .mw-word{ font-size:26px; }
+    .mw-note{ font-size:15px; }
+    .mw-speak{ width:44px; height:44px; }
+    .mw-card .clay-btn.mw-try{ font-size:16px; padding:10px 12px 8px; }
+  }

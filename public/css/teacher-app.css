@@ -851,3 +851,23 @@ table.rep{ width:100%; border-collapse:collapse; font-size:13.5px; } table.rep t
 .arch-row .nm{ display:block; font:700 20px/1.2 var(--font-game); color:var(--ink); }
 .arch-row .sub{ display:block; margin-top:2px; color:var(--muted); font-size:14px; }
 .arch-row form{ margin-left:auto; }
+
+/* Words to practise, in a learner's window. One line each: word, what was heard, dots, button. */
+.block ul.mw-tlist{ list-style:none; margin:4px 0 8px; padding:0; color:var(--ink); }
+/* Fixed widths for the last two columns, so every row (each is its own grid) lines up. */
+.mw-tlist li{ display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1.3fr) 76px 100px; align-items:center; gap:10px; padding:6px 0; border-bottom:1px solid var(--line); }
+.mw-tlist b, .mw-tlist span, .mw-tlist small{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.mw-tlist b{ font-size:16px; }
+.mw-tlist span{ font-size:14px; }
+.mw-tlist small{ font-size:13px; color:var(--muted); }
+.mw-tlist form{ margin:0; grid-column:4; justify-self:end; }
+.mw-tlist li.off b{ text-decoration:line-through; color:var(--muted); }
+.mw-tlist li.off span{ color:var(--muted); }
+@media (max-width:520px){
+  .mw-tlist li{ grid-template-columns:minmax(0,1fr) 72px 92px; column-gap:8px; row-gap:0; }
+  .mw-tlist b{ grid-column:1; grid-row:1; }
+  .mw-tlist span{ grid-column:1; grid-row:2; }
+  .mw-tlist small{ grid-column:2; grid-row:1 / span 2; }
+  .mw-tlist form{ grid-column:3; grid-row:1 / span 2; }
+}
+.win-view[data-view^="learner-"] .win-foot .btn{ white-space:nowrap; }

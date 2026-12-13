@@ -18,11 +18,25 @@ class PersonalWordBank extends Model
         'mastery_status',
         'times_drilled',
         'last_reviewed',
+        'practised_on',
+        'removed_at',
     ];
 
     protected function casts(): array
     {
-        return ['last_reviewed' => 'datetime'];
+        return ['last_reviewed' => 'datetime', 'removed_at' => 'datetime'];
+    }
+
+    /** Words still to practise: not learned yet, and not taken off the list by a teacher or parent. */
+    public function scopeToPractise(\Illuminate\Database\Eloquent\Builder $query): void
+    {
+        $query->whereNull('removed_at')->whereIn('mastery_status', ['Struggling', 'Improving']);
+    }
+
+    /** Words the child has learned (and nobody removed). */
+    public function scopeLearned(\Illuminate\Database\Eloquent\Builder $query): void
+    {
+        $query->whereNull('removed_at')->where('mastery_status', 'Mastered');
     }
 
     public function learner(): \Illuminate\Database\Eloquent\Relations\BelongsTo

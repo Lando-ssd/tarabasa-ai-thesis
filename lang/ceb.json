@@ -599,5 +599,19 @@
   "Not reached: harder stories. The check stops at the first one that is too hard for now.": "Wala maabot: mas lisod nga istorya. Mohunong ang pagsusi sa unang lisod pa.",
   ":name moves up a step after :count strong readings (:percent% or more) of at least :activities different activities.": "Mosaka og usa ka lakang si :name human sa :count ka maayong pagbasa (:percent% o labaw pa) sa labing menos :activities ka lain-laing kalihokan.",
   ":name moves down only after :count weak readings in a row (under :percent%). One reading never changes the step.": "Mokanaog lang si :name human sa :count ka sunod-sunod nga huyang nga pagbasa (ubos sa :percent%). Dili mausab sa usa ka pagbasa ang lakang.",
-  "Why this step": "Nganong kini nga lakang"
+  "Why this step": "Nganong kini nga lakang",
+    "Words to practise": "Mga pulong nga praktison",
+    ":name's words": "Mga pulong ni :name",
+    "Remove a word that was heard wrong.": "Kuhaa ang pulong nga sayop ang pagkadungog.",
+    "Only the teacher can remove a word.": "Ang magtutudlo ra ang makakuha.",
+    "Removed": "Gikuha",
+    "Heard “:word”": "Nadungog: “:word”",
+    "Skipped": "Gilaktawan",
+    "Read in two parts": "Duha ka bahin",
+    "Missed": "Wala mabasa",
+    "Undo removing :word": "Ibalik ang :word",
+    "Remove :word": "Kuhaa ang :word",
+    "Undo": "Ibalik",
+    "Remove": "Kuhaa",
+    "Scores stay the same.": "Walay marka nga mausab."
 }

@@ -23,7 +23,8 @@
   window.tarabasaSayWord(word)       read a word aloud, slowly
   window.tarabasaSayText(text)       read a row of words or a sentence aloud, slowly
   window.tarabasaCanListen           true when this browser can record at all
-  window.tarabasaListenForText(text, kind, { onListening(control), onChecking, onDone })
+  window.tarabasaListenForText(text, kind, { onListening(control), onChecking, onDone, url })
+      `url` sends the clip somewhere else than the games' check ("My words"), and onDone's third value is that whole answer.
       kind is 'word' | 'row' | 'letters' | 'sentence'. onListening gets { stop() } so the page can
       let the child press the button again to finish. onDone gets 'heard' | 'again' | 'unavailable'
       and an array saying, for each word asked, whether it was heard.
@@ -87,10 +88,10 @@
     var maxMs = kind === 'word' ? 3000 : Math.min(18000, 3500 + 1800 * wordCount);
     var pauseStops = kind !== 'word';
 
-    function done(status, matched) {
+    function done(status, matched, data) {
       if (finished) return;
       finished = true;
-      if (opts.onDone) opts.onDone(status, matched || []);
+      if (opts.onDone) opts.onDone(status, matched || [], data || null);
     }
 
     if (!window.tarabasaCanListen || blocked) { done('unavailable'); return; }
@@ -146,13 +147,13 @@
         var ctrl = ('AbortController' in window) ? new AbortController() : null;
         var abort = ctrl ? setTimeout(function () { ctrl.abort(); }, 45000) : null;
 
-        fetch(CHECK_URL, {
+        fetch(opts.url || CHECK_URL, {
           method: 'POST', body: form, credentials: 'same-origin', signal: ctrl ? ctrl.signal : undefined,
           headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': tokenEl ? tokenEl.content : '' }
         }).then(function (r) { return r.ok ? r.json() : null; })
           .then(function (d) {
             var ok = d && (d.status === 'heard' || d.status === 'again');
-            done(ok ? d.status : 'unavailable', ok && d.matched ? d.matched : []);
+            done(ok ? d.status : 'unavailable', ok && d.matched ? d.matched : [], ok ? d : null);
           })
           .catch(function () { done('unavailable'); })
           .then(function () { if (abort) clearTimeout(abort); });

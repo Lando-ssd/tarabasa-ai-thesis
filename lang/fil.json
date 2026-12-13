@@ -599,5 +599,19 @@
   "Not reached: harder stories. The check stops at the first one that is too hard for now.": "Hindi naabot: mas mahihirap na kuwento. Humihinto ang pagsubok sa unang mahirap pa.",
   ":name moves up a step after :count strong readings (:percent% or more) of at least :activities different activities.": "Aakyat ng isang hakbang si :name pagkatapos ng :count mahusay na pagbasa (:percent% o higit pa) sa :activities o higit pang magkakaibang gawain.",
   ":name moves down only after :count weak readings in a row (under :percent%). One reading never changes the step.": "Bababa lang si :name pagkatapos ng :count sunod na mahinang pagbasa (kulang sa :percent%). Hindi nababago ng isang pagbasa ang hakbang.",
-  "Why this step": "Bakit ang hakbang na ito"
+  "Why this step": "Bakit ang hakbang na ito",
+    "Words to practise": "Mga salitang pagsasanayan",
+    ":name's words": "Mga salita ni :name",
+    "Remove a word that was heard wrong.": "Alisin ang salitang mali ang pagkarinig.",
+    "Only the teacher can remove a word.": "Ang guro lang ang makakapag-alis.",
+    "Removed": "Inalis",
+    "Heard “:word”": "Narinig: “:word”",
+    "Skipped": "Nilaktawan",
+    "Read in two parts": "Dalawang bahagi",
+    "Missed": "Hindi nabasa",
+    "Undo removing :word": "Ibalik ang :word",
+    "Remove :word": "Alisin ang :word",
+    "Undo": "Ibalik",
+    "Remove": "Alisin",
+    "Scores stay the same.": "Walang markang magbabago."
 }

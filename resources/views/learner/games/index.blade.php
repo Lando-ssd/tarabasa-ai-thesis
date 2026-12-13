@@ -38,6 +38,16 @@
     <div class="gm-note gm-tip">{{ $tip }}</div>
   @endif
 
+  {{-- The child's own words, first: what they missed, one at a time. --}}
+  <div class="gm-card gm-sun mw-promo">
+    <div class="mw-promo-owl" id="mwPromoOwl" aria-hidden="true"></div>
+    <div class="mw-promo-text">
+      <h3>My words</h3>
+      <p>@if ($wordsToPractise > 0){{ $wordsToPractise }} {{ $wordsToPractise === 1 ? 'word' : 'words' }} to practise @elseif ($wordsLearned > 0){{ $wordsLearned }} {{ $wordsLearned === 1 ? 'word' : 'words' }} learned @else No words yet @endif</p>
+    </div>
+    <a class="clay-btn orange" href="{{ route('learner.my-words.index') }}">{{ $wordsToPractise > 0 ? 'Practise my words' : 'Open My words' }}</a>
+  </div>
+
   <div class="gm-grid">
     <div class="gm-card gm-mint" id="soundHuntCard">
       <div class="gm-head">
@@ -102,6 +112,13 @@
 <script>
   /* Sound Hunt needs to make a sound. Hide its card on a device that cannot: no voice clips from Tara and no read-aloud voice. */
   (function () {
+    var owl = document.getElementById('mwPromoOwl');
+    var still = false;
+    try { still = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    if (owl && window.lottie) {
+      var anim = lottie.loadAnimation({ container: owl, renderer: 'svg', loop: true, autoplay: !still, path: @json(asset('animations/learner/tara-owl-head.json')) });
+      if (still) anim.addEventListener('DOMLoaded', function () { anim.goToAndStop(0, true); });
+    }
     var card = document.getElementById('soundHuntCard');
     var hasClips = {{ ($soundHuntHasClips ?? false) ? 'true' : 'false' }};
     if (card && !hasClips && !window.tbCanSpeak) { card.style.display = 'none'; }

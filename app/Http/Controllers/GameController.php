@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\GamePlay;
+use App\Services\MyWords;
 use App\Services\PracticeGameService;
 use App\Services\ReadingAiClient;
 use App\Support\ReadingLevel;
@@ -37,11 +38,13 @@ use Illuminate\View\View;
  */
 class GameController extends Controller
 {
-    public function index(Request $request, PracticeGameService $games): View
+    public function index(Request $request, PracticeGameService $games, MyWords $myWords): View
     {
         $learner = $request->user('learner');
 
         return view('learner.games.index', [
+            'wordsToPractise' => $myWords->count($learner),
+            'wordsLearned' => $myWords->learnedCount($learner),
             'recommendedGame' => $learner->recommendedGameFocus(true, true),
             // Syllable Steps has no word level for a child still on the Letters step, so its card is not shown to them.
             'showSyllableSteps' => $games->syllableStartLevel($learner) !== null,

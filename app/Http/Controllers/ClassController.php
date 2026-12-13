@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Activity;
 use App\Models\ActivityAssignment;
 use App\Models\Learner;
+use App\Models\PersonalWordBank;
+use App\Services\MyWords;
 use App\Models\SchoolClass;
 use App\Services\ActivitySuggestions;
 use App\Services\TeacherClassService;
@@ -400,6 +402,30 @@ class ClassController extends Controller
     }
 
     /** Back to the Classes screen with the same class window open again, on the right tab. */
+    /** Take a word off a learner's "My words" list (it was heard wrong, or should not be practised). It stays removed until undone. */
+    public function removeWord(Request $request, SchoolClass $class, Learner $learner, PersonalWordBank $entry, MyWords $words): RedirectResponse
+    {
+        $this->guardWord($request, $class, $learner, $entry);
+        $words->remove($entry);
+
+        return $this->backToClass($class, 'learner-'.$learner->id)->with('status', "\"{$entry->word}\" was removed from {$learner->first_name}'s words.");
+    }
+
+    public function restoreWord(Request $request, SchoolClass $class, Learner $learner, PersonalWordBank $entry, MyWords $words): RedirectResponse
+    {
+        $this->guardWord($request, $class, $learner, $entry);
+        $words->restore($entry);
+
+        return $this->backToClass($class, 'learner-'.$learner->id)->with('status', "\"{$entry->word}\" is back in {$learner->first_name}'s words.");
+    }
+
+    private function guardWord(Request $request, SchoolClass $class, Learner $learner, PersonalWordBank $entry): void
+    {
+        abort_if($class->teacher_id !== $request->user()->teacher->id, 403);
+        $class->ensureAllows('manage');
+        abort_if($learner->class_id !== $class->id || $entry->learner_id !== $learner->id, 404);
+    }
+
     private function backToClass(SchoolClass $class, string $tab): RedirectResponse
     {
         return redirect()->route('teacher.classes.index', [

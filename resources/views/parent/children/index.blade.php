@@ -77,6 +77,40 @@
         @elseif ($learner->mastery_level === null)
           <p class="check-wait">{{ __(':name has not done the first reading check yet. :name does it the first time they sign in, and you will see the result here.', ['name' => $learner->first_name]) }}</p>
         @endif
+        {{-- The words this child missed. A guardian may remove one only while the child has no teacher. --}}
+        @php
+          $bank = $wordBanks[$learner->id] ?? collect();
+          $canRemove = $learner->class_id === null;
+        @endphp
+        @if ($bank->isNotEmpty() && ($canRemove || $bank->whereNull('removed_at')->isNotEmpty()))
+          <button type="button" class="btn ghost small check-btn" data-qr-open="mw-{{ $learner->id }}">@include('learner._badge-icon', ['icon' => 'book-open', 'class' => 'ico']) {{ __('Words to practise') }} ({{ $bank->whereNull('removed_at')->count() }})</button>
+          <dialog id="mw-{{ $learner->id }}" class="qr-dlg mw-dlg" aria-labelledby="mw-title-{{ $learner->id }}" @if (request('words') == $learner->id) data-open @endif>
+            <div class="qr-in mw-in">
+              <button type="button" class="qr-x" data-qr-close aria-label="{{ __('Close') }}">@include('learner._badge-icon', ['icon' => 'x', 'class' => 'ico'])</button>
+              <h3 id="mw-title-{{ $learner->id }}">{{ __(":name's words", ['name' => $learner->first_name]) }}</h3>
+              <p>{{ $canRemove ? __('Remove a word that was heard wrong.') : __('Only the teacher can remove a word.') }}</p>
+              <ul class="mw-plist">
+                @foreach ($bank->sortBy(fn ($e) => $e->removed_at === null ? 0 : 1) as $entry)
+                  @php $how = $myWords->howItWasMissed($entry); @endphp
+                  @continue($entry->removed_at !== null && ! $canRemove)
+                  <li class="{{ $entry->removed_at ? 'off' : '' }}">
+                    <div>
+                      <b>{{ $entry->word }}</b>
+                      <span>@if ($entry->removed_at){{ __('Removed') }}@elseif ($how['kind'] === 'heard'){{ __('Heard “:word”', ['word' => $how['heard']]) }}@elseif ($how['kind'] === 'skipped'){{ __('Skipped') }}@elseif ($how['kind'] === 'pieces'){{ __('Read in two parts') }}@else{{ __('Missed') }}@endif</span>
+                    </div>
+                    @if ($canRemove)
+                      <form method="POST" action="{{ route($entry->removed_at ? 'parent.children.words.restore' : 'parent.children.words.remove', [$learner, $entry]) }}">
+                        @csrf
+                        <button type="submit" class="btn ghost small" aria-label="{{ $entry->removed_at ? __('Undo removing :word', ['word' => $entry->word]) : __('Remove :word', ['word' => $entry->word]) }}">{{ $entry->removed_at ? __('Undo') : __('Remove') }}</button>
+                      </form>
+                    @endif
+                  </li>
+                @endforeach
+              </ul>
+              @if ($canRemove)<p>{{ __('Scores stay the same.') }}</p>@endif
+            </div>
+          </dialog>
+        @endif
         <div class="foot">
           <a href="{{ route('parent.progress', ['learner_id' => $learner->id]) }}" class="btn ghost small">{{ __('See progress') }}</a>
           <button type="button" class="btn ghost small" data-qr-open="pin-{{ $learner->id }}">@include('learner._badge-icon', ['icon' => 'key', 'class' => 'ico']) {{ __('New PIN') }}</button>

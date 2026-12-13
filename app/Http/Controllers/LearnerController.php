@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Learner;
+use App\Models\PersonalWordBank;
+use App\Services\MyWords;
 use App\Services\ArchiveService;
 use App\Services\LearnerPinService;
 use App\Services\ParentChildService;
@@ -58,6 +60,30 @@ class LearnerController extends Controller
     /**
      * Parent Dashboard / Child Selector — Parent Actor Prompt Step 3.
      */
+    /** A guardian takes a word off a child's list, only while the child has no teacher to do it. */
+    public function removeWord(Request $request, Learner $learner, PersonalWordBank $entry, MyWords $words): RedirectResponse
+    {
+        $this->guardWord($request, $learner, $entry);
+        $words->remove($entry);
+
+        return redirect()->route('parent.children.index', ['words' => $learner->id]);
+    }
+
+    public function restoreWord(Request $request, Learner $learner, PersonalWordBank $entry, MyWords $words): RedirectResponse
+    {
+        $this->guardWord($request, $learner, $entry);
+        $words->restore($entry);
+
+        return redirect()->route('parent.children.index', ['words' => $learner->id]);
+    }
+
+    private function guardWord(Request $request, Learner $learner, PersonalWordBank $entry): void
+    {
+        abort_unless($request->user()->parentProfile->learners()->whereKey($learner->id)->exists(), 404);
+        abort_unless($entry->learner_id === $learner->id, 404);
+        abort_unless($learner->class_id === null, 403, 'The teacher can remove a word.');
+    }
+
     public function index(Request $request): View
     {
         $parent = $request->user()->parentProfile;
@@ -71,6 +97,11 @@ class LearnerController extends Controller
             'parent' => $parent,
             'learners' => $learners,
             'archived' => $parent->archivedLearners()->get(),
+            // Each child's words to practise, and the ones removed (App\Services\MyWords).
+            'wordBanks' => PersonalWordBank::whereIn('learner_id', $learners->pluck('id'))
+                ->where(fn ($q) => $q->where(fn ($q) => $q->toPractise())->orWhereNotNull('removed_at'))
+                ->with('session')->orderByDesc('last_reviewed')->orderBy('word')->get()->groupBy('learner_id'),
+            'myWords' => app(MyWords::class),
         ]);
     }
 

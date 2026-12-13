@@ -9,6 +9,7 @@ use App\Models\Learner;
 use App\Models\Notification;
 use App\Models\OpenRepositoryListing;
 use App\Models\ParentAccount;
+use App\Models\PersonalWordBank;
 use App\Models\PromotionRecord;
 use App\Models\ReadingSession;
 use App\Models\SchoolClass;
@@ -130,6 +131,8 @@ class AccessAuditTest extends TestCase
         $f['notifPA'] = Notification::create(['recipient_user_id' => $f['uPA']->id, 'learner_id' => $f['lA']->id, 'type' => Notification::TYPE_SESSION_SUMMARY, 'message' => 'A message for parent A.']);
         $f['promo'] = PromotionRecord::create(['learner_id' => $f['lB']->id, 'released_by_teacher_id' => $f['tB']->id, 'next_grade' => 'Grade 2', 'status' => 'Pending', 'released_from_class_id' => $f['cB']->id]);
 
+        $f['word'] = PersonalWordBank::create(['learner_id' => $f['lA']->id, 'word' => 'hen', 'mastery_status' => 'Struggling', 'times_drilled' => 0, 'last_reviewed' => now()]);
+
         // Learner A and B have finished the first check; the "fresh" one has not.
         $diag = app(DiagnosticBank::class)->idsByRung()['letters'][0];
         foreach ([$f['lA'], $f['lB']] as $l) {
@@ -184,7 +187,7 @@ class AccessAuditTest extends TestCase
         $values = [
             'activity' => $this->f['actA']->id, 'class' => $this->f['cA']->id, 'learner' => $this->f['lA']->id, 'notification' => $this->f['notifA']->id,
             'generation' => $this->f['gen']->id, 'listing' => $this->f['listing']->id, 'record' => $this->f['promo']->id, 'teacher' => $this->f['tA']->id,
-            'user' => $this->f['uA']->id, 'game' => 'word-builder', 'label' => '2026-2027', 'token' => 'sometoken', 'id' => 1, 'hash' => 'abc', 'kind' => 'id',
+            'user' => $this->f['uA']->id, 'game' => 'word-builder', 'label' => '2026-2027', 'entry' => $this->f['word']->id, 'token' => 'sometoken', 'id' => 1, 'hash' => 'abc', 'kind' => 'id',
         ];
 
         return '/'.preg_replace_callback('/\{(\w+)\??\}/', fn ($m) => $values[$m[1]] ?? '1', $route->uri());

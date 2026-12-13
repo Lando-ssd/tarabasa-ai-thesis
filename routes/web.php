@@ -15,6 +15,7 @@ use App\Http\Controllers\LearnerController;
 use App\Http\Controllers\LearnerDiagnosticController;
 use App\Http\Controllers\LearnerPhotoController;
 use App\Http\Controllers\LearnerReadingController;
+use App\Http\Controllers\LearnerWordsController;
 use App\Http\Controllers\LicenseController;
 use App\Http\Controllers\PlanController;
 use App\Http\Controllers\NotificationController;
@@ -163,6 +164,10 @@ Route::middleware('learner.auth')->prefix('learner')->name('learner.')->group(fu
         Route::redirect('/games/word-builder', '/learner/games')->name('games.word-builder.old');
         Route::redirect('/games/letter-match', '/learner/games')->name('games.letter-match.old');
         // Something read aloud (a word, a row, a sentence) checked by the same service that scores readings. Practice only: nothing is saved.
+        // "My words": the words a child missed, practised one at a time (App\Services\MyWords).
+        Route::get('/games/my-words', [LearnerWordsController::class, 'index'])->name('my-words.index');
+        Route::get('/games/my-words/practise', [LearnerWordsController::class, 'practise'])->name('my-words.practise');
+        Route::post('/games/my-words/{entry}/try', [LearnerWordsController::class, 'attempt'])->whereNumber('entry')->middleware(['throttle:learner-game-check', 'scoring.slots'])->name('my-words.try');
         Route::post('/games/check-text', [GameController::class, 'checkText'])->middleware(['throttle:learner-game-check', 'scoring.slots'])->name('games.check-text');
         Route::post('/games/check-word', [GameController::class, 'checkWord'])->middleware(['throttle:learner-game-check', 'scoring.slots'])->name('games.check-word');
         Route::post('/games/{game}/finish', [GameController::class, 'finish'])->middleware('throttle:30,1,web-games-finish')->name('games.finish');
@@ -247,6 +252,8 @@ Route::middleware(['auth', 'teacher'])->prefix('teacher')->name('teacher.')->gro
     Route::post('/classes/{class}/assign-activity', [ClassController::class, 'assignActivity'])->middleware('teacher.active')->name('classes.assign-activity');
     Route::post('/classes/{class}/learners/{learner}/move', [ClassController::class, 'moveLearner'])->middleware('teacher.active')->name('classes.move-learner');
     Route::delete('/classes/{class}/learners/{learner}', [ClassController::class, 'removeLearner'])->middleware('teacher.active')->name('classes.remove-learner');
+    Route::post('/classes/{class}/learners/{learner}/words/{entry}/remove', [ClassController::class, 'removeWord'])->whereNumber('entry')->middleware('teacher.active')->name('classes.words.remove');
+    Route::post('/classes/{class}/learners/{learner}/words/{entry}/restore', [ClassController::class, 'restoreWord'])->whereNumber('entry')->middleware('teacher.active')->name('classes.words.restore');
     Route::post('/classes/{class}/archive', [ClassController::class, 'archive'])->middleware('teacher.active')->name('classes.archive');
     Route::post('/classes/archived/{classId}/restore', [ClassController::class, 'restore'])->whereNumber('classId')->middleware('teacher.active')->name('classes.restore');
 
@@ -327,6 +334,8 @@ Route::middleware(['auth', 'parent', 'parent.language'])->prefix('parent')->name
     // The child's printable card with their QR code (only for a child the Parent is linked to).
     Route::get('/children/{learner}/card', [LearnerController::class, 'card'])->whereNumber('learner')->name('children.card');
     // A guardian makes a new PIN for a child who forgot theirs.
+    Route::post('/children/{learner}/words/{entry}/remove', [LearnerController::class, 'removeWord'])->whereNumber('learner')->whereNumber('entry')->middleware('throttle:60,1,web-children-words')->name('children.words.remove');
+    Route::post('/children/{learner}/words/{entry}/restore', [LearnerController::class, 'restoreWord'])->whereNumber('learner')->whereNumber('entry')->middleware('throttle:60,1,web-children-words')->name('children.words.restore');
     Route::post('/children/{learner}/pin', [LearnerController::class, 'resetPin'])->whereNumber('learner')->middleware('throttle:20,1,web-children-pin')->name('children.pin');
     // A guardian removes a child's profile (password again; with another guardian linked it only unlinks this one).
     Route::post('/children/{learner}/archive', [LearnerController::class, 'archiveChild'])->whereNumber('learner')->middleware('throttle:20,1,archive-child')->name('children.archive');

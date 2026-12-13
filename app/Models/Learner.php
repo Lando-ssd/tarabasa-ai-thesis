@@ -455,6 +455,7 @@ class Learner extends Model implements AuthenticatableContract
         }
 
         $hasStrugglingWords = PersonalWordBank::where('learner_id', $this->id)
+            ->toPractise()
             ->where('mastery_status', 'Struggling')
             ->exists();
 

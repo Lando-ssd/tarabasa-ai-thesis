@@ -104,7 +104,6 @@ class HowItWorksController extends Controller
                 'levelTwoSteps' => $stepName($levelTwo),
                 'levelThreeSteps' => $stepName($levelThree),
                 'masteredAfter' => WordBank::MASTERED_AFTER,
-                'maxNewWords' => WordBank::MAX_NEW_PER_READING,
             ],
             'syllable' => [
                 'filipinoName' => $syllableConfig['filipino_name'],

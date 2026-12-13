@@ -28,6 +28,11 @@
     $tch = auth()->user()->teacher;
     // Learners already in this class whose grade it does not take (old data): shown so they can be moved to a class of their own grade.
     $offGrade = $c->learners->reject(fn ($x) => $c->acceptsGrade($x->grade_level));
+    // Each learner's words to practise and the ones removed (App\Services\MyWords), in one query for the class.
+    $wordBanks = \App\Models\PersonalWordBank::whereIn('learner_id', $c->learners->pluck('id'))
+        ->where(fn ($q) => $q->where(fn ($q) => $q->toPractise())->orWhereNotNull('removed_at'))
+        ->with('session')->orderByDesc('last_reviewed')->orderBy('word')->get()->groupBy('learner_id');
+    $myWords = app(\App\Services\MyWords::class);
 @endphp
 <dialog id="class-{{ $c->id }}" class="win" data-class="{{ $c->id }}" data-grade="{{ $c->grade_level }}" aria-label="{{ $c->name }}" @if ($auto) data-autoopen data-autoview="{{ $startView }}" @endif>
   <div class="win-in">
@@ -467,6 +472,41 @@
             @endif
           </div>
           <div class="block"><span class="eyebrow">Reading level over time</span><p>{{ $l->proficiencyTrajectorySummary() }}</p></div>
+          @php
+              $bank = $wordBanks[$l->id] ?? collect();
+              $waiting = $bank->whereNull('removed_at');
+              $gone = $bank->whereNotNull('removed_at')->sortByDesc('removed_at')->take(5);
+          @endphp
+          <div class="block"><span class="eyebrow">Words to practise</span>
+            @if ($bank->isEmpty())
+              <p class="note">None now. Missed words show here.</p>
+            @else
+              <ul class="mw-tlist">
+                @foreach ($waiting as $entry)
+                  @php $how = $myWords->howItWasMissed($entry); @endphp
+                  <li>
+                    <b>{{ $entry->word }}</b>
+                    <span>@if ($how['kind'] === 'heard') Heard “{{ $how['heard'] }}” @elseif ($how['kind'] === 'skipped') Skipped @elseif ($how['kind'] === 'pieces') In two parts @else Missed @endif</span>
+                    <small>{{ $myWords->dots($entry) }} of {{ \App\Services\WordBank::MASTERED_AFTER }} dots</small>
+                    @unless ($past)
+                      <form method="POST" action="{{ route('teacher.classes.words.remove', [$c, $l, $entry]) }}" data-busy="Removing">@csrf<button type="submit" class="btn small ghost" aria-label="Remove {{ $entry->word }}">Remove</button></form>
+                    @endunless
+                  </li>
+                @endforeach
+                @foreach ($gone as $entry)
+                  <li class="off">
+                    <b>{{ $entry->word }}</b>
+                    <span>Removed</span>
+                    <small></small>
+                    @unless ($past)
+                      <form method="POST" action="{{ route('teacher.classes.words.restore', [$c, $l, $entry]) }}" data-busy="Restoring">@csrf<button type="submit" class="btn small ghost" aria-label="Undo removing {{ $entry->word }}">Undo</button></form>
+                    @endunless
+                  </li>
+                @endforeach
+              </ul>
+              <p class="note">Scores stay the same.</p>
+            @endif
+          </div>
           @if ($flag)
             <div class="help">@include('learner._badge-icon', ['icon' => 'warning-circle', 'class' => 'ico'])<div><b>Level check.</b> {{ $flag['text'] }} You decide: give {{ $flag['direction'] === 'above' ? 'higher' : 'easier' }} activities (assign them to this class's {{ strtolower(\App\Support\ReadingLevel::GROUPS[\App\Support\ReadingLevel::groupOf($l) ?? 'instructional']['title']) }} group in Reading groups)@if ($moveTo->isNotEmpty()), or move {{ $l->first_name }} to another of your {{ $l->grade_level }} classes below @endif.</div></div>
           @endif

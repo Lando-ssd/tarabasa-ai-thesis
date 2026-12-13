@@ -175,10 +175,9 @@ class PracticeGameRulesTest extends TestCase
 
         // The numbers shown are the ones the games and the bank run on.
         $this->assertSame(3, WordBank::MASTERED_AFTER);
-        $this->assertSame(4, WordBank::MAX_NEW_PER_READING);
         $page->assertSee('<span class="num">3</span> things to read', false);
         $page->assertSee('66 percent', false)->assertSee('up to <span class="num">2</span> tries', false);
-        $page->assertSee('at most <span class="num">4</span> new words', false)
+        $page->assertSee('every word the child missed goes into their word bank', false)
             ->assertSee('<span class="num">3</span> correct readings', false);
         $page->assertSee('level 1 for the first 2 steps (letters, words), level 2 from short sentences, and level 3 from short stories', false);
         $page->assertSee('never changes points, streak or level', false)->assertSee('No real child has played the games yet', false);

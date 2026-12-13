@@ -470,7 +470,7 @@ class TeacherAnalyticsAlertsTest extends TestCase
 
     // ------------------------------------------------------------- the word bank
 
-    public function test_the_word_bank_is_one_row_per_word_and_a_word_is_mastered_by_reading_it_right_three_times(): void
+    public function test_the_word_bank_is_one_row_per_word_and_a_word_is_mastered_by_reading_it_right_on_three_days(): void
     {
         [, $teacher] = $this->teacher();
         $kid = $this->kid($this->klass($teacher));
@@ -488,7 +488,9 @@ class TeacherAnalyticsAlertsTest extends TestCase
 
         $bank->record($kid, $this->read($kid, $a, 100, 0), $right());
         $this->assertSame('Improving', PersonalWordBank::where(['learner_id' => $kid->id, 'word' => 'hen'])->value('mastery_status'));
+        $this->travel(1)->days();
         $bank->record($kid, $this->read($kid, $a, 100, 0), $right());
+        $this->travel(1)->days();
         $bank->record($kid, $this->read($kid, $a, 100, 0), $right());
         $this->assertSame('Mastered', PersonalWordBank::where(['learner_id' => $kid->id, 'word' => 'hen'])->value('mastery_status'));
 
