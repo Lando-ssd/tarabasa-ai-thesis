@@ -81,7 +81,7 @@ class LearnerController extends Controller
     {
         abort_unless($request->user()->parentProfile->learners()->whereKey($learner->id)->exists(), 404);
         abort_unless($entry->learner_id === $learner->id, 404);
-        abort_unless($learner->class_id === null, 403, 'The teacher can remove a word.');
+        abort_unless(app(MyWords::class)->guardianMayRemove($learner), 403, 'The teacher can remove a word.');
     }
 
     public function index(Request $request): View
@@ -99,7 +99,7 @@ class LearnerController extends Controller
             'archived' => $parent->archivedLearners()->get(),
             // Each child's words to practise, and the ones removed (App\Services\MyWords).
             'wordBanks' => PersonalWordBank::whereIn('learner_id', $learners->pluck('id'))
-                ->where(fn ($q) => $q->where(fn ($q) => $q->toPractise())->orWhereNotNull('removed_at'))
+                ->forAdults()
                 ->with('session')->orderByDesc('last_reviewed')->orderBy('word')->get()->groupBy('learner_id'),
             'myWords' => app(MyWords::class),
         ]);

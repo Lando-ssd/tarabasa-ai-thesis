@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import * as api from './api';
-import { Btn, Busy, H1, Icon, Notice, Screen, Small } from './ui';
+import { Animation, Btn, Busy, H1, Icon, Notice, Screen, Small } from './ui';
 import { colors, fonts, space } from './theme';
 import { s } from './scale';
 
@@ -75,7 +75,7 @@ const TIPS: Record<string, string> = {
  * Practice Games: free play, no points, no streak, no level. A game the child's own reading says would help right now gets a
  * "Recommended" ribbon, but it is never a gate: every game is always playable.
  */
-export function Games({ onPlay }: { onPlay: (game: GameKey) => void }) {
+export function Games({ onPlay, onMyWords }: { onPlay: (game: GameKey) => void; onMyWords: () => void }) {
   const [info, setInfo] = useState<api.GamesInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -94,6 +94,7 @@ export function Games({ onPlay }: { onPlay: (game: GameKey) => void }) {
 
   const pick = info?.recommended ?? null;
   const tip = info?.reason ? TIPS[info.reason] ?? null : null;
+  const words = info?.myWords;
 
   return (
     <Screen withTabBar>
@@ -119,6 +120,27 @@ export function Games({ onPlay }: { onPlay: (game: GameKey) => void }) {
       ) : null}
 
       <View style={{ gap: space[14], marginTop: space[14] }}>
+        {/* The child's own missed words. Missing on an older server, and then the card is not shown. */}
+        {words ? (
+          <View style={[styles.card, styles.words]}>
+            <View style={styles.wordsHead}>
+              <Animation name="head" px={s(72)} />
+              <View style={{ flex: 1 }}>
+                <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={styles.title}>
+                  My words
+                </Text>
+                <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit style={styles.text}>
+                  {words.toPractise > 0
+                    ? `${words.toPractise} ${words.toPractise === 1 ? 'word' : 'words'} to practise`
+                    : words.learned > 0
+                      ? `${words.learned} ${words.learned === 1 ? 'word' : 'words'} learned`
+                      : 'No words yet'}
+                </Text>
+              </View>
+            </View>
+            <Btn label={words.toPractise > 0 ? 'Practise my words' : 'Open My words'} icon="book-open" onPress={onMyWords} />
+          </View>
+        ) : null}
         {/* Syllable Steps has no word level for a child still on the Letters step, so its card is not shown to them (or on an older server). */}
         {CARDS.filter((card) => card.key !== 'syllable-steps' || info?.syllableSteps === true).map((card) => (
           <View key={card.key} style={[styles.card, { backgroundColor: card.bg }]}>
@@ -172,6 +194,8 @@ const styles = StyleSheet.create({
   tipText: { flex: 1, fontFamily: fonts.ui, fontSize: s(16), lineHeight: s(22), color: colors.ink },
   card: { borderRadius: s(22), padding: space[16], gap: space[8], borderBottomWidth: s(5), borderBottomColor: 'rgba(23,50,77,0.08)' },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  words: { backgroundColor: colors.sky, borderBottomColor: colors.sky2 },
+  wordsHead: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
   iconTile: { width: s(52), height: s(52), borderRadius: s(16), backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
   ribbon: { flexDirection: 'row', alignItems: 'center', gap: space[4], backgroundColor: colors.orange, borderRadius: s(99), paddingHorizontal: space[10], minHeight: s(28) },
   ribbonText: { fontFamily: fonts.uiBold, fontSize: s(13), color: colors.white },

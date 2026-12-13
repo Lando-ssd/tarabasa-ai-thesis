@@ -11,7 +11,7 @@ class WordPictures
     /** Words whose picture shows another meaning than the word a child usually reads ("can" is drawn as a tin can). */
     private const WRONG_SENSE = ['can'];
 
-    public static function url(string $word): ?string
+    public static function url(string $word, bool $forApp = false): ?string
     {
         $word = strtolower(trim($word));
 
@@ -19,6 +19,11 @@ class WordPictures
             return null;
         }
 
-        return is_file(public_path("images/sound-hunt/{$word}.svg")) ? asset("images/sound-hunt/{$word}.svg") : null;
+        if (! is_file(public_path("images/sound-hunt/{$word}.svg"))) {
+            return null;
+        }
+
+        // The phone asks through the API address (every picture in the set is a Sound Hunt word, so that route serves it).
+        return $forApp ? url("api/pictures/sound-hunt/{$word}") : asset("images/sound-hunt/{$word}.svg");
     }
 }

@@ -409,4 +409,142 @@ class MyWordsTest extends TestCase
             ->assertSee('every word the child missed goes into their word bank')
             ->assertDontSee('new words, so one hard passage cannot flood the bank');
     }
+
+    // ------------------------------------------------------------- the phone app (the same rules over the API)
+
+    private function api(Learner|User $who): static
+    {
+        $this->app['auth']->forgetGuards();
+
+        return $this->withToken($who->createToken('mobile')->plainTextToken);
+    }
+
+    private function phoneTry(Learner $kid, PersonalWordBank $entry)
+    {
+        return $this->api($kid)->post("/api/learner/words/{$entry->id}/try", ['audio' => $this->clip()], ['Accept' => 'application/json']);
+    }
+
+    public function test_the_phone_gets_the_childs_words_with_no_picture_before_a_try(): void
+    {
+        $kid = $this->child();
+        $cat = $this->missed($kid, 'cat', 'cap');
+        $this->missed($kid, 'basket');
+        $this->missed($kid, 'bed', 'bad', ['mastery_status' => 'Mastered', 'times_drilled' => 3]);
+
+        $res = $this->api($kid)->getJson('/api/learner/words')->assertOk()
+            ->assertJsonPath('dotsToLearn', 3)->assertJsonPath('perSitting', 10)
+            ->assertJsonPath('learned.0.word', 'bed')
+            ->assertJsonPath('learned.0.picture', url('api/pictures/sound-hunt/bed'));
+        $words = collect($res->json('toPractise'))->keyBy('word');
+
+        $this->assertSame(['id' => $cat->id, 'word' => 'cat', 'note' => 'Tara heard “cap”', 'dots' => 0, 'hasPicture' => true], $words['cat']);
+        $this->assertSame(['You skipped it', false], [$words['basket']['note'], $words['basket']['hasPicture']]);
+        $this->assertStringNotContainsString('sound-hunt\/cat', $res->getContent());
+
+        // The address the phone is given really serves a picture.
+        $this->get('/api/pictures/sound-hunt/bed')->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
+    }
+
+    public function test_the_phones_games_screen_carries_the_word_counts(): void
+    {
+        $kid = $this->child();
+        $this->missed($kid, 'cat', 'cap');
+        $this->missed($kid, 'bed', 'bad', ['mastery_status' => 'Mastered', 'times_drilled' => 3]);
+
+        $this->api($kid)->getJson('/api/learner/games')->assertOk()->assertJsonPath('myWords', ['toPractise' => 1, 'learned' => 1]);
+    }
+
+    public function test_a_try_from_the_phone_follows_the_same_rules(): void
+    {
+        $kid = $this->child();
+        $entry = $this->missed($kid, 'cat', 'cap');
+        $this->hears('cat');
+
+        $this->phoneTry($kid, $entry)->assertOk()
+            ->assertJson(['status' => 'heard', 'judged' => true, 'dots' => 1, 'learned' => false])
+            ->assertJsonPath('picture', url('api/pictures/sound-hunt/cat'));
+        $this->phoneTry($kid, $entry)->assertOk()->assertJson(['dots' => 1]);
+
+        $this->assertSame([40, 3, 2], [$kid->fresh()->points, $kid->fresh()->streak, $kid->fresh()->reading_rung]);
+    }
+
+    public function test_the_phone_cannot_try_another_childs_word_or_a_removed_one(): void
+    {
+        $kid = $this->child();
+        $theirs = $this->missed($this->child(), 'cat', 'cap');
+        $removed = $this->missed($kid, 'hat');
+        $removed->forceFill(['removed_at' => now()])->save();
+        Http::fake();
+
+        $this->phoneTry($kid, $theirs)->assertNotFound();
+        $this->phoneTry($kid, $removed)->assertNotFound();
+        Http::assertNothingSent();
+    }
+
+    public function test_a_teacher_sees_and_removes_words_on_the_phone(): void
+    {
+        [$teacher, $class] = $this->teacherWithClass();
+        $kid = $this->child();
+        $kid->forceFill(['class_id' => $class->id])->save();
+        $entry = $this->missed($kid, 'cat', 'cap');
+        $this->missed($kid, 'hat');
+        $base = "/api/teacher/classes/{$class->id}/learners/{$kid->id}";
+
+        $res = $this->api($teacher)->getJson($base)->assertOk()->assertJsonPath('words.canChange', true)->assertJsonPath('words.dotsToLearn', 3);
+        $rows = collect($res->json('words.items'))->keyBy('word');
+        $this->assertSame(['id' => $entry->id, 'word' => 'cat', 'kind' => 'heard', 'heard' => 'cap', 'dots' => 0], $rows['cat']);
+        $this->assertSame('skipped', $rows['hat']['kind']);
+        $this->assertSame([], $res->json('words.removed'));
+
+        $this->api($teacher)->postJson("{$base}/words/{$entry->id}/remove")->assertOk()
+            ->assertJsonPath('words.removed.0.word', 'cat')->assertJsonCount(1, 'words.items');
+        $this->assertNotNull($entry->fresh()->removed_at);
+
+        $this->api($teacher)->postJson("{$base}/words/{$entry->id}/restore")->assertOk()->assertJsonCount(2, 'words.items');
+        $this->assertNull($entry->fresh()->removed_at);
+    }
+
+    public function test_another_teacher_cannot_remove_a_word_from_the_phone(): void
+    {
+        [, $class] = $this->teacherWithClass();
+        [$stranger] = $this->teacherWithClass();
+        $kid = $this->child();
+        $kid->forceFill(['class_id' => $class->id])->save();
+        $entry = $this->missed($kid, 'cat', 'cap');
+
+        $this->api($stranger)->postJson("/api/teacher/classes/{$class->id}/learners/{$kid->id}/words/{$entry->id}/remove")->assertNotFound();
+        $this->api($kid)->postJson("/api/teacher/classes/{$class->id}/learners/{$kid->id}/words/{$entry->id}/remove")->assertForbidden();
+        $this->assertNull($entry->fresh()->removed_at);
+    }
+
+    public function test_a_parent_sees_words_on_the_phone_and_removes_only_without_a_teacher(): void
+    {
+        $kid = $this->child();
+        $parent = $this->parentOf($kid);
+        $entry = $this->missed($kid, 'cat', 'cap');
+        $base = "/api/parent/children/{$kid->id}";
+
+        $this->api($parent)->getJson("{$base}/card")->assertOk()->assertJsonPath('words', 1);
+        $this->api($parent)->getJson("{$base}/words")->assertOk()
+            ->assertJsonPath('canRemove', true)->assertJsonPath('items.0.word', 'cat')->assertJsonPath('items.0.heard', 'cap');
+
+        $this->api($parent)->postJson("{$base}/words/{$entry->id}/remove")->assertOk()
+            ->assertJsonPath('removed.0.word', 'cat')->assertJsonCount(0, 'items');
+        $this->api($parent)->postJson("{$base}/words/{$entry->id}/restore")->assertOk()->assertJsonCount(1, 'items');
+
+        [, $class] = $this->teacherWithClass();
+        $kid->forceFill(['class_id' => $class->id])->save();
+        $this->api($parent)->getJson("{$base}/words")->assertOk()->assertJsonPath('canRemove', false)->assertJsonCount(0, 'removed');
+        $this->api($parent)->postJson("{$base}/words/{$entry->id}/remove")->assertForbidden();
+        $this->assertNull($entry->fresh()->removed_at);
+    }
+
+    public function test_a_stranger_parent_cannot_see_a_childs_words_on_the_phone(): void
+    {
+        $kid = $this->child();
+        $this->missed($kid, 'cat', 'cap');
+        $stranger = $this->parentOf($this->child());
+
+        $this->api($stranger)->getJson("/api/parent/children/{$kid->id}/words")->assertNotFound();
+    }
 }

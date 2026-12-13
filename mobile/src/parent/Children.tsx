@@ -110,7 +110,7 @@ function ChildRow({ c, onPress }: { c: api.ParentChildRow; onPress: () => void }
  * The child's card: the Learner Code in big letters and a QR code that holds the code only (never the PIN). A teacher scans it to
  * add the child to a class. The QR is drawn by the server, so no outside service ever sees the code.
  */
-export function ChildCard({ child, onBack, onProgress, onWhy, onNewPin, onArchive }: { child: api.ParentChild; onBack: () => void; onProgress: () => void; onWhy: () => void; onNewPin: () => void; onArchive: () => void }) {
+export function ChildCard({ child, onBack, onProgress, onWhy, onWords, onNewPin, onArchive }: { child: api.ParentChild; onBack: () => void; onProgress: () => void; onWhy: () => void; onWords: () => void; onNewPin: () => void; onArchive: () => void }) {
   const { data, error, reload } = useLoad(() => api.childCard(child.id), [child.id]);
 
   return (
@@ -133,6 +133,8 @@ export function ChildCard({ child, onBack, onProgress, onWhy, onNewPin, onArchiv
             </Panel>
             <Btn label={t("See :name's progress", { name: data.firstName })} icon="chart-bar" onPress={onProgress} />
             {data.hasCheck ? <Btn label={t('Why this step')} icon="list-checks" tone="ghost" onPress={onWhy} /> : null}
+            {/* The words the child missed. Null (nothing to show) or missing (an older server): no button. */}
+            {typeof data.words === 'number' ? <Btn label={`${t('Words to practise')} (${data.words})`} icon="book-open" tone="ghost" onPress={onWords} /> : null}
             {/* Forgot the PIN? Only a guardian can make a new one (the child has no email, and a brother could reset a PIN they do not know). */}
             <Btn label={t('New PIN')} icon="key" tone="ghost" onPress={onNewPin} accessibilityHint={t('New PIN for :name', { name: data.firstName })} />
             {/* At the very end of the card, away from the everyday buttons. It opens a screen that says what changes; nothing is deleted. */}

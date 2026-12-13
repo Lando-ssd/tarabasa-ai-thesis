@@ -39,6 +39,12 @@ class PersonalWordBank extends Model
         $query->whereNull('removed_at')->where('mastery_status', 'Mastered');
     }
 
+    /** What a teacher or parent is shown: the words still to practise, and the ones that were removed. */
+    public function scopeForAdults($query)
+    {
+        return $query->where(fn ($q) => $q->where(fn ($q) => $q->toPractise())->orWhereNotNull('removed_at'));
+    }
+
     public function learner(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Learner::class);

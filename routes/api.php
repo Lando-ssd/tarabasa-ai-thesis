@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\LearnerBookshelfApiController;
 use App\Http\Controllers\Api\LearnerDiagnosticApiController;
 use App\Http\Controllers\Api\LearnerGamesApiController;
 use App\Http\Controllers\Api\LearnerReadingApiController;
+use App\Http\Controllers\Api\LearnerWordsApiController;
 use App\Http\Controllers\Api\ParentApiController;
 use App\Http\Controllers\Api\ProfileApiController;
 use App\Http\Controllers\Api\TeacherActivityApiController;
@@ -118,6 +119,8 @@ Route::middleware(['auth:sanctum', 'token.actor:teacher'])->prefix('teacher')->n
         Route::post('/classes/{class}/learners/{learner}/move', [TeacherApiController::class, 'moveLearner'])->whereNumber(['class', 'learner'])->name('classes.learners.move');
         // Taking a learner out of a class and archiving a class. Neither deletes a child (TeacherClassService::removeLearner and ::archive).
         Route::delete('/classes/{class}/learners/{learner}', [TeacherApiController::class, 'removeLearner'])->whereNumber(['class', 'learner'])->name('classes.learners.remove');
+        Route::post('/classes/{class}/learners/{learner}/words/{entry}/remove', [TeacherApiController::class, 'removeWord'])->whereNumber(['class', 'learner', 'entry'])->name('classes.learners.words.remove');
+        Route::post('/classes/{class}/learners/{learner}/words/{entry}/restore', [TeacherApiController::class, 'restoreWord'])->whereNumber(['class', 'learner', 'entry'])->name('classes.learners.words.restore');
         Route::post('/classes/{class}/archive', [TeacherApiController::class, 'archiveClass'])->whereNumber('class')->name('classes.archive');
         Route::post('/classes/archived/{classId}/restore', [TeacherApiController::class, 'restoreClass'])->whereNumber('classId')->name('classes.restore');
     });
@@ -146,6 +149,9 @@ Route::middleware(['auth:sanctum', 'token.actor:parent', 'parent.language'])->pr
     Route::post('/children/link', [ParentApiController::class, 'linkChild'])->middleware('throttle:20,1,api-children-link')->name('children.link');
     Route::get('/children/{learner}/card', [ParentApiController::class, 'card'])->whereNumber('learner')->name('children.card');
     Route::get('/children/{learner}/check', [ParentApiController::class, 'check'])->whereNumber('learner')->name('children.check');
+    Route::get('/children/{learner}/words', [ParentApiController::class, 'words'])->whereNumber('learner')->name('children.words');
+    Route::post('/children/{learner}/words/{entry}/remove', [ParentApiController::class, 'removeWord'])->whereNumber(['learner', 'entry'])->middleware('throttle:60,1,api-children-words')->name('children.words.remove');
+    Route::post('/children/{learner}/words/{entry}/restore', [ParentApiController::class, 'restoreWord'])->whereNumber(['learner', 'entry'])->middleware('throttle:60,1,api-children-words')->name('children.words.restore');
 
     Route::get('/progress', [ParentApiController::class, 'progress'])->name('progress');
 
@@ -195,6 +201,10 @@ Route::middleware(['auth:sanctum', 'token.actor:learner'])->prefix('learner')->n
         Route::post('/games/check-text', [LearnerGamesApiController::class, 'checkText'])->middleware(['throttle:90,1,api-games-check-text', 'scoring.slots'])->name('games.check-text');
         Route::post('/games/check-word', [LearnerGamesApiController::class, 'checkWord'])->middleware(['throttle:90,1,api-games-check-word', 'scoring.slots'])->name('games.check-word');
         Route::post('/games/{game}/finish', [LearnerGamesApiController::class, 'finish'])->middleware('throttle:30,1,api-games-finish')->name('games.finish');
+
+        // My words: the words the child missed, practised one at a time (App\Services\MyWords).
+        Route::get('/words', [LearnerWordsApiController::class, 'index'])->name('words.index');
+        Route::post('/words/{entry}/try', [LearnerWordsApiController::class, 'attempt'])->whereNumber('entry')->middleware(['throttle:90,1,api-words-try', 'scoring.slots'])->name('words.try');
     });
 
     Route::post('/reading-preferences/font-step', [LearnerApiController::class, 'updateReadingFontStep'])->name('reading-preferences.font-step');

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Learner;
+use App\Models\PersonalWordBank;
 use App\Models\Notification;
 use App\Models\OpenRepositoryListing;
 use App\Models\ParentAccount;
@@ -12,6 +13,7 @@ use App\Models\ReadingCheck;
 use App\Models\ReadingSession;
 use App\Services\ArchiveService;
 use App\Services\LearnerPinService;
+use App\Services\MyWords;
 use App\Services\ParentChildService;
 use App\Services\ParentRepositoryService;
 use App\Services\ParentScreenSettings;
@@ -165,7 +167,57 @@ class ParentApiController extends Controller
             'code' => $learner->learner_code,
             'qrSvg' => LearnerQr::svg($learner->learner_code, 240),
             'hasCheck' => ReadingCheck::latestFor($learner) !== null,
+            // How many words the child has to practise; null when there is nothing to show (no button), as on the website.
+            'words' => $this->wordCount($learner),
         ]);
+    }
+
+    /** The words the child missed (App\Services\MyWords), for a guardian. */
+    public function words(Request $request, Learner $learner): JsonResponse
+    {
+        $this->own($request, $learner);
+
+        return response()->json($this->wordList($learner));
+    }
+
+    public function removeWord(Request $request, Learner $learner, PersonalWordBank $entry, MyWords $words): JsonResponse
+    {
+        $this->guardWord($request, $learner, $entry, $words);
+        $words->remove($entry);
+
+        return response()->json($this->wordList($learner));
+    }
+
+    public function restoreWord(Request $request, Learner $learner, PersonalWordBank $entry, MyWords $words): JsonResponse
+    {
+        $this->guardWord($request, $learner, $entry, $words);
+        $words->restore($entry);
+
+        return response()->json($this->wordList($learner));
+    }
+
+    private function guardWord(Request $request, Learner $learner, PersonalWordBank $entry, MyWords $words): void
+    {
+        $this->own($request, $learner);
+        abort_unless($entry->learner_id === $learner->id, 404);
+        abort_unless($words->guardianMayRemove($learner), 403, 'The teacher can remove a word.');
+    }
+
+    /** Removed words are listed only for a guardian who can put them back. */
+    private function wordList(Learner $learner): array
+    {
+        $words = app(MyWords::class);
+        $list = $words->adultList($learner);
+        $canRemove = $words->guardianMayRemove($learner);
+
+        return ['canRemove' => $canRemove, 'items' => $list['items'], 'removed' => $canRemove ? $list['removed'] : []];
+    }
+
+    private function wordCount(Learner $learner): ?int
+    {
+        $list = $this->wordList($learner);
+
+        return $list['items'] === [] && $list['removed'] === [] ? null : count($list['items']);
     }
 
     /** "Why this step": the child's first reading check explained, in the same words and numbers as the website's window. */

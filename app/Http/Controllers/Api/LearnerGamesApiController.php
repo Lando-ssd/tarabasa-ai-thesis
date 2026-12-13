@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\GamePlay;
+use App\Services\MyWords;
 use App\Services\PracticeGameService;
 use App\Services\ReadingAiClient;
 use App\Support\LetterVoice;
@@ -27,7 +28,7 @@ class LearnerGamesApiController extends Controller
      * A phone build that has Syllable Steps asks for it with `?syllables=1`, and one that has Sound Hunt with `?sounds=1`. An older build never
      * does, so it is never told to lead with a game it does not have (and the extra fields are ignored by it).
      */
-    public function index(Request $request, PracticeGameService $games): JsonResponse
+    public function index(Request $request, PracticeGameService $games, MyWords $words): JsonResponse
     {
         $learner = $request->user();
         $pick = $learner->recommendedGameFocus($request->boolean('syllables'), $request->boolean('sounds'));
@@ -41,6 +42,8 @@ class LearnerGamesApiController extends Controller
             'syllableSteps' => $games->syllableStartLevel($learner) !== null,
             // True for a child on the Letters or first words step: Sound Hunt gets a "Good for you" tag when it is not the recommended game.
             'goodForYou' => SoundHunt::goodForYou(ReadingLevel::rung($learner)),
+            // The "My words" card. A build without My words ignores it.
+            'myWords' => ['toPractise' => $words->count($learner), 'learned' => $words->learnedCount($learner)],
         ]);
     }
 

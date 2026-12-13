@@ -172,7 +172,22 @@ export type GamesInfo = {
   syllableSteps?: boolean;
   /** True when the child is on the Letters step or the first words step: Sound Hunt is marked "Good for you". Missing on an older server. */
   goodForYou?: boolean;
+  /** How many words the child has to practise and has learned. Missing on an older server, and then the "My words" card is not shown. */
+  myWords?: { toPractise: number; learned: number };
 };
+
+/** One of the child's own missed words. The picture is not sent here: it only shows after a try. */
+export type MyWord = { id: number; word: string; note: string; dots: number; hasPicture: boolean };
+export type LearnedWord = { word: string; picture: string | null };
+export type MyWordsList = { toPractise: MyWord[]; learned: LearnedWord[]; dotsToLearn: number; perSitting: number };
+/** What one try came to. `judged` is false when nothing could be made out (silence), so the child is never told they were wrong. */
+export type WordTry = { status: 'heard' | 'again' | 'unavailable'; matched: boolean; judged: boolean; heard: string | null; dots: number; learned: boolean; picture: string | null };
+
+/** A child's missed word as their teacher or parent reads it. */
+export type AdultWord = { id: number; word: string; kind: 'skipped' | 'pieces' | 'heard' | 'missed'; heard: string | null; dots: number };
+export type RemovedWord = { id: number; word: string };
+export type TeacherWords = { items: AdultWord[]; removed: RemovedWord[]; canChange: boolean; dotsToLearn: number };
+export type ChildWords = { canRemove: boolean; items: AdultWord[]; removed: RemovedWord[] };
 
 /** The words a game can use at each level (the child's own missed words first, then ones that practise their kind of mistake, then the level's list). */
 export type WordPool = { struggling: string[]; fallback: string[]; favoured: string[] };
@@ -481,6 +496,10 @@ async function readRecording(uri: string): Promise<{ found: boolean | null; byte
   }
 }
 
+export const myWords = () => request<MyWordsList>('/api/learner/words');
+/** One recording of one of the child's own words. */
+export const tryMyWord = (id: number, uri: string) => uploadAudio<WordTry>(`/api/learner/words/${id}/try`, uri);
+
 export function login(learnerCode: string, pin: string) {
   return request<LoginResult>(
     '/api/learner/login',
@@ -718,6 +737,8 @@ export type LearnerPage = {
   moveTargets?: MoveTarget[];
   /** How the first reading check worked out the level. Null for a child with no record; absent on an older server. */
   record?: CheckRecord | null;
+  /** The words this child missed. Absent on an older server. */
+  words?: TeacherWords;
   profile: {
     stage: string | null;
     language: string | null;
@@ -754,6 +775,9 @@ export const teacherClasses = (year?: string) => request<ClassList>(`/api/teache
 export const teacherClass = (id: number) => request<ClassDetail>(`/api/teacher/classes/${id}`);
 
 export const teacherLearner = (classId: number, learnerId: number) => request<LearnerPage>(`/api/teacher/classes/${classId}/learners/${learnerId}`);
+/** Take a word off a learner's "My words" list, or put it back. Both answer with the new list. */
+export const changeLearnerWord = (classId: number, learnerId: number, wordId: number, change: 'remove' | 'restore') =>
+  request<{ words: TeacherWords }>(`/api/teacher/classes/${classId}/learners/${learnerId}/words/${wordId}/${change}`, { method: 'POST' });
 
 /** A new class goes into a school year the teacher already has (`school_year`), or into a new one made by typing its two dates (`starts_on`, `ends_on`). */
 export const createClass = (body: ClassBody & { school_year?: string; starts_on?: string; ends_on?: string }) => request<{ class: ClassCard }>('/api/teacher/classes', json(body));
@@ -1191,7 +1215,11 @@ export const addChild = (body: NewChild) => request<{ child: ParentChild; messag
 export const linkChild = (body: { learner_code: string; pin: string; relationship: string; guardian_confirm: boolean }) =>
   request<{ child: ParentChild; message: string }>('/api/parent/children/link', json(body));
 
-export const childCard = (id: number) => request<{ name: string; firstName: string; code: string; qrSvg: string; hasCheck?: boolean }>(`/api/parent/children/${id}/card`);
+export const childCard = (id: number) => request<{ name: string; firstName: string; code: string; qrSvg: string; hasCheck?: boolean; words?: number | null }>(`/api/parent/children/${id}/card`);
+export const childWords = (id: number) => request<ChildWords>(`/api/parent/children/${id}/words`);
+/** A guardian may change the list only while the child has no teacher (the server holds that rule). */
+export const changeChildWord = (id: number, wordId: number, change: 'remove' | 'restore') =>
+  request<ChildWords>(`/api/parent/children/${id}/words/${wordId}/${change}`, { method: 'POST' });
 
 /** "Why this step": the first reading check explained, in the parent's language (the server's App\Support\CheckExplanation). */
 export const childCheck = (id: number) => request<{ check: CheckWhy | null }>(`/api/parent/children/${id}/check`);

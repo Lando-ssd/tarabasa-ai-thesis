@@ -34,7 +34,7 @@ class MyWords
     /**
      * The words to practise, the ones still being missed first, then the longest waiting.
      *
-     * @return Collection<int, array{id: int, word: string, note: string, dots: int}>
+     * @return Collection<int, array{id: int, word: string, note: string, dots: int, hasPicture: bool}>
      */
     public function toPractise(Learner $learner): Collection
     {
@@ -44,14 +44,16 @@ class MyWords
                 'word' => $entry->word,
                 'note' => $this->childNote($entry),
                 'dots' => $this->dots($entry),
+                // Only whether there is one: the picture itself is sent after a try.
+                'hasPicture' => WordPictures::url($entry->word) !== null,
             ]);
     }
 
     /** @return Collection<int, array{word: string, picture: ?string}> */
-    public function learned(Learner $learner): Collection
+    public function learned(Learner $learner, bool $forApp = false): Collection
     {
         return PersonalWordBank::where('learner_id', $learner->id)->learned()->orderByDesc('last_reviewed')->orderByDesc('id')->get()
-            ->map(fn (PersonalWordBank $entry) => ['word' => $entry->word, 'picture' => WordPictures::url($entry->word)]);
+            ->map(fn (PersonalWordBank $entry) => ['word' => $entry->word, 'picture' => WordPictures::url($entry->word, $forApp)]);
     }
 
     /**
@@ -59,7 +61,7 @@ class MyWords
      *
      * @return array{status: 'heard'|'again'|'unavailable', matched: list<bool>, judged: bool, heard: ?string, dots: int, learned: bool, picture: ?string}
      */
-    public function attempt(Learner $learner, PersonalWordBank $entry, UploadedFile $audio, ReadingAiClient $readingAi): array
+    public function attempt(Learner $learner, PersonalWordBank $entry, UploadedFile $audio, ReadingAiClient $readingAi, bool $forApp = false): array
     {
         $result = $this->games->listen($learner, [$entry->word], 'word', $audio, $readingAi);
 
@@ -86,8 +88,34 @@ class MyWords
             'heard' => $heard !== null && $heard !== '' && KnownWords::has($heard) ? $heard : null,
             'dots' => $this->dots($entry),
             'learned' => $entry->mastery_status === 'Mastered',
-            'picture' => $judged ? WordPictures::url($entry->word) : null,
+            'picture' => $judged ? WordPictures::url($entry->word, $forApp) : null,
         ];
+    }
+
+    /**
+     * A child's words as a teacher or parent reads them in the phone app: the ones to practise, and the ones removed.
+     *
+     * @return array{items: list<array{id: int, word: string, kind: string, heard: ?string, dots: int}>, removed: list<array{id: int, word: string}>}
+     */
+    public function adultList(Learner $learner, ?int $removedLimit = null): array
+    {
+        $bank = PersonalWordBank::where('learner_id', $learner->id)->forAdults()->with('session')->orderByDesc('last_reviewed')->orderBy('word')->get();
+        $removed = $bank->whereNotNull('removed_at')->sortByDesc('removed_at');
+
+        return [
+            'items' => $bank->whereNull('removed_at')->map(function (PersonalWordBank $entry) {
+                $how = $this->howItWasMissed($entry);
+
+                return ['id' => $entry->id, 'word' => $entry->word, 'kind' => $how['kind'], 'heard' => $how['heard'], 'dots' => $this->dots($entry)];
+            })->values()->all(),
+            'removed' => ($removedLimit === null ? $removed : $removed->take($removedLimit))->map(fn (PersonalWordBank $entry) => ['id' => $entry->id, 'word' => $entry->word])->values()->all(),
+        ];
+    }
+
+    /** A guardian may remove a word only while the child has no teacher to do it. */
+    public function guardianMayRemove(Learner $learner): bool
+    {
+        return $learner->class_id === null;
     }
 
     public function remove(PersonalWordBank $entry): void

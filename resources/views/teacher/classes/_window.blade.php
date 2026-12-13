@@ -30,7 +30,7 @@
     $offGrade = $c->learners->reject(fn ($x) => $c->acceptsGrade($x->grade_level));
     // Each learner's words to practise and the ones removed (App\Services\MyWords), in one query for the class.
     $wordBanks = \App\Models\PersonalWordBank::whereIn('learner_id', $c->learners->pluck('id'))
-        ->where(fn ($q) => $q->where(fn ($q) => $q->toPractise())->orWhereNotNull('removed_at'))
+        ->forAdults()
         ->with('session')->orderByDesc('last_reviewed')->orderBy('word')->get()->groupBy('learner_id');
     $myWords = app(\App\Services\MyWords::class);
 @endphp

@@ -5,10 +5,13 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Activity;
 use App\Models\Learner;
+use App\Models\PersonalWordBank;
 use App\Models\ReadingCheck;
 use App\Models\SchoolClass;
 use App\Services\TeacherAlerts;
+use App\Services\MyWords;
 use App\Services\TeacherClassService;
+use App\Services\WordBank;
 use App\Support\CheckRecord;
 use App\Support\ClassLevel;
 use App\Support\LearnerProfile;
@@ -235,11 +238,46 @@ class TeacherApiController extends Controller
             // The class the child is in, so a screen can say "Take Mary out of Sampaguita?".
             'class' => ['id' => $class->id, 'name' => $class->name, 'section' => $class->section],
             'profile' => LearnerProfile::forTeacher($learner),
+            'words' => $this->wordsFor($class, $learner),
             'canMove' => $canMove,
             // Taking the child out of this class takes the same: an Active teacher and a school year that still allows changes.
             'canRemove' => $canMove,
             'moveTargets' => $canMove ? $this->classes->moveTargets($teacher, $class, $learner)->map(fn (SchoolClass $c) => ['id' => $c->id, 'name' => $c->name, 'grade' => $c->grade_level, 'section' => $c->section])->values() : [],
         ]);
+    }
+
+    /** Take a word off a learner's "My words" list (App\Services\MyWords), or put it back. */
+    public function removeWord(Request $request, SchoolClass $class, Learner $learner, PersonalWordBank $entry, MyWords $words): JsonResponse
+    {
+        $this->guardWord($request, $class, $learner, $entry);
+        $words->remove($entry);
+
+        return response()->json(['words' => $this->wordsFor($class, $learner)]);
+    }
+
+    public function restoreWord(Request $request, SchoolClass $class, Learner $learner, PersonalWordBank $entry, MyWords $words): JsonResponse
+    {
+        $this->guardWord($request, $class, $learner, $entry);
+        $words->restore($entry);
+
+        return response()->json(['words' => $this->wordsFor($class, $learner)]);
+    }
+
+    private function guardWord(Request $request, SchoolClass $class, Learner $learner, PersonalWordBank $entry): void
+    {
+        $this->mine($request, $class, writing: true);
+        abort_if($learner->class_id !== $class->id || $entry->learner_id !== $learner->id, 404);
+    }
+
+    /** The learner's words as the website's learner window shows them (it keeps the last 5 removed). */
+    private function wordsFor(SchoolClass $class, Learner $learner): array
+    {
+        $teacher = request()->user()->teacher;
+
+        return app(MyWords::class)->adultList($learner, removedLimit: 5) + [
+            'canChange' => $teacher->status === 'Active' && $class->allows('manage'),
+            'dotsToLearn' => WordBank::MASTERED_AFTER,
+        ];
     }
 
     /**

@@ -5,6 +5,7 @@ import { Chips } from '../fields';
 import { Btn, Notice, H2, P, Panel, Screen, Small } from '../ui';
 import { CheckRecordSheet } from './CheckRecordSheet';
 import { RemoveLearnerSheet } from './ClassDanger';
+import { WordDots } from '../MyWords';
 import { Initial, Loading, TonePill, TopBar, useLoad } from './kit';
 import { colors, fonts, space } from '../theme';
 import { s } from '../scale';
@@ -140,10 +141,69 @@ export function LearnerScreen({ classId, id, onBack, onMoved, onRemoved }: Props
           </Section>
         ) : null}
 
+        {data.words ? <WordsSection key={l.id} classId={classId} learnerId={l.id} first={first} initial={data.words} /> : null}
+
         {data.canMove && (data.moveTargets ?? []).length > 0 ? <Move classId={classId} learner={l} targets={data.moveTargets ?? []} onMoved={onMoved} /> : null}
         {data.canRemove ? <Remove classId={classId} className={data.class?.name ?? 'this class'} learner={l} onRemoved={onRemoved} /> : null}
       </View>
     </Screen>
+  );
+}
+
+/** The words this child missed, as on the website's learner window: the teacher can take one off and put it back. */
+function WordsSection({ classId, learnerId, first, initial }: { classId: number; learnerId: number; first: string; initial: api.TeacherWords }) {
+  const [words, setWords] = useState(initial);
+  const [busy, setBusy] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function change(wordId: number, what: 'remove' | 'restore') {
+    if (busy !== null) return;
+    setBusy(wordId);
+    setError(null);
+    try {
+      setWords((await api.changeLearnerWord(classId, learnerId, wordId, what)).words);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const how = (w: api.AdultWord) => (w.kind === 'heard' ? `Heard “${w.heard}”` : w.kind === 'skipped' ? 'Skipped' : w.kind === 'pieces' ? 'In two parts' : 'Missed');
+
+  return (
+    <View style={st.card}>
+      <H2>Words to practise</H2>
+      {words.items.length === 0 && words.removed.length === 0 ? <Small>None now. Missed words show here.</Small> : null}
+      {words.items.map((w) => (
+        <View key={w.id} style={st.wordRow}>
+          <View style={{ flex: 1 }}>
+            {/* The dots as the child sees them, beside the word, so the line under it stays short enough for a small phone. */}
+            <View style={st.wordLine}>
+              <Text maxFontSizeMultiplier={1.25} numberOfLines={1} adjustsFontSizeToFit style={[st.word, { flexShrink: 1 }]}>
+                {w.word}
+              </Text>
+              <WordDots dots={w.dots} total={words.dotsToLearn} px={s(10)} />
+            </View>
+            <Small numberOfLines={1}>{how(w)}</Small>
+          </View>
+          {words.canChange ? <Btn label="Remove" tone="ghost" compact loading={busy === w.id} onPress={() => change(w.id, 'remove')} accessibilityHint={`Takes ${w.word} off ${first}'s words`} /> : null}
+        </View>
+      ))}
+      {words.removed.map((w) => (
+        <View key={w.id} style={st.wordRow}>
+          <View style={{ flex: 1 }}>
+            <Text maxFontSizeMultiplier={1.25} numberOfLines={1} adjustsFontSizeToFit style={[st.word, st.gone]}>
+              {w.word}
+            </Text>
+            <Small numberOfLines={1}>Removed</Small>
+          </View>
+          {words.canChange ? <Btn label="Undo" tone="ghost" compact loading={busy === w.id} onPress={() => change(w.id, 'restore')} accessibilityHint={`Puts ${w.word} back`} /> : null}
+        </View>
+      ))}
+      {words.canChange && words.items.length > 0 ? <Small>Scores stay the same.</Small> : null}
+      {error ? <Notice text={error} /> : null}
+    </View>
   );
 }
 
@@ -248,6 +308,10 @@ function Line({ label, value }: { label: string; value: string }) {
 const st = StyleSheet.create({
   card: { backgroundColor: colors.white, borderRadius: s(18), borderWidth: 2, borderColor: colors.line, borderBottomWidth: s(5), padding: space[14], gap: space[8] },
   value: { fontFamily: fonts.ui, fontSize: s(17), lineHeight: s(23), color: colors.ink },
+  wordRow: { flexDirection: 'row', alignItems: 'center', gap: space[10], borderTopWidth: 1, borderTopColor: colors.line, paddingTop: space[8] },
+  wordLine: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
+  word: { fontFamily: fonts.uiBold, fontSize: s(19), lineHeight: s(24), color: colors.ink },
+  gone: { textDecorationLine: 'line-through', color: colors.slate },
   bullet: { flexDirection: 'row', gap: space[8], alignItems: 'flex-start' },
   dot: { width: s(8), height: s(8), borderRadius: s(4), backgroundColor: colors.orange, marginTop: s(8) },
 });

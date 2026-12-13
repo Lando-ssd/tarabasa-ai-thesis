@@ -16,6 +16,8 @@ import { WordTrain } from './WordTrain';
 import { useSession } from './session';
 import { Shelf } from './Shelf';
 import { LibraryBook } from './LibraryBook';
+import { MyWords } from './MyWords';
+import { MyWordsPractise } from './MyWordsPractise';
 import type { LibraryBook as LibraryStory } from './api';
 import { Story } from './Story';
 import { TabBar, type TabItem } from './TabBar';
@@ -28,7 +30,7 @@ type ReadRoute =
   | { name: 'story'; id: number }
   | { name: 'results'; title: string; outcome: Extract<ReadingOutcome, { status: 'scored' }> };
 
-type GamesRoute = { name: 'hub' } | { name: 'play'; game: GameKey };
+type GamesRoute = { name: 'hub' } | { name: 'play'; game: GameKey } | { name: 'words' } | { name: 'practise'; wordId?: number };
 type ShelfRoute = { name: 'list' } | { name: 'reread'; id: number } | { name: 'story'; story: LibraryStory };
 
 const TABS: TabItem<Tab>[] = [
@@ -52,7 +54,7 @@ export function Main() {
   const [gamesRoute, setGamesRoute] = useState<GamesRoute>({ name: 'hub' });
 
   const reading =
-    (tab === 'read' && route.name !== 'list') || (tab === 'shelf' && shelfRoute.name !== 'list') || (tab === 'games' && gamesRoute.name !== 'hub');
+    (tab === 'read' && route.name !== 'list') || (tab === 'shelf' && shelfRoute.name !== 'list') || (tab === 'games' && (gamesRoute.name === 'play' || gamesRoute.name === 'practise'));
 
   const goTab = useCallback(
     (next: Tab) => {
@@ -74,7 +76,7 @@ export function Main() {
         return true;
       }
       if (tab === 'games' && gamesRoute.name !== 'hub') {
-        setGamesRoute({ name: 'hub' });
+        setGamesRoute(gamesRoute.name === 'practise' ? { name: 'words' } : { name: 'hub' });
         return true;
       }
       if (tab === 'shelf' && shelfRoute.name !== 'list') {
@@ -122,8 +124,12 @@ export function Main() {
       screen = <SoundHunt onExit={back} />;
     } else if (gamesRoute.name === 'play') {
       screen = <BalloonPop onExit={back} />;
+    } else if (gamesRoute.name === 'words') {
+      screen = <MyWords onBack={back} onPractise={(wordId) => setGamesRoute({ name: 'practise', wordId })} onRead={() => goTab('read')} />;
+    } else if (gamesRoute.name === 'practise') {
+      screen = <MyWordsPractise startId={gamesRoute.wordId} onExit={() => setGamesRoute({ name: 'words' })} />;
     } else {
-      screen = <Games onPlay={(game) => setGamesRoute({ name: 'play', game })} />;
+      screen = <Games onPlay={(game) => setGamesRoute({ name: 'play', game })} onMyWords={() => setGamesRoute({ name: 'words' })} />;
     }
   } else if (tab === 'badges') {
     screen = <Badges />;

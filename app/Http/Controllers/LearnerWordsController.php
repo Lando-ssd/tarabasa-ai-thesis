@@ -6,7 +6,6 @@ use App\Models\PersonalWordBank;
 use App\Services\MyWords;
 use App\Services\ReadingAiClient;
 use App\Services\WordBank;
-use App\Support\WordPictures;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,8 +45,7 @@ class LearnerWordsController extends Controller
                 ->map(fn (array $w) => [
                     'word' => $w['word'],
                     'dots' => $w['dots'],
-                    // Only whether there is one: the picture itself is sent after a try.
-                    'hasPicture' => WordPictures::url($w['word']) !== null,
+                    'hasPicture' => $w['hasPicture'],
                     'url' => route('learner.my-words.try', $w['id']),
                 ])->values(),
             'dotsToLearn' => WordBank::MASTERED_AFTER,

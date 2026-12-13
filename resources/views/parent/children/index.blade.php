@@ -80,7 +80,7 @@
         {{-- The words this child missed. A guardian may remove one only while the child has no teacher. --}}
         @php
           $bank = $wordBanks[$learner->id] ?? collect();
-          $canRemove = $learner->class_id === null;
+          $canRemove = $myWords->guardianMayRemove($learner);
         @endphp
         @if ($bank->isNotEmpty() && ($canRemove || $bank->whereNull('removed_at')->isNotEmpty()))
           <button type="button" class="btn ghost small check-btn" data-qr-open="mw-{{ $learner->id }}">@include('learner._badge-icon', ['icon' => 'book-open', 'class' => 'ico']) {{ __('Words to practise') }} ({{ $bank->whereNull('removed_at')->count() }})</button>

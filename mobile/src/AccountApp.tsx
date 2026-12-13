@@ -7,6 +7,7 @@ import { MyProfile } from './MyProfile';
 import { AddChild } from './parent/AddChild';
 import { ChildCard, Children, LinkChild } from './parent/Children';
 import { WhyStep } from './parent/WhyStep';
+import { ChildWords } from './parent/ChildWords';
 import { ArchiveChild } from './parent/ArchiveChild';
 import { ResetPin } from './parent/ResetPin';
 import { ParentActivities } from './parent/ParentActivities';
@@ -268,7 +269,7 @@ function TeacherApp({ account: initial, onSignOut, onArchived }: Props) {
   );
 }
 
-type ChildrenRoute = { name: 'list' } | { name: 'add' } | { name: 'link' } | { name: 'card'; child: ParentChild } | { name: 'why'; child: ParentChild } | { name: 'pin'; child: ParentChild } | { name: 'remove'; child: ParentChild };
+type ChildrenRoute = { name: 'list' } | { name: 'add' } | { name: 'link' } | { name: 'card'; child: ParentChild } | { name: 'why'; child: ParentChild } | { name: 'words'; child: ParentChild } | { name: 'pin'; child: ParentChild } | { name: 'remove'; child: ParentChild };
 
 function ParentApp({ account: initial, onSignOut, onArchived }: Props) {
   const [account, setAccount] = useState(initial);
@@ -325,7 +326,7 @@ function ParentApp({ account: initial, onSignOut, onArchived }: Props) {
       setProfile(false);
       return true;
     }
-    if (tab === 'children' && (route.name === 'why' || route.name === 'pin' || route.name === 'remove')) {
+    if (tab === 'children' && (route.name === 'why' || route.name === 'words' || route.name === 'pin' || route.name === 'remove')) {
       setRoute({ name: 'card', child: route.child });
       return true;
     }
@@ -411,12 +412,15 @@ function ParentApp({ account: initial, onSignOut, onArchived }: Props) {
             goTab('progress');
           }}
           onWhy={() => setRoute({ name: 'why', child: route.child })}
+          onWords={() => setRoute({ name: 'words', child: route.child })}
           onNewPin={() => setRoute({ name: 'pin', child: route.child })}
           onArchive={() => setRoute({ name: 'remove', child: route.child })}
         />
       );
     } else if (route.name === 'why') {
       screen = <WhyStep child={route.child} onBack={() => setRoute({ name: 'card', child: route.child })} />;
+    } else if (route.name === 'words') {
+      screen = <ChildWords child={route.child} onBack={() => setRoute({ name: 'card', child: route.child })} />;
     } else if (route.name === 'remove') {
       screen = (
         <ArchiveChild
