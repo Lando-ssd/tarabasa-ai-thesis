@@ -26,6 +26,12 @@ class AdminAction extends Model
         'deleted' => 'erased', // the stored code stays 'deleted' so earlier rows keep their meaning
         'approved_grades' => 'approved the extra grades of',
         'declined_grades' => 'declined the extra grades of',
+        // Practice material (the words, sentences and topics every class begins with). These reach every child, so they are logged too.
+        'added_topic' => 'added the practice topic',
+        'recorded_expert' => 'recorded the expert for the practice topic',
+        'added_starter' => 'added to the starter practice set:',
+        'removed_starter' => 'removed from the starter practice set:',
+        'changed_starter_topic' => 'changed the topic of the starter word',
     ];
 
     public $timestamps = false;
@@ -50,6 +56,28 @@ class AdminAction extends Model
                 'target_role' => $target->user_type,
                 'detail' => $detail !== null ? mb_substr($detail, 0, 200) : null,
                 'note' => $note !== null && trim($note) !== '' ? mb_substr(trim($note), 0, 200) : null,
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Could not write the admin activity log', ['error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * A change to the practice material the Admin keeps (a topic, the expert of a topic, a starter word or sentence). It is about no account,
+     * so no person is the target: the thing changed is named instead.
+     */
+    public static function recordPractice(User $admin, string $action, string $subject, ?string $detail = null): void
+    {
+        try {
+            self::create([
+                'admin_user_id' => $admin->id,
+                'admin_name' => mb_substr(trim($admin->first_name.' '.$admin->last_name), 0, 120),
+                'action' => $action,
+                'target_user_id' => null,
+                'target_name' => mb_substr($subject, 0, 120),
+                'target_role' => 'Practice',
+                'detail' => $detail !== null ? mb_substr($detail, 0, 200) : null,
+                'note' => null,
             ]);
         } catch (\Throwable $e) {
             Log::warning('Could not write the admin activity log', ['error' => $e->getMessage()]);

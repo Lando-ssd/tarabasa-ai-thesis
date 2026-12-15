@@ -8,6 +8,7 @@
         ['house', 'admin.dashboard', 'admin.dashboard', 'Overview'],
         ['list-checks', 'admin.approvals', 'admin.approvals', 'Approvals'],
         ['users', 'admin.accounts', 'admin.accounts', 'Accounts'],
+        ['text-aa', 'admin.practice', 'admin.practice*', 'Practice'],
         ['shield-check', 'admin.health', 'admin.health', 'System health'],
         ['list-bullets', 'admin.log', 'admin.log', 'Activity log'],
     ];

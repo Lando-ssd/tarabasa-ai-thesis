@@ -136,7 +136,7 @@
         <div class="field">
           <label>{!! __('Topics :child likes', ['child' => $child]) !!} <span class="optional-tag">{{ __('choose any') }}</span></label>
           <div class="chiprow" id="interestChips">
-            @foreach (\App\Http\Controllers\LearnerController::INTERESTS as $key => $label)
+            @foreach (\App\Models\PracticeTopic::options() as $key => $label)
               <label class="chip"><input type="checkbox" name="interests[]" value="{{ $key }}"><span>{{ __($label) }}</span></label>
             @endforeach
           </div>

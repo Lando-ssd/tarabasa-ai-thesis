@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Http\Controllers\LearnerController;
 use App\Models\Learner;
+use App\Models\PracticeTopic;
 use App\Services\ReadingProgression;
 
 /**
@@ -28,7 +29,7 @@ class LearnerProfile
     public static function forTeacher(Learner $learner): array
     {
         $supports = array_values(array_filter(array_map(fn ($k) => LearnerController::SUPPORTS[$k] ?? null, (array) $learner->supports)));
-        $interests = array_values(array_filter(array_map(fn ($k) => LearnerController::INTERESTS[$k] ?? null, (array) $learner->interests)));
+        $interests = array_values(array_filter(array_map(fn ($k) => PracticeTopic::options()[$k] ?? null, (array) $learner->interests)));
 
         $checkDone = $learner->mastery_level !== null && ($learner->reading_rung !== null
             || $learner->readingSessions()->where('session_type', 'Diagnostic')->exists());

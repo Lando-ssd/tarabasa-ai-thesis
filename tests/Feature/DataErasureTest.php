@@ -311,6 +311,22 @@ class DataErasureTest extends TestCase
         $this->assertSame(['account', 'Teacher', 'admin', 0], [$row->kind, $row->role, $row->requested_by, $row->children_erased]);
     }
 
+    public function test_erasing_a_teacher_takes_their_own_practice_words_and_hides_but_leaves_the_starter_set(): void
+    {
+        [$user, $teacher] = $this->teacherWithClassroom();
+        $material = app(\App\Services\PracticeMaterial::class);
+        $material->addWord($teacher, 'farm');
+        $material->addSentence($teacher, 'The cow eats grass');
+        $material->hide($teacher, \App\Models\PracticeItem::starter()->where('text', 'cat')->first());
+        $starterBefore = \App\Models\PracticeItem::starter()->count();
+
+        $this->erase($user);
+
+        $this->assertSame(0, \App\Models\PracticeItem::whereNotNull('teacher_id')->count());
+        $this->assertSame(0, \App\Models\PracticeItemHide::count());
+        $this->assertSame($starterBefore, \App\Models\PracticeItem::starter()->count(), 'the starter set belongs to nobody and stays');
+    }
+
     public function test_a_teacher_with_learners_nobody_has_claimed_yet_cannot_be_erased_until_they_are_claimed(): void
     {
         $admin = $this->admin();

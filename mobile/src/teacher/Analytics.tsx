@@ -19,7 +19,7 @@ const LEVEL_COLOR: Record<string, string> = {
 
 /**
  * Analytics: the same overview as the website, for this week, this month or the last six months, for every class or one. Reading
- * levels use the Department of Education's own words (Phil-IRI): Independent, Instructional, Frustration and Non-reader.
+ * levels use the Phil-IRI levels in a teacher's words: Independent, Instructional, Emerging (the manual's Frustration) and Non-reader.
  */
 export function Analytics({ onBack }: { onBack: () => void }) {
   const [period, setPeriod] = useState<Period>('week');

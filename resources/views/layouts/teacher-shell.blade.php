@@ -60,6 +60,7 @@
     <header class="win-head"><div class="win-titles"><h2>More</h2></div><button type="button" class="x" data-close aria-label="Close">@include('learner._badge-icon', ['icon' => 'x', 'class' => 'ico'])</button></header>
     <div class="win-body">
       <div class="list">
+        <a class="item" href="{{ route('teacher.practice.index') }}"><span class="item-ico">@include('learner._badge-icon', ['icon' => 'text-aa', 'class' => 'ico'])</span><span class="item-body"><span class="item-title">Practice words</span></span></a>
         <a class="item" href="{{ route('teacher.promotions.index') }}"><span class="item-ico">@include('learner._badge-icon', ['icon' => 'graduation-cap', 'class' => 'ico'])</span><span class="item-body"><span class="item-title">Promotions</span></span>@if (($navClaim ?? 0) > 0)<span class="pill amber">{{ $navClaim }}</span>@endif</a>
         <a class="item" href="{{ route('teacher.profile.edit') }}"><span class="item-ico">@include('learner._badge-icon', ['icon' => 'user-circle', 'class' => 'ico'])</span><span class="item-body"><span class="item-title">Profile</span></span></a>
         <form method="POST" action="{{ route('logout') }}">

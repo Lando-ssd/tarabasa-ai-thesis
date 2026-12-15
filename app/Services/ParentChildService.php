@@ -6,6 +6,7 @@ use App\Http\Controllers\LearnerController;
 use App\Models\Learner;
 use App\Models\LearnerPhoto;
 use App\Models\Notification;
+use App\Models\PracticeTopic;
 use App\Models\User;
 use App\Support\LearnerCode;
 use App\Support\PinRules;
@@ -56,7 +57,7 @@ class ParentChildService
             // Only for phone apps built before December 2026 (see READING_STAGES); a newer app does not ask.
             'readingStages' => collect(self::READING_STAGES)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values()->all(),
             'supports' => collect(LearnerController::SUPPORTS)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values()->all(),
-            'interests' => collect(LearnerController::INTERESTS)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values()->all(),
+            'interests' => collect(PracticeTopic::options())->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values()->all(),
             'placementQuestions' => LearnerController::PLACEMENT_QUESTIONS,
         ];
     }
@@ -85,7 +86,7 @@ class ParentChildService
             'supports' => ['nullable', 'array'],
             'supports.*' => ['string', Rule::in(array_keys(LearnerController::SUPPORTS))],
             'interests' => ['nullable', 'array'],
-            'interests.*' => ['string', Rule::in(array_keys(LearnerController::INTERESTS))],
+            'interests.*' => ['string', Rule::in(array_keys(PracticeTopic::options()))],
             // The three quick questions of phone apps built before December 2026: accepted and thrown away, like reading_stage.
             'q1' => ['nullable', Rule::in(['yes', 'no', 'unsure'])],
             'q2' => ['nullable', Rule::in(['yes', 'no', 'unsure'])],

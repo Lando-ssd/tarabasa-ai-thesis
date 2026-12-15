@@ -36,7 +36,7 @@ class CheckRecord
             'practice' => [
                 'before' => 'Practice starts on ',
                 'step' => ReadingLevel::stepNameForRung($rung),
-                'after' => ' ('.strtolower(ReadingLevel::RUNG_LABELS[$check->start_rung] ?? '').'): the hardest story without Frustration, or short sentences when the Grade 1 story was Frustration.',
+                'after' => ' ('.strtolower(ReadingLevel::RUNG_LABELS[$check->start_rung] ?? '').'): the hardest story that was not at the '.ReadingLevel::name('frustration').' level, or short sentences when even the Grade 1 story was.',
             ],
             'partsTitle' => 'Parts 1 and 2: letters and words (7 of 10 goes on)',
             'parts' => collect(['letters' => 'Letters', 'words' => 'Words'])
@@ -46,7 +46,7 @@ class CheckRecord
             'stories' => array_values(array_map(fn (array $s) => self::story($s, $grade), $stories)),
             'note' => 'Word reading = (words − miscues) ÷ words × 100 (Phil-IRI Manual 2018, p. 19). Comprehension = correct ÷ questions × 100 (p. 20). '
                 ."Table 7 (p. 21): Independent {$line['word_reading']['independent']}% and up and {$line['comprehension']['independent']}% and up; "
-                ."Instructional {$line['word_reading']['instructional']}% and up and {$line['comprehension']['instructional']}% and up; below that, Frustration. "
+                ."Instructional {$line['word_reading']['instructional']}% and up and {$line['comprehension']['instructional']}% and up; below that, ".ReadingLevel::name('frustration').' (the manual\'s word for it is '.config('reading_levels.manual_word').'). '
                 .'Table 8: the lower of the two. A score between two ranges takes the lower one (ours). Self-corrections may be counted as miscues by the speech checker. '
                 .'This is not the Phil-IRI test: the stories and questions are the team\'s own and Phil-IRI is made for Grades 3 to 6. '
                 .'Checked '.($when?->format('M j, Y g:i A') ?? '').($check->channel === 'phone' ? ', on the phone app' : '').'.',
@@ -82,10 +82,10 @@ class CheckRecord
         }
 
         return [
-            'badge' => 'Frustration',
+            'badge' => ReadingLevel::name('frustration'),
             'badgeBand' => 'frustration',
             'title' => "before the Grade {$grade} story.",
-            'text' => "The check stopped on an easier story, so {$name} did not read the Grade {$grade} story. A passage below grade level at Frustration means the grade level passage is at Frustration too.",
+            'text' => "The check stopped on an easier story, so {$name} did not read the Grade {$grade} story. A passage below grade level at the ".ReadingLevel::name('frustration').' level means the grade level passage is at that level too.',
         ];
     }
 

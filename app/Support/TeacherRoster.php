@@ -63,6 +63,8 @@ class TeacherRoster
             'grade' => $learner->grade_level,
             // Phil-IRI level and the step on the ladder, in a teacher's words. "Not checked yet" until the first reading check is done.
             'level' => $band === 'unchecked' ? 'Not checked yet' : ReadingLevel::bandShort($band),
+            // The level's key (non, frustration, instructional, independent, unchecked). The phone groups by this, not by the word, so a change of word cannot break it.
+            'levelBand' => $band,
             'step' => $readiness && $learner->reading_rung !== null ? (ReadingLevel::RUNG_LABELS[$readiness['rung']] ?? null) : null,
             'tag' => $tags[$learner->id] ?? null,
             'levelCheck' => $flags[$learner->id] ?? null,
@@ -88,7 +90,7 @@ class TeacherRoster
             'readOnly' => ! $class->allows('manage'),
             'learnerCount' => $class->learners->count(),
             'activityCount' => isset($activitiesByClass[$class->id]) ? $activitiesByClass[$class->id]->count() : 0,
-            'groups' => collect(ReadingLevel::GROUPS)->map(fn ($g, $key) => ['key' => $key, 'title' => $g['title'], 'sub' => $g['sub'], 'count' => $groups[$key]->count()])->values()->all(),
+            'groups' => collect(ReadingLevel::GROUPS)->map(fn ($g, $key) => ['key' => $key, 'title' => $g['title'], 'sub' => ReadingLevel::groupSub($key), 'count' => $groups[$key]->count()])->values()->all(),
         ];
     }
 }

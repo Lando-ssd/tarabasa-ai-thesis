@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\ParentApiController;
 use App\Http\Controllers\Api\ProfileApiController;
 use App\Http\Controllers\Api\TeacherActivityApiController;
 use App\Http\Controllers\Api\TeacherMoreApiController;
+use App\Http\Controllers\Api\TeacherPracticeApiController;
 use App\Http\Controllers\Api\TeacherApiController;
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\LearnerReadingController;
@@ -86,6 +87,18 @@ Route::middleware(['auth:sanctum', 'token.actor:teacher'])->prefix('teacher')->n
     Route::post('/news/{notification}/read', [TeacherMoreApiController::class, 'readNews'])->whereNumber('notification')->name('news.read');
     Route::get('/analytics', [TeacherMoreApiController::class, 'analytics'])->name('analytics');
     Route::get('/promotions', [TeacherMoreApiController::class, 'promotions'])->name('promotions.index');
+
+    // Practice words: the words and sentences the games use for this teacher's class (App\Services\PracticeMaterial, the same rules as the website).
+    // Looking is open to a Pending Teacher; changing needs an Active one.
+    Route::get('/practice', [TeacherPracticeApiController::class, 'index'])->name('practice.index');
+    Route::middleware(['teacher.active', 'throttle:120,1,api-teacher-practice'])->group(function () {
+        Route::post('/practice/words', [TeacherPracticeApiController::class, 'storeWord'])->name('practice.words.store');
+        Route::post('/practice/sentences', [TeacherPracticeApiController::class, 'storeSentence'])->name('practice.sentences.store');
+        Route::delete('/practice/items/{item}', [TeacherPracticeApiController::class, 'destroy'])->whereNumber('item')->name('practice.items.destroy');
+        Route::post('/practice/items/{item}/hide', [TeacherPracticeApiController::class, 'hide'])->whereNumber('item')->name('practice.items.hide');
+        Route::post('/practice/items/{item}/unhide', [TeacherPracticeApiController::class, 'unhide'])->whereNumber('item')->name('practice.items.unhide');
+        Route::post('/practice/items/{item}/topic', [TeacherPracticeApiController::class, 'topic'])->whereNumber('item')->name('practice.items.topic');
+    });
 
     // Activities: the review list, My activities and one activity. Asking for new ones is open to a Pending Teacher too (the 2 free
     // credits, Teacher Actor Prompt Step 3); the request is written in the background and these routes follow it.

@@ -54,9 +54,6 @@ class LearnerController extends Controller
         'praise' => 'Praise and rewards',
     ];
 
-    /** Topics the child likes; they feed activity suggestions. */
-    public const INTERESTS = ['animals' => 'Animals', 'food' => 'Food', 'family' => 'Family', 'vehicles' => 'Vehicles', 'nature' => 'Nature'];
-
     /**
      * Parent Dashboard / Child Selector — Parent Actor Prompt Step 3.
      */

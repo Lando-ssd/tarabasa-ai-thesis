@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AdminPracticeController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BadgeController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\LearnerWordsController;
 use App\Http\Controllers\LicenseController;
 use App\Http\Controllers\PlanController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PracticeMaterialController;
 use App\Http\Controllers\ParentDashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PromotionController;
@@ -207,6 +209,15 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/health', [AdminController::class, 'health'])->name('health');
     Route::get('/log', [AdminController::class, 'log'])->name('log');
 
+    // Practice material: the reading topics (with the expert each was chosen with) and the starter words and sentences every class begins
+    // with (App\Services\PracticeMaterial). Every change reaches every child, so each is written to the activity log.
+    Route::get('/practice', [AdminPracticeController::class, 'index'])->name('practice');
+    Route::post('/practice/topics', [AdminPracticeController::class, 'storeTopic'])->middleware('throttle:60,1,admin-practice')->name('practice.topics.store');
+    Route::post('/practice/topics/{topic}/expert', [AdminPracticeController::class, 'recordExpert'])->whereNumber('topic')->middleware('throttle:60,1,admin-practice')->name('practice.topics.expert');
+    Route::post('/practice/starter/{kind}', [AdminPracticeController::class, 'storeStarter'])->middleware('throttle:120,1,admin-practice')->name('practice.starter.store');
+    Route::delete('/practice/starter/{item}', [AdminPracticeController::class, 'destroyStarter'])->whereNumber('item')->middleware('throttle:120,1,admin-practice')->name('practice.starter.destroy');
+    Route::post('/practice/starter/{item}/topic', [AdminPracticeController::class, 'starterTopic'])->whereNumber('item')->middleware('throttle:120,1,admin-practice')->name('practice.starter.topic');
+
     // The license check (TeacherLicenseService): look at the photos, then approve, ask for one photo again, or reject.
     Route::get('/teachers/{teacher}/license/{kind}', [LicenseController::class, 'document'])->whereIn('kind', ['id', 'selfie', 'school'])->name('teachers.license.document');
     Route::post('/teachers/{teacher}/activate', [LicenseController::class, 'approve'])->name('teachers.activate');
@@ -302,6 +313,16 @@ Route::middleware(['auth', 'teacher'])->prefix('teacher')->name('teacher.')->gro
     Route::get('/promotions', [PromotionController::class, 'index'])->name('promotions.index');
     Route::post('/promotions/{learner}/release', [PromotionController::class, 'release'])->middleware('teacher.active')->name('promotions.release');
     Route::post('/promotions/{record}/claim', [PromotionController::class, 'claim'])->middleware('teacher.active')->name('promotions.claim');
+
+    // Practice material: the words and sentences the games use for this teacher's class (App\Services\PracticeMaterial). A Pending Teacher
+    // can look; changing the list needs approval like everything else that reaches real learners.
+    Route::get('/practice', [PracticeMaterialController::class, 'index'])->name('practice.index');
+    Route::post('/practice/words', [PracticeMaterialController::class, 'storeWord'])->middleware(['teacher.active', 'throttle:120,1,teacher-practice'])->name('practice.words.store');
+    Route::post('/practice/sentences', [PracticeMaterialController::class, 'storeSentence'])->middleware(['teacher.active', 'throttle:120,1,teacher-practice'])->name('practice.sentences.store');
+    Route::delete('/practice/items/{item}', [PracticeMaterialController::class, 'destroy'])->whereNumber('item')->middleware(['teacher.active', 'throttle:120,1,teacher-practice'])->name('practice.items.destroy');
+    Route::post('/practice/items/{item}/hide', [PracticeMaterialController::class, 'hide'])->whereNumber('item')->middleware(['teacher.active', 'throttle:120,1,teacher-practice'])->name('practice.items.hide');
+    Route::post('/practice/items/{item}/unhide', [PracticeMaterialController::class, 'unhide'])->whereNumber('item')->middleware(['teacher.active', 'throttle:120,1,teacher-practice'])->name('practice.items.unhide');
+    Route::post('/practice/items/{item}/topic', [PracticeMaterialController::class, 'topic'])->whereNumber('item')->middleware(['teacher.active', 'throttle:120,1,teacher-practice'])->name('practice.items.topic');
 
     // Notifications — Teacher Actor Prompt Step 11.
     Route::get('/notifications', [NotificationController::class, 'teacherIndex'])->name('notifications.index');

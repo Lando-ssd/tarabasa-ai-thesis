@@ -241,7 +241,7 @@ class ReadingCheckTest extends TestCase
         $this->read($kid, missed: 12, miss: 'substitution')->assertViewIs('learner.diagnostic-results');   // Grade 2 story, many mistakes
 
         $kid->refresh();
-        $this->assertSame(4, $kid->reading_rung, 'the Grade 1 story was the hardest one without Frustration');
+        $this->assertSame(4, $kid->reading_rung, 'the Grade 1 story was the hardest one without Emerging (the manual\'s Frustration)');
         $this->assertSame('frustration', $kid->reading_band, 'the level on the Grade 2 story, the child\'s own grade');
         $this->assertSame(DiagnosticPlacement::masteryOf(DiagnosticPlacement::ladder()[4]), $kid->mastery_level);
 
@@ -253,7 +253,7 @@ class ReadingCheckTest extends TestCase
         $this->assertSame(12, $record->stories[1]['miscues']['substitution']);
 
         $flagged = ReadingSession::where('learner_id', $kid->id)->where('flagged_needs_attention', true)->count();
-        $this->assertSame(1, $flagged, 'only the Frustration story needs the teacher\'s attention');
+        $this->assertSame(1, $flagged, 'only the Emerging (Frustration) story needs the teacher\'s attention');
     }
 
     public function test_comprehension_can_pull_a_story_down_because_the_lower_of_the_two_wins(): void
@@ -271,7 +271,7 @@ class ReadingCheckTest extends TestCase
         $this->assertSame('frustration', $record->stories[0]['comprehensionBand']);
         $this->assertSame('frustration', $record->stories[0]['profile']);
         $this->assertSame('frustration', $kid->reading_band);
-        $this->assertSame(2, $kid->reading_rung, 'even the Grade 1 story was Frustration: practice starts on short sentences');
+        $this->assertSame(2, $kid->reading_rung, 'even the Grade 1 story was Emerging (Frustration): practice starts on short sentences');
     }
 
     public function test_three_of_five_questions_is_still_instructional_and_the_check_goes_on(): void
@@ -339,7 +339,7 @@ class ReadingCheckTest extends TestCase
             ->assertSee('Just right')
             ->assertSee('To practise at home')
             ->getContent();
-        foreach (['Instructional', 'Independent', 'Frustration', 'Non-reader'] as $schoolWord) {
+        foreach (['Instructional', 'Independent', 'Frustration', ReadingLevel::name('frustration'), 'Non-reader'] as $schoolWord) {
             $this->assertStringNotContainsString($schoolWord, $page, "{$schoolWord} is the teacher's word, not the parent's");
         }
 
@@ -489,7 +489,7 @@ class ReadingCheckTest extends TestCase
             ->assertJsonPath('record.summary.title', "on the Grade 1 story, {$kid->first_name}'s own grade.")
             ->assertJsonPath('record.parts.0.score', '10 of 10')
             ->assertJsonPath('record.stories.0.questions', '4 of 5')
-            ->assertJsonPath('record.stories.1.level', 'Frustration')
+            ->assertJsonPath('record.stories.1.level', ReadingLevel::name('frustration'))
             ->json('record');
         $this->assertCount(2, $record['stories']);
         $this->assertCount(5, $record['stories'][0]['answers']);

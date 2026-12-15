@@ -168,13 +168,21 @@
     return a;
   }
 
-  // Words to top a round up with: the ones that practise this child's own kind of mistake first
-  // (when there is one), then the rest of the level's list, each group in a fresh random order.
+  // Words to top a round up with, group by group, each group in a fresh random order: the ones that practise this child's own kind
+  // of mistake (when there is one), then the teacher's own words for the class, then words of the topics the child likes, then the
+  // rest of the level's starter list.
   function fillFrom(data, picked) {
-    const free = (w) => picked.indexOf(w) === -1;
-    const favoured = shuffle((data.favoured || []).filter(free));
-    const rest = shuffle(data.fallback.filter((w) => free(w) && favoured.indexOf(w) === -1));
-    return favoured.concat(rest);
+    const used = picked.slice();
+    const take = (list) => {
+      const group = shuffle((list || []).filter((w) => used.indexOf(w) === -1));
+      group.forEach((w) => used.push(w));
+      return group;
+    };
+    const favoured = take(data.favoured);
+    const taught = take(data.classWords);
+    const liked = take(data.topicWords);
+    const rest = take(data.fallback);
+    return favoured.concat(taught, liked, rest);
   }
 
   // The child's own tricky words for this level first, topped up from the level's word list.

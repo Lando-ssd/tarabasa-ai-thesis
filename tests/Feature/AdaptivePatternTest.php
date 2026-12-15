@@ -197,7 +197,7 @@ class AdaptivePatternTest extends TestCase
             ->assertSee('Practise at home')->assertSee('Mara leaves off or changes the ends of words')
             ->assertSee('Try this:')->assertSee('Point to the last letters')
             ->assertSee('EN2PWS-II-2')->assertSee('Words to practise together')
-            ->assertDontSee('Frustration')->assertDontSee('mistake');
+            ->assertDontSee('Frustration')->assertDontSee('Emerging')->assertDontSee('mistake');
     }
 
     public function test_the_home_card_says_so_when_there_is_no_pattern_instead_of_inventing_one(): void

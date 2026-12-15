@@ -182,8 +182,8 @@ class Learner extends Model implements AuthenticatableContract
      * LearnerHistory_Addition.txt Part 2 — the Learner's ENTIRE lifetime
      * session history, not scoped to the current Teacher or school year,
      * so a new Teacher after a promotion sees where this child actually
-     * stands instead of starting blind. Always the real three-tier label,
-     * never collapsed into a subjective "Good"/"Weak" word.
+     * stands instead of starting blind. Always a real level name (the Teacher's
+     * Phil-IRI words, see config/reading_levels.php), never a subjective "Good"/"Weak" word.
      */
     public function proficiencyTrajectorySummary(): string
     {
@@ -193,10 +193,33 @@ class Learner extends Model implements AuthenticatableContract
             return 'No reading sessions recorded yet. Starting level: '.($this->mastery_level ?? 'New');
         }
 
-        $startedAt = $sessions->first()->level_before ?? 'New';
-        $currentlyAt = $sessions->last()->level_after ?? ($this->mastery_level ?? 'New');
+        // The Teacher's own words (Non-reader, Emerging, Instructional, Independent), the same ones the level chip shows: where the child
+        // stood before the first reading, and the level they have now (ReadingLevel::band, which follows the child's own grade). Readings
+        // made before the steps were saved have no step, so those fall back to the stored three-tier word.
+        $first = $sessions->first();
+        $last = $sessions->last();
+        $startedAt = $first->rung_before !== null
+            ? ReadingLevel::bandShort($this->bandAtStep((int) $first->rung_before))
+            : ($first->level_before ?? 'New');
+        $now = ReadingLevel::band($this);
+        $currentlyAt = $last->rung_after !== null && $now !== 'unchecked'
+            ? ReadingLevel::bandShort($now)
+            : ($last->level_after ?? ($this->mastery_level ?? 'New'));
 
         return "Started at {$startedAt}, now {$currentlyAt}.";
+    }
+
+    /**
+     * The level this child had on a ladder step: the level the first reading check gave when the step is the one it placed them on,
+     * otherwise the level that step is for a child of their own grade (ReadingLevel::bandForGrade), the same rule the chip follows.
+     */
+    private function bandAtStep(int $rung): string
+    {
+        if ($this->reading_band !== null && isset(ReadingLevel::BAND_ORDER[$this->reading_band]) && (int) $this->reading_band_rung === $rung) {
+            return $this->reading_band;
+        }
+
+        return ReadingLevel::bandForGrade($rung, (string) $this->grade_level);
     }
 
     /**

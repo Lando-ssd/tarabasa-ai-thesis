@@ -30,7 +30,7 @@
         'ended' => 'Read-only in '.$dayWord($left),
         default => '',
     };
-    $levelNames = ['Non-reader', 'Frustration', 'Instructional', 'Independent'];
+    $levelNames = array_map(fn ($b) => \App\Support\ReadingLevel::bandShort($b), ['non', 'frustration', 'instructional', 'independent']);
 @endphp
 
 @section('content')

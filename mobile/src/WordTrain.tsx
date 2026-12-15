@@ -27,12 +27,18 @@ export function WordTrain({ onExit }: { onExit: () => void }) {
   );
 }
 
-/** Everything a level can offer, in the order it should be used: the child's own words, the pattern words, then the rest, each shuffled. */
+/**
+ * Everything a level can offer, in the order it should be used: the child's own words, the pattern words, the teacher's own words for
+ * the class, the words of the topics the child likes, then the rest, each shuffled.
+ */
 function pool(pool: api.WordPool): string[] {
-  const own = shuffle(pool.struggling);
-  const fav = shuffle(pool.favoured.filter((w) => !own.includes(w)));
-  const rest = shuffle(pool.fallback.filter((w) => !own.includes(w) && !fav.includes(w)));
-  return own.concat(fav, rest);
+  const used: string[] = [];
+  const take = (list?: string[]) => {
+    const group = shuffle((list ?? []).filter((w) => !used.includes(w)));
+    used.push(...group);
+    return group;
+  };
+  return [...take(pool.struggling), ...take(pool.favoured), ...take(pool.classWords), ...take(pool.topicWords), ...take(pool.fallback)];
 }
 
 export function configFor(data: api.TrainLevels): ReadGameConfig<Train> {

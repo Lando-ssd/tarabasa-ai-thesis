@@ -96,10 +96,16 @@ export function shuffle<T>(items: T[]): T[] {
 export function pickWords(data: api.WordLevels['levels'][string], count: number): string[] {
   let picked = shuffle(data.struggling).slice(0, count);
   if (picked.length < count) {
-    const free = (w: string) => !picked.includes(w);
-    const favoured = shuffle(data.favoured.filter(free));
-    const rest = shuffle(data.fallback.filter((w) => free(w) && !favoured.includes(w)));
-    picked = picked.concat(favoured.concat(rest).slice(0, count - picked.length));
+    // Group by group, each in a fresh random order: the pattern words, the teacher's own words for the class, the words of the topics
+    // the child likes, then the level's starter list (an older server sends only the first and the last).
+    const used = [...picked];
+    const take = (list?: string[]) => {
+      const group = shuffle((list ?? []).filter((w) => !used.includes(w)));
+      used.push(...group);
+      return group;
+    };
+    const ordered = [...take(data.favoured), ...take(data.classWords), ...take(data.topicWords), ...take(data.fallback)];
+    picked = picked.concat(ordered.slice(0, count - picked.length));
   }
   return shuffle(picked);
 }

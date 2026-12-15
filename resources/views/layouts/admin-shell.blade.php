@@ -28,7 +28,7 @@
       <button type="button" class="me-av" data-open="menuDlg" aria-label="More">{{ mb_strtoupper(mb_substr($me->first_name, 0, 1)) }}</button>
     </div>
     <main class="main"><div class="wrap">
-      @if ($errors->any())
+      @if ($errors->any() && ! old('form'))
         <div class="flash error" role="alert">{{ $errors->first() }}</div>
       @endif
       @yield('content')

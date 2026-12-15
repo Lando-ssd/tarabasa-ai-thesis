@@ -81,12 +81,14 @@
       tapNote: 'Read, then tap',
       kind: function () { return 'sentence'; },
 
-      // Three different sentences: the ones that suit this child first (their own missed words, their kind of mistake), then the level's.
+      // Three different sentences: the ones that suit this child first (their own missed words, their kind of mistake), then the
+      // teacher's own sentences for the class, then the level's.
       makeTargets: function (level) {
         var data = LEVELS[level];
         var pref = shuffle(data.preferred || []);
-        var rest = shuffle(data.fallback.filter(function (s) { return pref.indexOf(s) < 0; }));
-        return pref.concat(rest).slice(0, 3).map(function (s) { return { sentence: s, text: wordsOf(s).join(' ') }; });
+        var taught = shuffle((data.classSentences || []).filter(function (s) { return pref.indexOf(s) < 0; }));
+        var rest = shuffle(data.fallback.filter(function (s) { return pref.indexOf(s) < 0 && taught.indexOf(s) < 0; }));
+        return pref.concat(taught, rest).slice(0, 3).map(function (s) { return { sentence: s, text: wordsOf(s).join(' ') }; });
       },
 
       show: function (target, index) {

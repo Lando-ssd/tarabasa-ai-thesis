@@ -6,6 +6,7 @@ import { Btn, H2, IconBtn, Notice, P, Panel, Screen, Small } from '../ui';
 import { AddLearnerSheet } from './AddLearner';
 import { ArchiveClassSheet } from './ClassDanger';
 import { Initial, ListRow, Loading, TonePill, TopBar, useLoad } from './kit';
+import { bandKey, GROUP_OF_BAND, EMERGING_WORD } from './levelBand';
 import { space } from '../theme';
 import { s } from '../scale';
 
@@ -23,8 +24,6 @@ type Props = {
   flash?: string | null;
 };
 
-/** The reading group a Phil-IRI level belongs to, the same split the website uses (Non-reader and Frustration share the first). */
-const GROUP_OF: Record<string, 'support' | 'instructional' | 'independent'> = { 'Non-reader': 'support', Frustration: 'support', Instructional: 'instructional', Independent: 'independent' };
 
 /**
  * One class: its learners (with a tag for the ones who need you), its reading groups and what it has been given, plus "Add a learner":
@@ -151,12 +150,12 @@ export function LearnerRow({ learner, onPress }: { learner: api.RosterLearner; o
 
 function Groups({ learners, onLearner }: { learners: api.RosterLearner[]; onLearner: (id: number) => void }) {
   const sections: { key: string; title: string; sub: string; people: api.RosterLearner[] }[] = [
-    { key: 'support', title: 'Needs most support', sub: 'Non-reader and Frustration level', people: [] },
+    { key: 'support', title: 'Needs most support', sub: `Non-reader and ${EMERGING_WORD}`, people: [] },
     { key: 'instructional', title: 'Instructional', sub: 'Reads with some help', people: [] },
     { key: 'independent', title: 'Independent', sub: 'Reads on their own', people: [] },
     { key: 'unchecked', title: 'Not checked yet', sub: 'Their first reading check is not done', people: [] },
   ];
-  for (const l of learners) (sections.find((x) => x.key === (GROUP_OF[l.level] ?? 'unchecked')) ?? sections[3]).people.push(l);
+  for (const l of learners) (sections.find((x) => x.key === (GROUP_OF_BAND[bandKey(l)] ?? 'unchecked')) ?? sections[3]).people.push(l);
 
   return (
     <View style={{ gap: space[14] }}>

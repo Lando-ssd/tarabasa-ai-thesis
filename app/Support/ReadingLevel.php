@@ -10,10 +10,13 @@ use App\Models\Learner;
  *
  * - The stored level stays Beginning / Developing / Proficient (mastery_level). Nothing in the
  *   database changes; the words shown are a display choice.
- * - Teachers and Parents see Phil-IRI names: Non-reader, Frustration, Instructional, Independent
- *   (DepEd Order 14, s. 2018). Non-reader is only for a child whose first check never got past
- *   letters. The word-reading bands for ONE reading are Independent 97% and above, Instructional
- *   90 to 96%, Frustration below 90%.
+ * - Teachers see the Phil-IRI levels (DepEd Order 14, s. 2018): Non-reader, then the level the manual
+ *   calls Frustration, then Instructional and Independent. Since December 2026 the third word on our
+ *   screens is "Emerging" (config/reading_levels.php; the panel found the manual's word harsh for a
+ *   child). The internal key stays 'frustration' and the numbers are unchanged. Parents and children never
+ *   see these words. Non-reader is only for a child whose first check never got past letters. The
+ *   word-reading bands for ONE reading are Independent 97% and above, Instructional 90 to 96%, and the
+ *   manual's Frustration (our "Emerging") below 90%.
  * - A child sees a four step reading path that follows how the MATATAG curriculum teaches
  *   reading: letters, words, sentences, stories. It is a name for where they are, never a grade.
  *
@@ -179,7 +182,7 @@ class ReadingLevel
         };
     }
 
-    /** The Phil-IRI band a ladder step belongs to: 0 Non-reader, 1 and 2 Frustration, 3 and 4 Instructional, 5 and 6 Independent. */
+    /** The Phil-IRI band a ladder step belongs to: 0 Non-reader, 1 and 2 'frustration' (shown as Emerging), 3 and 4 Instructional, 5 and 6 Independent. */
     public static function bandForRung(int $rung): string
     {
         return match (true) {
@@ -190,27 +193,28 @@ class ReadingLevel
         };
     }
 
+    /** The word a Teacher sees for a band (config/reading_levels.php). The key stays the same in code and in the database. */
+    public static function name(string $band): string
+    {
+        return (string) config('reading_levels.names.'.$band, $band);
+    }
+
     public static function bandLabel(string $band): string
     {
-        return [
-            'non' => 'Non-reader',
-            'frustration' => 'Frustration level',
-            'instructional' => 'Instructional level',
-            'independent' => 'Independent level',
-            'unchecked' => 'Not checked yet',
-        ][$band] ?? 'Not checked yet';
+        return match ($band) {
+            'non', 'frustration' => self::name($band),
+            'instructional', 'independent' => self::name($band).' level',
+            default => 'Not checked yet',
+        };
     }
 
     /** The short name used in counts and group headings. */
     public static function bandShort(string $band): string
     {
-        return [
-            'non' => 'Non-reader',
-            'frustration' => 'Frustration',
-            'instructional' => 'Instructional',
-            'independent' => 'Independent',
-            'unchecked' => 'Not checked',
-        ][$band] ?? 'Not checked';
+        return match ($band) {
+            'non', 'frustration', 'instructional', 'independent' => self::name($band),
+            default => 'Not checked',
+        };
     }
 
     public static function bandClass(string $band): string
@@ -220,14 +224,26 @@ class ReadingLevel
 
     /**
      * The three reading groups a class is split into automatically (guided reading at the
-     * instructional level, small groups: MATATAG Key Stage 1 guidance). Non-reader and Frustration
-     * share the first group because both need the most support.
+     * instructional level, small groups: MATATAG Key Stage 1 guidance). Non-reader and the level the
+     * manual calls Frustration (our "Emerging") share the first group because both need the most support.
+     * The subtitle of each group is groupSub(), so it follows config/reading_levels.php.
      */
     public const GROUPS = [
-        'support' => ['title' => 'Needs most support', 'sub' => 'Non-reader and Frustration level'],
-        'instructional' => ['title' => 'Instructional', 'sub' => 'Reads with some help'],
-        'independent' => ['title' => 'Independent', 'sub' => 'Reads on their own'],
+        'support' => ['title' => 'Needs most support'],
+        'instructional' => ['title' => 'Instructional'],
+        'independent' => ['title' => 'Independent'],
     ];
+
+    /** The line under a group's title: which levels are in it. */
+    public static function groupSub(string $group): string
+    {
+        return match ($group) {
+            'support' => self::name('non').' and '.self::name('frustration'),
+            'instructional' => 'Reads with some help',
+            'independent' => 'Reads on their own',
+            default => '',
+        };
+    }
 
     /** support | instructional | independent, or null for a learner whose first check is not done. */
     public static function groupOf(Learner $learner): ?string

@@ -41,9 +41,10 @@ export function configFor(data: api.SentenceLevels): ReadGameConfig<Sentence> {
     makeTargets: (level) => {
       const lv = data.levels[String(level)];
       const preferred = shuffle(lv.preferred);
-      const rest = shuffle(lv.fallback.filter((x) => !preferred.includes(x)));
+      const taught = shuffle((lv.classSentences ?? []).filter((x) => !preferred.includes(x)));
+      const rest = shuffle(lv.fallback.filter((x) => !preferred.includes(x) && !taught.includes(x)));
       return preferred
-        .concat(rest)
+        .concat(taught, rest)
         .slice(0, 3)
         .map((sentence) => {
           const tokens = sentence.split(/\s+/).filter((tok) => clean(tok));

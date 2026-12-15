@@ -23,7 +23,7 @@ use Tests\TestCase;
  * What a parent is told about how their child reads.
  *
  * A parent sees the child's OWN four steps (Letter Explorer, Word Builder, Sentence Reader, Story Reader), the same names the child
- * sees on their Home screen. A teacher sees the school's Phil-IRI words (Independent, Instructional, Frustration). The stored
+ * sees on their Home screen. A teacher sees the school's Phil-IRI words (Independent, Instructional, Emerging, which is the manual's Frustration). The stored
  * Beginning / Developing / Proficient is the system's own level and is shown to nobody.
  */
 class ParentStepNamesTest extends TestCase
@@ -134,7 +134,7 @@ class ParentStepNamesTest extends TestCase
         foreach (['Story Reader', 'Word Builder', 'Sentence Reader', 'First check not done'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
-        foreach (['Proficient', 'Beginning', 'Developing', 'Instructional', 'Independent', 'Frustration'] as $internal) {
+        foreach (['Proficient', 'Beginning', 'Developing', 'Instructional', 'Independent', 'Frustration', 'Emerging'] as $internal) {
             $this->assertStringNotContainsString(">{$internal}<", $html, "{$internal} must not be shown to a parent");
         }
     }
@@ -183,6 +183,7 @@ class ParentStepNamesTest extends TestCase
 
         $this->assertStringNotContainsString('Instructional', json_encode($rows));
         $this->assertStringNotContainsString('Frustration', json_encode($rows));
+        $this->assertStringNotContainsString('Emerging', json_encode($rows));
     }
 
     public function test_the_api_says_a_move_in_step_names(): void

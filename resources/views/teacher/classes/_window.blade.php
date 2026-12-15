@@ -148,7 +148,7 @@
             @foreach (\App\Support\ReadingLevel::GROUPS as $key => $meta2)
               <div class="rgcol">
                 <h4>{{ $meta2['title'] }}</h4>
-                <p class="rgsub">{{ $meta2['sub'] }}</p>
+                <p class="rgsub">{{ \App\Support\ReadingLevel::groupSub($key) }}</p>
                 @forelse ($ins['groups'][$key] as $l)
                   @php $flag = $ins['flags'][$l->id] ?? null; @endphp
                   <div class="rgl {{ $flag ? 'flag' : '' }}">@include('teacher._avatar', ['learner' => $l]){{ $l->first_name }} {{ mb_substr($l->last_name, 0, 1) }}.@if ($flag)<small>level check</small>@endif</div>

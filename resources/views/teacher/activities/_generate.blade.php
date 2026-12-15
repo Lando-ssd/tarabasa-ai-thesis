@@ -124,7 +124,7 @@
             <button type="button" class="gs-more" data-g-more @if ($moreOpen) hidden @endif>@include('learner._badge-icon', ['icon' => 'plus', 'class' => 'ico']) Add a topic or notes <span class="opt">optional</span></button>
             <div class="gs-extra" id="genMore" @unless ($moreOpen) hidden @endunless>
               <div class="grid2">
-                <div class="field"><label for="gTopic">Topic <span class="opt">optional</span></label><input type="text" id="gTopic" name="topic" placeholder="e.g. Animals" maxlength="200" value="{{ old('topic') }}"></div>
+                <div class="field"><label for="gTopic">Topic <span class="opt">optional</span></label><input type="text" id="gTopic" name="topic" list="gTopicList" placeholder="e.g. Animals" maxlength="200" value="{{ old('topic') }}"><datalist id="gTopicList">@foreach (\App\Models\PracticeTopic::options() as $topicName)<option value="{{ $topicName }}">@endforeach</datalist></div>
                 <div class="field"><label for="gNotes">Notes for the AI <span class="opt">optional</span></label><textarea id="gNotes" name="teacher_notes" maxlength="1000" rows="1" placeholder="e.g. Short a sound">{{ old('teacher_notes') }}</textarea></div>
               </div>
               <p class="note gs-privacy">No child names. This goes to an AI service.</p>

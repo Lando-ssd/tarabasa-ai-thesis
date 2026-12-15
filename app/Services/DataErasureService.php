@@ -247,6 +247,10 @@ class DataErasureService
 
         DB::table('school_years')->where('teacher_id', $id)->delete();
 
+        // The teacher's own practice words and sentences, and which starter items they hid, go with them (the starter set stays).
+        DB::table('practice_item_hides')->where('teacher_id', $id)->delete();
+        DB::table('practice_items')->where('teacher_id', $id)->delete();
+
         $teacher->delete();
     }
 

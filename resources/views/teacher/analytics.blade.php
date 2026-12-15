@@ -46,7 +46,7 @@
       $o = $overview;
       $periodWord = ['week' => 'this week', 'month' => 'this month', 'all' => 'in the last 6 months'][$period];
       $total = max(1, $o['learners']->count());
-      $bandRows = [['non', 'Non-reader', 'd0'], ['frustration', 'Frustration', 'd1'], ['instructional', 'Instructional', 'd2'], ['independent', 'Independent', 'd3']];
+      $bandRows = [['non', \App\Support\ReadingLevel::bandShort('non'), 'd0'], ['frustration', \App\Support\ReadingLevel::bandShort('frustration'), 'd1'], ['instructional', \App\Support\ReadingLevel::bandShort('instructional'), 'd2'], ['independent', \App\Support\ReadingLevel::bandShort('independent'), 'd3']];
       $reportQuery = ['class' => $classChoice ?? 'all', 'period' => $period];
   @endphp
 

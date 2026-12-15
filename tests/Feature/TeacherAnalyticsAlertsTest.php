@@ -16,6 +16,7 @@ use App\Services\TeacherAlerts;
 use App\Services\WordBank;
 use App\Support\ErrorPatterns;
 use App\Support\LearnerCode;
+use App\Support\ReadingLevel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -120,7 +121,7 @@ class TeacherAnalyticsAlertsTest extends TestCase
 
         $page->assertSee('Learners')->assertSee('across 1 class')
             ->assertSee('Readings this week')->assertSee('2 assigned · 1 started by parents')
-            ->assertSee('Reading levels')->assertSee('1 Frustration')->assertSee('1 Independent')
+            ->assertSee('Reading levels')->assertSee('1 '.ReadingLevel::bandShort('frustration'))->assertSee('1 Independent')
             ->assertSee('1 not checked yet.')
             ->assertSee('Words missed most this week')->assertSee('hen')
             ->assertSee('Assigned activities')->assertSee('Easy Animal Words')->assertSee('Kamunggay')->assertSee('2 of 3');
@@ -200,7 +201,7 @@ class TeacherAnalyticsAlertsTest extends TestCase
             ->assertSee('3 readings under 70% in 4 days')
             ->assertSee("Jun missed 'hen', 'cow' and 'said' in every reading.")
             ->assertSee('Accuracy has been 52%, 61% and 48%.')
-            ->assertSee('Frustration level')
+            ->assertSee(ReadingLevel::bandLabel('frustration'))
             ->assertSee('Try the')->assertSee('Sounds at the Farm')
             ->assertSee('Assign easier activity')->assertSee('Open progress')->assertSee('Mark handled');
         // Only the Teacher's own, approved, matching-level activity is offered.

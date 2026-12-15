@@ -11,6 +11,7 @@ use App\Models\ReadingSession;
 use App\Models\SchoolClass;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Support\ReadingLevel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -433,7 +434,7 @@ class TeacherRedesignTest extends TestCase
         $this->actingAs($user);
 
         $this->get(route('teacher.promotions.index'))->assertOk()
-            ->assertSee('Frustration level')->assertSee('Independent level')->assertSee('Not checked yet')
+            ->assertSee(ReadingLevel::bandLabel('frustration'))->assertSee('Independent level')->assertSee('Not checked yet')
             ->assertDontSee('One · Beginning', false)->assertDontSee('One · Proficient', false)->assertDontSee('One · New', false);
     }
 

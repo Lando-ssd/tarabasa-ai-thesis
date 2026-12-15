@@ -2,7 +2,7 @@
 
 namespace App\Support;
 
-use App\Http\Controllers\LearnerController;
+use App\Models\PracticeTopic;
 use App\Models\SchoolClass;
 use Illuminate\Support\Str;
 
@@ -158,11 +158,12 @@ class GenerationBasis
             $note[] = 'Words the children missed and should meet again: '.implode(', ', $shared).'.';
         }
 
-        // Topics the parents said their children like.
+        // Topics the parents said their children like (the list the Admin keeps, App\Models\PracticeTopic).
+        $topicNames = PracticeTopic::options();
         $topics = [];
         foreach ($learners as $learner) {
             foreach ((array) $learner->interests as $key) {
-                if (isset(LearnerController::INTERESTS[$key])) {
+                if (isset($topicNames[$key])) {
                     $topics[$key] = ($topics[$key] ?? 0) + 1;
                 }
             }
@@ -170,7 +171,7 @@ class GenerationBasis
         arsort($topics);
         $liked = array_slice(array_keys(array_filter($topics, fn ($n) => $n >= self::MIN_SHARED)), 0, 3);
         if ($liked !== []) {
-            $names = array_map(fn ($k) => mb_strtolower(LearnerController::INTERESTS[$k]), $liked);
+            $names = array_map(fn ($k) => mb_strtolower($topicNames[$k]), $liked);
             $lines[] = 'Topics they like: '.implode(', ', $names).'.';
             $facts[] = ['k' => 'Likes', 'v' => implode(', ', $names)];
             $note[] = 'Topics the children like: '.implode(', ', $names).'.';

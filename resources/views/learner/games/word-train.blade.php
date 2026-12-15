@@ -78,13 +78,22 @@
     }
 
     // Everything a level can offer, in the order it should be used: the child's own missed words first, then the ones that
-    // practise their kind of mistake, then the rest of the level's list, each group in a fresh random order.
+    // practise their kind of mistake, then the teacher's own words for the class, then words of the topics the child likes, then
+    // the rest of the level's list, each group in a fresh random order.
     function pool(level) {
       var data = LEVELS[level];
-      var own = shuffle(data.struggling || []);
-      var fav = shuffle((data.favoured || []).filter(function (w) { return own.indexOf(w) < 0; }));
-      var rest = shuffle(data.fallback.filter(function (w) { return own.indexOf(w) < 0 && fav.indexOf(w) < 0; }));
-      return own.concat(fav, rest);
+      var used = [];
+      function take(list) {
+        var group = shuffle((list || []).filter(function (w) { return used.indexOf(w) < 0; }));
+        group.forEach(function (w) { used.push(w); });
+        return group;
+      }
+      var own = take(data.struggling);
+      var fav = take(data.favoured);
+      var taught = take(data.classWords);
+      var liked = take(data.topicWords);
+      var rest = take(data.fallback);
+      return own.concat(fav, taught, liked, rest);
     }
 
     function render(target) {

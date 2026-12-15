@@ -197,7 +197,7 @@ export type TeacherWords = { items: AdultWord[]; removed: RemovedWord[]; canChan
 export type ChildWords = { canRemove: boolean; items: AdultWord[]; removed: RemovedWord[] };
 
 /** The words a game can use at each level (the child's own missed words first, then ones that practise their kind of mistake, then the level's list). */
-export type WordPool = { struggling: string[]; fallback: string[]; favoured: string[] };
+export type WordPool = { struggling: string[]; fallback: string[]; favoured: string[]; classWords?: string[]; topicWords?: string[] };
 export type WordLevels = {
   startLevel: number;
   levels: Record<string, WordPool>;
@@ -217,7 +217,7 @@ export type TrainLevels = {
 /** Sentence Stars: the level's sentences, and the ones that suit this child listed first as "preferred". */
 export type SentenceLevels = {
   startLevel: number;
-  levels: Record<string, { preferred: string[]; fallback: string[] }>;
+  levels: Record<string, { preferred: string[]; fallback: string[]; classSentences?: string[] }>;
 };
 
 /** Syllable Steps: a longer word with its parts and the sentence read at the end. */
@@ -624,8 +624,10 @@ export type RosterLearner = {
   name: string;
   code: string;
   grade: string | null;
-  /** The Phil-IRI level: Non-reader, Frustration, Instructional, Independent, or "Not checked yet". */
+  /** The Phil-IRI level in a teacher's words: Non-reader, Emerging (the manual's Frustration), Instructional, Independent, or "Not checked yet". */
   level: string;
+  /** The level's key: non, frustration, instructional, independent or unchecked. Group by this, not by the word. Missing on an older server. */
+  levelBand?: string;
   /** Where the child reads on the ladder (Letters, Words, Short sentences...), once the first check is done. */
   step: string | null;
   tag: RosterTag | null;

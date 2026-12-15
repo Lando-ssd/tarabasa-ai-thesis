@@ -10,6 +10,15 @@ use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // The words the app itself teaches are worked out once per process; each test has its own database, so start from scratch.
+        \App\Support\KnownWords::forget();
+        \App\Models\PracticeTopic::forgetOptions();
+    }
+
     /**
      * Type a teacher's school year the way a teacher would (the two dates). Without it a class's year is only estimated (1 June to 31 May),
      * which is what most tests want; the ones about the dates call this.

@@ -7,6 +7,7 @@ import { CheckRecordSheet } from './CheckRecordSheet';
 import { RemoveLearnerSheet } from './ClassDanger';
 import { WordDots } from '../MyWords';
 import { Initial, Loading, TonePill, TopBar, useLoad } from './kit';
+import { bandKey } from './levelBand';
 import { colors, fonts, space } from '../theme';
 import { s } from '../scale';
 
@@ -45,7 +46,7 @@ export function LearnerScreen({ classId, id, onBack, onMoved, onRemoved }: Props
 
       <View style={{ gap: space[14] }}>
         <View style={{ flexDirection: 'row', gap: space[8], flexWrap: 'wrap' }}>
-          <TonePill text={l.level} tone={l.level === 'Non-reader' || l.level === 'Frustration' ? 'amber' : l.level === 'Independent' ? 'green' : 'blue'} />
+          <TonePill text={l.level} tone={['non', 'frustration'].includes(bandKey(l)) ? 'amber' : bandKey(l) === 'independent' ? 'green' : 'blue'} />
           {l.step ? <TonePill text={l.step} tone="grey" /> : null}
           {l.tag ? <TonePill text={l.tag.label} tone={l.tag.tone} /> : null}
         </View>

@@ -13,6 +13,7 @@ use App\Services\ReadingProgression;
 use App\Services\TeacherAlerts;
 use App\Support\LearnerCode;
 use App\Support\LevelMoves;
+use App\Support\ReadingLevel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -258,11 +259,11 @@ class ClassGradeAndMovesTest extends TestCase
         [, $t] = $this->teacher(['Grade 1']);
         $class = $this->klass($t, 'Grade 1');
 
-        $up = $this->kid($class, 'Grade 1', 3);                      // Frustration (rung 2) to Instructional (rung 3)
+        $up = $this->kid($class, 'Grade 1', 3);                      // Emerging (the manual's Frustration, rung 2) to Instructional (rung 3)
         $this->read($up, $t, 2, 3, 1);
         $move = LevelMoves::latestUp($up->readingSessions()->get(), $up);
         $this->assertSame(['frustration', 'instructional'], [$move['from'], $move['to']]);
-        $this->assertSame(['Frustration', 'Instructional'], [$move['fromLabel'], $move['toLabel']]);
+        $this->assertSame([ReadingLevel::name('frustration'), 'Instructional'], [$move['fromLabel'], $move['toLabel']]);
 
         $inside = $this->kid($class, 'Grade 1', 2);                  // Words to Short sentences: same level, not a new group
         $this->read($inside, $t, 1, 2, 1);
@@ -276,7 +277,7 @@ class ClassGradeAndMovesTest extends TestCase
         $this->read($slipped, $t, 2, 3, 3);
         $this->assertNull(LevelMoves::latestUp($slipped->readingSessions()->get(), $slipped));
 
-        $nonReader = $this->kid($class, 'Grade 1', 1);               // Non-reader to Frustration is a new level too
+        $nonReader = $this->kid($class, 'Grade 1', 1);               // Non-reader to Emerging is a new level too
         $this->read($nonReader, $t, 0, 1, 1);
         $this->assertSame('non', LevelMoves::latestUp($nonReader->readingSessions()->get(), $nonReader)['from']);
     }
@@ -295,7 +296,7 @@ class ClassGradeAndMovesTest extends TestCase
 
         $this->get(route('teacher.notifications.index'))->assertOk()
             ->assertSee('Mary Rose moved up to the Instructional level')
-            ->assertSee('From Frustration to Instructional')
+            ->assertSee('From '.ReadingLevel::name('frustration').' to Instructional')
             ->assertSee('Mary stays in Sampaguita')
             ->assertSee('a class is a grade')
             ->assertSee('Moving up');

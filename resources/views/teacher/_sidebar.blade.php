@@ -8,6 +8,7 @@
         ['house', 'teacher.dashboard', 'teacher.dashboard', 'Home'],
         ['chalkboard-teacher', 'teacher.classes.index', 'teacher.classes.*', 'Classes'],
         ['books', 'teacher.activities.index', 'teacher.activities.*', 'Activities'],
+        ['text-aa', 'teacher.practice.index', 'teacher.practice.*', 'Practice'],
         ['chart-line-up', 'teacher.analytics.index', 'teacher.analytics.*', 'Analytics'],
         ['graduation-cap', 'teacher.promotions.index', 'teacher.promotions.*', 'Promotions'],
         ['bell', 'teacher.notifications.index', 'teacher.notifications.*', 'Alerts'],

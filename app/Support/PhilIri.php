@@ -137,6 +137,7 @@ class PhilIri
 
     public static function label(string $band): string
     {
-        return ['independent' => 'Independent', 'instructional' => 'Instructional', 'frustration' => 'Frustration', 'non' => 'Non-reader'][$band] ?? $band;
+        // The word a Teacher sees (config/reading_levels.php). The manual's own word for the third level is Frustration.
+        return ReadingLevel::name($band);
     }
 }

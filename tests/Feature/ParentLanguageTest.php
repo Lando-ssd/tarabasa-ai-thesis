@@ -162,7 +162,7 @@ class ParentLanguageTest extends TestCase
             $keys,
             ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'Today', 'Yesterday', 'This week', 'Earlier', 'First check not done', 'Not assessed'],
             array_values(LearnerController::SUPPORTS),
-            array_values(LearnerController::INTERESTS),
+            array_values(\App\Models\PracticeTopic::options()),
             array_column(ReadingLevel::STEPS, 'skill'),
             array_column(ErrorPatterns::CATEGORIES, 'label'),
             array_column(ErrorPatterns::CATEGORIES, 'parent'),

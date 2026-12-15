@@ -26,17 +26,11 @@ use Illuminate\Validation\ValidationException;
  *
  * They adapt to the child in two ways, both from data the app already has: the level a game STARTS at comes from the child's
  * step on the reading path, and what a game OFFERS comes first from the words the child has been missing and the kind of
- * mistake they make most (see ErrorPatterns), then from the level's own lists.
+ * mistake they make most (see ErrorPatterns), then from their Teacher's own words and the topics they like, and last from the
+ * starter set. The words and sentences are rows in the database (App\Services\PracticeMaterial), not lists in a file.
  */
 class PracticeGameService
 {
-    /** The three levels of Balloon Pop and Word Train's word rows: 3 letter words, 4 letter words, 5 or 6 letter words. */
-    public const WORD_LEVEL_LISTS = [
-        1 => ['cat', 'dog', 'sun', 'hat', 'pig', 'bed', 'cup', 'run', 'big', 'red', 'hen', 'bus', 'box', 'fox', 'mud', 'six', 'wet', 'fan', 'jam', 'log'],
-        2 => ['frog', 'star', 'milk', 'nest', 'lamp', 'swim', 'gift', 'sock', 'drum', 'fish', 'wind', 'hand', 'jump', 'camp', 'desk', 'flag', 'spin', 'tent', 'stop', 'pond'],
-        3 => ['apple', 'table', 'happy', 'forest', 'purple', 'animal', 'garden', 'yellow', 'wonder', 'basket', 'monkey', 'sudden', 'castle', 'jungle', 'pencil', 'rocket', 'magnet', 'dragon', 'planet', 'silver'],
-    ];
-
     /** How many cars Word Train has at each level: words for most children, letters for a child still on the letters step. */
     public const TRAIN_CARS = [
         'words' => [1 => 3, 2 => 4, 3 => 5],
@@ -65,22 +59,32 @@ class PracticeGameService
     }
 
     /**
-     * The words Balloon Pop and Word Train can use at each of the three levels: the child's own Struggling words (from their
-     * real readings) bucketed by length, the level's fixed word list, and the words from that list that practise the child's
-     * main kind of mistake (see ErrorPatterns), offered first when a round needs filling up.
+     * The words Balloon Pop and Word Train can use at each of the three levels, in the order a round is filled:
+     *   struggling  the child's own missed words (from their real readings), by length;
+     *   favoured    words that practise the child's main kind of mistake (see ErrorPatterns), from the starter set and the Teacher's own;
+     *   classWords  the Teacher's own words for this class;
+     *   topicWords  words of the topics the child likes (their parent ticked them);
+     *   fallback    the level's words to top up with: the class's and topic words first, then the starter set (so an older phone app,
+     *               which does not know the two lists above, still uses them).
+     * Starter words a Teacher hid for their class are not here. A game never offers a word the level does not have.
      *
-     * @return array<int, array{struggling: list<string>, fallback: list<string>, favoured: list<string>}>
+     * @return array<int, array{struggling: list<string>, fallback: list<string>, favoured: list<string>, classWords: list<string>, topicWords: list<string>}>
      */
     public function wordLevels(Learner $learner): array
     {
         // Words the child missed first, then ones they are improving on that are due another look.
         $strugglingWords = app(WordBank::class)->practiceWords($learner);
         $pattern = ErrorPatterns::mainPattern(ErrorPatterns::forLearner($learner));
+        $pools = app(PracticeMaterial::class)->poolsFor($learner)['words'];
 
         $levels = [];
         foreach ([1, 2, 3] as $level) {
+            $starter = $pools[$level]['starter'];
+            $class = $pools[$level]['class'];
+            $topic = $pools[$level]['topic'];
+
             $favoured = array_values(array_filter(
-                self::WORD_LEVEL_LISTS[$level],
+                array_merge($starter, $class),
                 fn ($word) => ErrorPatterns::practisesPattern($word, $pattern)
             ));
 
@@ -99,8 +103,10 @@ class PracticeGameService
                     ->filter(fn ($word) => $this->wordLengthMatchesLevel(strlen($word), $level))
                     ->values()
                     ->all(),
-                'fallback' => self::WORD_LEVEL_LISTS[$level],
+                'fallback' => array_values(array_unique(array_merge($class, $topic, $starter))),
                 'favoured' => $favoured,
+                'classWords' => $class,
+                'topicWords' => $topic,
             ];
         }
 
@@ -121,7 +127,7 @@ class PracticeGameService
      * reading check uses, so their names are what the speech checker can recognise); everyone else gets rows of words from the
      * same pools Balloon Pop uses.
      *
-     * @return array{mode: 'letters'|'words', cars: array<int,int>, levels: array<int, array{struggling: list<string>, fallback: list<string>, favoured: list<string>}>}
+     * @return array{mode: 'letters'|'words', cars: array<int,int>, levels: array<int, array{struggling: list<string>, fallback: list<string>, favoured: list<string>, classWords?: list<string>, topicWords?: list<string>}>}
      */
     public function trainLevels(Learner $learner): array
     {
@@ -142,23 +148,25 @@ class PracticeGameService
     }
 
     /**
-     * What Sentence Stars offers at each level: the level's sentences, and "preferred" first the ones that contain a word the
-     * child has been missing or that practise their main kind of mistake (when there is one), so the game works on what that
-     * child needs. A game never offers a sentence the level does not have.
+     * What Sentence Stars offers at each level: "preferred" first the sentences that contain a word the child has been missing or that
+     * practise their main kind of mistake (when there is one), then "classSentences" (the Teacher's own, for this class), and the rest
+     * of the level. A game never offers a sentence the level does not have.
      *
-     * @return array<int, array{preferred: list<string>, fallback: list<string>}>
+     * @return array<int, array{preferred: list<string>, fallback: list<string>, classSentences: list<string>}>
      */
     public function sentenceLevels(Learner $learner): array
     {
         $practice = app(WordBank::class)->practiceWords($learner)->map(fn ($w) => strtolower((string) $w))->all();
         $pattern = ErrorPatterns::mainPattern(ErrorPatterns::forLearner($learner));
+        $pools = app(PracticeMaterial::class)->poolsFor($learner)['sentences'];
 
         // The method's words in a sentence (step 4 of the syllable method), offered first to a child who reads longer words in pieces.
         $syllableSentences = $pattern === 'syllables' ? SyllableMethod::sentencesByLength() : [];
 
         $levels = [];
         foreach ([1, 2, 3] as $level) {
-            $all = array_values(config('practice_sentences.levels.'.$level, []));
+            $class = $pools[$level]['class'];
+            $all = array_values(array_unique(array_merge($class, $pools[$level]['starter'])));
 
             $levels[$level] = [
                 'preferred' => array_values(array_filter($all, function (string $sentence) use ($practice, $pattern) {
@@ -171,6 +179,7 @@ class PracticeGameService
                     return false;
                 })),
                 'fallback' => $all,
+                'classSentences' => $class,
             ];
 
             if ($syllableSentences !== []) {
