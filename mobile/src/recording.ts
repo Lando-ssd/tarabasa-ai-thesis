@@ -49,6 +49,6 @@ export function levelShare(db: number | null | undefined): number {
 
 /** The words shown when a recording is stopped before it is sent. */
 export const HINTS: Record<Exclude<Judgement, 'ok'>, string> = {
-  silent: 'We did not hear anything. Hold the phone a little closer, say the words out loud, then tap the check mark.',
-  short: 'That was very short. Tap the mic, read the words, then tap the check mark when you finish.',
+  silent: 'We did not hear you.',
+  short: 'Too short. Try again.',
 };

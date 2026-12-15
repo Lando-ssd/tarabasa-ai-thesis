@@ -18,20 +18,20 @@
 
 @section('content')
 <div class="head">
-  <div><h1>{{ $ls === 'none' && ! $teacher->welcomed_at ? 'Welcome' : 'Welcome back' }}, {{ $user->first_name }}</h1><p class="sub">{{ $canTeach ? 'Here is what needs you today.' : 'Look around. Here is how to start teaching.' }}</p></div>
+  <div><h1>{{ $ls === 'none' && ! $teacher->welcomed_at ? 'Welcome' : 'Welcome back' }}, {{ $user->first_name }}</h1></div>
   @include('teacher._plan-chip', ['teacher' => $teacher, 'usage' => $usage])
 </div>
 
 @if ($ls === 'review')
-  <div class="alert amber"><span class="alert-ico">{!! $ico('hourglass') !!}</span><div><b>We are checking your license</b><span class="d">The Administrator compares your photos with your details and checks PRC. Usually within 2 school days. We email you the result.</span></div></div>
+  <div class="alert amber"><span class="alert-ico">{!! $ico('hourglass') !!}</span><div><b>We are checking your license</b><span class="d">About 2 school days. We email you.</span></div></div>
 @elseif ($ls === 'resend')
-  <div class="alert amber"><span class="alert-ico">{!! $ico('camera') !!}</span><div><b>One photo needs another try</b><span class="d">From the Administrator: {{ app(\App\Services\TeacherLicenseService::class)->note($teacher) }}. Everything else is fine.</span></div><button type="button" class="btn small" onclick="TBUnlock('resend')">Send new photo</button></div>
+  <div class="alert amber"><span class="alert-ico">{!! $ico('camera') !!}</span><div><b>One photo needs another try</b><span class="d">From the Administrator: {{ app(\App\Services\TeacherLicenseService::class)->note($teacher) }}.</span></div><button type="button" class="btn small" onclick="TBUnlock('resend')">Send new photo</button></div>
 @elseif ($ls === 'rejected')
-  <div class="alert"><span class="alert-ico">{!! $ico('x-circle') !!}</span><div><b>We could not approve your license</b><span class="d">Reason: {{ $teacher->rejection_reason }}. Fix it and send it again.</span></div><button type="button" class="btn small" onclick="TBUnlock('license')">Send again</button></div>
+  <div class="alert"><span class="alert-ico">{!! $ico('x-circle') !!}</span><div><b>We could not approve your license</b><span class="d">Reason: {{ $teacher->rejection_reason }}.</span></div><button type="button" class="btn small" onclick="TBUnlock('license')">Send again</button></div>
 @elseif ($ended)
-  <div class="alert"><span class="alert-ico">{!! $ico('clock') !!}</span><div><b>Your plan ended on {{ $teacher->plan_ends_at?->timezone('Asia/Manila')->format('F j') }}</b><span class="d">Your classes and learners are kept, and learners keep reading what you assigned. Renew to teach again.</span></div><button type="button" class="btn small" onclick="TBUnlock('plans')">Renew</button></div>
+  <div class="alert"><span class="alert-ico">{!! $ico('clock') !!}</span><div><b>Your plan ended on {{ $teacher->plan_ends_at?->timezone('Asia/Manila')->format('F j') }}</b><span class="d">Everything is kept. Renew to teach again.</span></div><button type="button" class="btn small" onclick="TBUnlock('plans')">Renew</button></div>
 @elseif ($ls === 'verified' && ! $canTeach)
-  <div class="alert green"><span class="alert-ico">{!! $ico('seal-check') !!}</span><div><b>You are verified, Teacher {{ $user->first_name }}</b><span class="d">Choose a plan to open classes, AI activities and analytics.</span></div><button type="button" class="btn small" onclick="TBUnlock('plans')">See plans</button></div>
+  <div class="alert green"><span class="alert-ico">{!! $ico('seal-check') !!}</span><div><b>You are verified, Teacher {{ $user->first_name }}</b><span class="d">Choose a plan to start.</span></div><button type="button" class="btn small" onclick="TBUnlock('plans')">See plans</button></div>
 @elseif ($canTeach && $needsAttentionCount > 0)
   <div class="alert">
     <span class="alert-ico">{!! $ico('warning-circle') !!}</span>
@@ -43,7 +43,7 @@
 @if (! $canTeach && ! $ended)
   @php
     $s2 = match ($ls) {
-        'none' => ['now', 'Verify your license', 'The Administrator checks your PRC ID, usually within 2 school days.', 'license', 'Verify now'],
+        'none' => ['now', 'Verify your license', 'About 2 school days.', 'license', 'Verify now'],
         'review' => ['wait', 'License in review', 'Sent '.$teacher->license_sent_at?->timezone('Asia/Manila')->format('F j').'. We email you the result.', null, null],
         'resend' => ['now', 'Send a clearer photo', 'The Administrator asked for one photo again.', 'resend', 'Send photo'],
         'rejected' => ['now', 'Send your license again', 'The Administrator gave a reason. Fix it and send again.', 'license', 'See reason'],
@@ -101,7 +101,6 @@
 <div class="two">
   <div class="card">
     <p class="card-title">Waiting for you</p>
-    <p class="card-sub">The next things to do, one tap each.</p>
     <div class="list">
       @if ($canTeach)
         <a class="item" href="{{ route('teacher.activities.index', ['view' => 'board']) }}">
@@ -151,7 +150,7 @@
 
   <div class="card">
     <p class="card-title">Your classes</p>
-    <p class="card-sub">{{ $canTeach ? 'Open one to see who is in it and what it has been given.' : ($ended ? 'View only until you renew.' : 'Your classes appear here once you are verified and have a plan.') }}</p>
+    @unless ($canTeach)<p class="card-sub">{{ $ended ? 'View only until you renew.' : 'Opens after verification and a plan.' }}</p>@endunless
     <div class="list">
       @forelse ($classes->take(4) as $class)
         <a class="item" href="{{ route('teacher.classes.index', ['school_year' => $class->school_year, 'open' => $class->id]) }}">
@@ -160,7 +159,7 @@
         </a>
       @empty
         @if (! $canTeach)
-          <p class="note" style="margin:0"><span class="lock">{!! $ico('lock-simple') !!} Class Management opens with a verified license and a plan</span></p>
+          <p class="note" style="margin:0"><span class="lock">{!! $ico('lock-simple') !!} Needs a verified license and a plan</span></p>
         @else
           <p class="note" style="margin:0">No classes yet for this school year. <a class="link" style="font-size:16px" href="{{ route('teacher.classes.index') }}">Create your first class</a></p>
         @endif

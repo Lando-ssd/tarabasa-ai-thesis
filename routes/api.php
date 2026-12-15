@@ -35,6 +35,7 @@ Route::post('/learner/login', [LearnerApiController::class, 'login'])->name('api
 
 // Sound Hunt's pictures for the phone app. No sign in: they are the same public files the website shows.
 Route::get('/pictures/sound-hunt/{word}', [LearnerGamesApiController::class, 'picture'])->where('word', '[a-z]+')->name('api.pictures.sound-hunt');
+Route::get('/pictures/covers/{slug}', [LearnerBookshelfApiController::class, 'cover'])->where('slug', '[a-z0-9-]+')->name('api.pictures.covers');
 
 // The payment provider's signed message for a test payment (config/payments.php). No sign in: the signature is the proof.
 Route::post('/webhooks/paymongo', \App\Http\Controllers\Api\PaymongoWebhookController::class)->middleware('throttle:120,1,api-webhooks-paymongo')->name('api.webhooks.paymongo');
@@ -101,6 +102,7 @@ Route::middleware(['auth:sanctum', 'token.actor:teacher'])->prefix('teacher')->n
         Route::post('/activities/{activity}/place', [TeacherActivityApiController::class, 'place'])->whereNumber('activity')->name('activities.place');
         Route::post('/activities/{activity}/restore', [TeacherActivityApiController::class, 'restore'])->whereNumber('activity')->name('activities.restore');
         Route::put('/activities/{activity}', [TeacherActivityApiController::class, 'edit'])->whereNumber('activity')->name('activities.edit');
+        Route::post('/activities/{activity}/picture', [TeacherActivityApiController::class, 'picture'])->whereNumber('activity')->name('activities.picture');
         Route::post('/activities/{activity}/assign', [TeacherActivityApiController::class, 'assign'])->whereNumber('activity')->name('activities.assign');
         Route::post('/activities/{activity}/share', [TeacherActivityApiController::class, 'share'])->whereNumber('activity')->name('activities.share');
         Route::post('/classes/{class}/assign', [TeacherActivityApiController::class, 'assignToClass'])->whereNumber('class')->name('classes.assign');

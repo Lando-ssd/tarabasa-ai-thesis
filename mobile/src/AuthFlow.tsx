@@ -400,7 +400,6 @@ function ParentForm({ onBack, onRegistered }: { onBack: () => void; onRegistered
 function TeacherForm({ onBack, onRegistered }: { onBack: () => void; onRegistered: (r: api.Registered) => void }) {
   const p = usePersonFields();
   const [school, setSchool] = useState('');
-  const [employeeId, setEmployeeId] = useState('');
   const [mode, setMode] = useState<'single' | 'multi'>('single');
   const [grades, setGrades] = useState<string[]>([]);
   const [agreed, setAgreed] = useState(false);
@@ -424,7 +423,6 @@ function TeacherForm({ onBack, onRegistered }: { onBack: () => void; onRegistere
     if (busy) return;
     const found = p.check();
     if (!school.trim()) found.school_name = 'Please type your school.';
-    if (!employeeId.trim()) found.employee_id = 'Please type your employee ID.';
     if (mode === 'single' && grades.length !== 1) found.grades_handled = 'Pick the one grade you handle.';
     if (mode === 'multi' && grades.length < 2) found.grades_handled = 'Tick at least two grades, or choose One grade.';
     if (!agreed) found.accepts_terms = AGREE_TERMS;
@@ -440,7 +438,6 @@ function TeacherForm({ onBack, onRegistered }: { onBack: () => void; onRegistere
           ...p.form,
           email: p.form.email.trim().toLowerCase(),
           school_name: school.trim(),
-          employee_id: employeeId.trim(),
           grades_mode: mode,
           grades_handled: grades,
           accepts_terms: true,
@@ -459,7 +456,6 @@ function TeacherForm({ onBack, onRegistered }: { onBack: () => void; onRegistere
     <FormScreen title="Teacher sign up" onBack={onBack} footer={<Btn label="Create my account" onPress={submit} loading={busy} />}>
       <PersonFields p={p} />
       <Field label="School" value={school} onChangeText={setSchool} error={p.errors.school_name} />
-      <Field label="Employee ID" value={employeeId} onChangeText={setEmployeeId} error={p.errors.employee_id} autoCapitalize="characters" />
       <PasswordFields p={p} />
       <View style={{ alignSelf: 'stretch', gap: space[6] }}>
         <Text maxFontSizeMultiplier={1.25} style={st.groupLabel}>

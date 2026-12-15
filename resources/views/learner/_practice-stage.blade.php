@@ -21,16 +21,17 @@
 
 <div class="stage-steps" id="stageSteps" aria-label="Steps">
   <span class="ss" data-stage="listen">1 Listen</span>
-  <span class="ss" data-stage="try">2 Your turn</span>
-  <span class="ss" data-stage="real">3 Read for real</span>
+  <span class="ss" data-stage="try">2 Try</span>
+  <span class="ss" data-stage="real">3 Read</span>
 </div>
 
 <div id="listenStage" hidden>
   <div class="panel">
     <div class="panel-head">
-      <div class="prompt-row"><p class="prompt">Listen to Tara read it first.</p></div>
+      @include('learner._cue', ['cueWord' => 'Listen', 'cueSay' => 'Listen to Tara read it first. Tap the big button to hear the words.'])
     </div>
-    <div class="passage-card" id="listenText" aria-label="The words Tara will read">@foreach ($words as $w)<span class="lw" data-w>{{ $w }}</span> @endforeach</div>
+    <div class="passage-card {{ ! empty($picture) ? 'has-pic' : '' }}" id="listenText" aria-label="The words Tara will read">@if (! empty($picture))<img class="act-pic" data-act-pic="listen" src="{{ $picture }}" alt="Picture for this story">@endif<div class="pc-words">@foreach ($words as $w)<span class="lw" data-w>{{ $w }}</span> @endforeach</div></div>
+    @if (! empty($picture))<p class="pic-credit">Pictures: Mulberry Symbols (CC BY-SA 4.0)</p>@endif
   </div>
   <div class="listen-controls">
     <button type="button" class="speak-btn big" id="listenPlay" aria-label="Hear Tara read it"><svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="{{ asset('icons/badges.svg') }}#ph-speaker-high"></use></svg></button>
@@ -39,17 +40,16 @@
       <button type="button" data-rate="0.95" aria-pressed="false">Normal</button>
     </div>
   </div>
-  <p class="stage-hint">Tara reads slowly and shows each word as she says it.</p>
   <div class="stage-actions">
-    <button type="button" class="big-btn" id="listenGo">I'm ready to try</button>
-    <button type="button" class="skip-link" data-skip-practice>Skip practice and read for real</button>
+    <button type="button" class="big-btn" id="listenGo">My turn</button>
+    <button type="button" class="skip-link" data-skip-practice>Skip</button>
   </div>
 </div>
 
 {{-- Under the mic in stages 2 and 3. --}}
 <div class="stage-actions" id="tryExtras" hidden>
   <p class="stage-hint" id="triesHint"></p>
-  <button type="button" class="skip-link" data-skip-practice>Skip practice and read for real</button>
+  <button type="button" class="skip-link" data-skip-practice>Skip</button>
 </div>
 
 <style>
@@ -87,13 +87,15 @@
       realStage.hidden = stage === 'listen';
       realArea.hidden = stage === 'listen';
       note.hidden = stage !== 'try';
+      // The picture helps with understanding the story; it is put away for the reading that counts.
+      document.querySelectorAll('[data-act-pic="reading"]').forEach(function (el) { el.hidden = stage !== 'try'; });
       tryExtras.hidden = stage === 'listen' || stage === 'real';
       // The text-size control and the mic are the same in both reading stages; only where the recording
       // goes (and whether the questions interrupt) changes.
       form.action = stage === 'try' ? cfg.tryUrl : cfg.realUrl;
       window.__tbTry = stage === 'try';
       if (stage === 'try') {
-        triesHint.textContent = cfg.triesLeft === 1 ? 'You have 1 practice try left.' : 'You have ' + cfg.triesLeft + ' practice tries.';
+        triesHint.textContent = cfg.triesLeft === 1 ? '1 try' : cfg.triesLeft + ' tries';
       }
       var order = ['listen', 'try', 'real'];
       steps.forEach(function (s) {

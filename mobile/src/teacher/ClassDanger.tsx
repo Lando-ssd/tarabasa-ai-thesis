@@ -165,8 +165,8 @@ export function ArchiveClassSheet({ visible, card, impact, onClose, onArchived }
       }
     >
       {n > 0 ? <Bullet>{`${n} ${n === 1 ? 'learner leaves' : 'learners leave'} the class. Nobody is deleted, and their parents are told.`}</Bullet> : null}
-      <Bullet>The class moves to Archived. Readings, activities and history are kept.</Bullet>
-      <Bullet>Restore brings the class back. Add the learners again with their codes.</Bullet>
+      <Bullet>Moves to Archived. Nothing is deleted.</Bullet>
+      <Bullet>Restore it later, without learners.</Bullet>
     </Sheet>
   );
 }

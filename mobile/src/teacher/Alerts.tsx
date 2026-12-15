@@ -119,7 +119,7 @@ export function Alerts({ active, refreshKey, onLearner, onCount }: Props) {
               (data.news ?? []).length === 0 ? (
                 <View style={{ alignItems: 'center', gap: space[8], paddingVertical: space[24] }}>
                   <Icon name="share-network" size={s(48)} color={colors.line} />
-                  <P style={{ textAlign: 'center' }}>When you share an activity, or a parent rates one, it shows here.</P>
+                  <P style={{ textAlign: 'center' }}>Shares and ratings show here.</P>
                 </View>
               ) : (
                 <>
@@ -147,7 +147,7 @@ export function Alerts({ active, refreshKey, onLearner, onCount }: Props) {
             ) : data.alerts.length === 0 ? (
               <View style={{ alignItems: 'center', gap: space[8], paddingVertical: space[24] }}>
                 <Icon name="check-circle" size={s(48)} color={colors.ok} />
-                <P style={{ textAlign: 'center' }}>{filter === 'all' ? 'Nothing needs your attention. Every learner who has read is doing fine.' : 'Nothing here right now.'}</P>
+                <P style={{ textAlign: 'center' }}>{filter === 'all' ? 'Everyone is on track, or has not read yet.' : 'Nothing here right now.'}</P>
               </View>
             ) : (
               data.alerts.map((a) => (
@@ -180,13 +180,16 @@ function AlertCard({ alert: a, active, busy, onOpen, onAssign, onHandled }: { al
     <View style={st.card}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${a.name}, ${kind.label}. Open their page`} onPress={onOpen} style={st.head}>
         <Initial name={a.name} px={s(40)} />
+        {/* The tag sits under the name: beside it, a long tag squeezed the name and section onto two lines. */}
         <View style={{ flex: 1, gap: space[2] }}>
           <Text maxFontSizeMultiplier={1.25} style={st.name}>
             {a.name}
           </Text>
-          {a.className ? <Small>{a.className}</Small> : null}
+          <View style={st.sub}>
+            {a.className ? <Small>{a.className}</Small> : null}
+            <TonePill text={kind.label} tone={kind.tone} />
+          </View>
         </View>
-        <TonePill text={kind.label} tone={kind.tone} />
       </Pressable>
 
       <Text maxFontSizeMultiplier={1.25} style={st.title}>
@@ -228,7 +231,7 @@ function AlertCard({ alert: a, active, busy, onOpen, onAssign, onHandled }: { al
               {active ? (
                 <Btn label={`Give it to ${first}`} icon="paper-plane-tilt" compact loading={busy === `assign-${a.learnerId}`} disabled={busy !== null} onPress={() => onAssign(activity.id)} />
               ) : (
-                <Small>Giving out activities opens once you are approved.</Small>
+                <Small>Assigning opens once approved.</Small>
               )}
             </>
           ) : (
@@ -253,6 +256,7 @@ const st = StyleSheet.create({
   newsText: { fontFamily: fonts.ui, fontSize: s(16), lineHeight: s(21), color: colors.ink },
   card: { backgroundColor: colors.white, borderRadius: s(18), borderWidth: 2, borderColor: colors.line, borderBottomWidth: s(5), padding: space[14], gap: space[8] },
   head: { flexDirection: 'row', alignItems: 'center', gap: space[10], minHeight: s(48) },
+  sub: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space[8] },
   name: { fontFamily: fonts.uiBold, fontSize: s(18), lineHeight: s(23), color: colors.ink },
   title: { fontFamily: fonts.display, fontSize: s(20), lineHeight: s(26), color: colors.ink },
   why: { flexDirection: 'row', alignItems: 'center', gap: space[6], minHeight: s(44) },

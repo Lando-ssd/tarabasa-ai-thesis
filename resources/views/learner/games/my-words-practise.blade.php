@@ -36,11 +36,9 @@
   .mw-sub{ margin:0 0 4px; min-height:1.3em; font:500 19px/1.3 var(--font-game); color:var(--slate-600); }
   .mw-hear{ display:inline-flex; align-items:center; gap:8px; width:auto; min-height:44px; padding:8px 20px; margin:0 0 6px; border-radius:999px; border:2px solid #9ccbf5; background:#fff; color:#0f5fae; font:700 18px/1 var(--font-game); white-space:nowrap; cursor:pointer; }
   .mw-hear .badge-svg{ width:22px; height:22px; }
-  .mw-hint{ margin:2px 0 0; font:500 16px/1.3 'Inter',sans-serif; color:var(--slate-600); }
   .mw-next{ margin-top:8px; white-space:nowrap; }
   .skip-btn{ white-space:nowrap; min-height:44px; }
   #playArea [hidden]{ display:none !important; }
-  @media (max-width:380px){ .mw-hint{ font-size:14px; } .mw-lead.good,.mw-lead.try{ font-size:26px; } }
 </style>
 @include('learner.games._game-fit')
 <style>
@@ -62,18 +60,17 @@
         <div class="star-lottie" id="mwStar" role="img" aria-label="A happy star" hidden></div>
         <div class="mw-pic" id="mwPic" hidden><img id="mwImg" alt=""></div>
       </div>
-      <p class="mw-lead" id="mwLead">Read this word</p>
+      <p class="mw-lead" id="mwLead">Read</p>
       <p class="mw-big" id="mwWord"></p>
       <div class="mw-dots" id="mwDots" role="img"></div>
       <p class="mw-sub" id="mwSub" aria-live="polite"></p>
       <button type="button" class="mw-hear" id="listenBtn">@include('learner._badge-icon', ['icon' => 'speaker-high', 'class' => 'badge-svg']) Hear it</button>
       <div class="mic-zone" id="micZone">
         <button type="button" class="mic-btn" id="micBtn" aria-label="Tap, then say the word">@include('learner._badge-icon', ['icon' => 'microphone', 'class' => 'badge-svg'])</button>
-        <p class="say-note" id="sayNote" aria-live="polite">Tap and say it</p>
+        <p class="say-note" id="sayNote" aria-live="polite">Tap</p>
       </div>
-      <p class="mw-hint" id="mwHint">A picture shows after you try.</p>
       <button type="button" class="big-btn mw-next" id="nextBtn" hidden>Next word</button>
-      <button type="button" class="skip-btn" id="skipBtn">Skip for now</button>
+      <button type="button" class="skip-btn" id="skipBtn">Skip</button>
     </div>
 
     <div class="celebrate" id="done">
@@ -99,7 +96,7 @@
   function $(id) { return document.getElementById(id); }
   var owl = $('mwOwl'), star = $('mwStar'), pic = $('mwPic'), img = $('mwImg'), lead = $('mwLead'), word = $('mwWord'),
       dots = $('mwDots'), sub = $('mwSub'), mic = $('micBtn'), micZone = $('micZone'), note = $('sayNote'),
-      hint = $('mwHint'), next = $('nextBtn'), skip = $('skipBtn'), listen = $('listenBtn');
+      next = $('nextBtn'), skip = $('skipBtn'), listen = $('listenBtn');
 
   function show(el, on) { el.hidden = !on; }
   function stage(which) { show(owl, which === owl); show(star, which === star); show(pic, which === pic); }
@@ -117,15 +114,15 @@
     word.textContent = w.word;
     word.className = 'mw-big' + (w.word.length >= 13 ? ' mw-xlong' : (w.word.length >= 9 ? ' mw-long' : ''));
     drawDots(w.dots);
-    headline('Read this word');
+    headline('Read');
     sub.textContent = '';
-    note.textContent = 'Tap and say it';
+    note.textContent = 'Tap';
     mic.disabled = false;
     mic.classList.remove('listening');
     owl.classList.remove('is-encouraging');
     stage(owl);
-    show(micZone, true); show(hint, w.hasPicture); show(next, false); show(skip, true);
-    skip.textContent = 'Skip for now';
+    show(micZone, true); show(next, false); show(skip, true);
+    skip.textContent = 'Skip';
     show(listen, !!window.tbCanSpeak);
     next.textContent = i + 1 < words.length ? 'Next word' : 'Finish';
   }
@@ -139,7 +136,7 @@
   }
 
   function finishedWord() {
-    show(micZone, false); show(hint, false); show(next, true); show(skip, false);
+    show(micZone, false); show(next, true); show(skip, false);
   }
 
   function onDone(status, data, at) {
@@ -155,21 +152,21 @@
       drawDots(w.dots);
       if (!picture(data && data.picture)) { stage(star); window.tarabasaAnimate(star, 'star-happy'); }
       headline('You read it!', 'good');
-      sub.textContent = data && data.learned ? 'You learned this word!' : (w.dots > before ? 'You got a dot!' : 'More dots tomorrow.');
+      sub.textContent = data && data.learned ? 'Learned!' : (w.dots > before ? 'You got a dot!' : 'More dots tomorrow.');
       window.tarabasaPlaySfx('correct', 0.55);
       finishedWord();
     } else if (status === 'again' && data && data.judged) {
-      if (picture(data.picture)) show(hint, false);
+      if (picture(data.picture))
       headline('Good try!', 'try');
-      sub.textContent = data.heard ? 'Tara heard “' + data.heard + '”.' : 'Listen, then try again.';
-      note.textContent = 'Tap to try again';
+      sub.textContent = data.heard ? 'Tara heard “' + data.heard + '”.' : 'Try again';
+      note.textContent = 'Tap';
     } else if (status === 'again') {
       // Silence, or a recording that could not be made out: nothing was judged.
       stage(owl);
       owl.classList.add('is-encouraging');
-      headline('Read this word');
+      headline('Read');
       sub.textContent = 'Tara did not hear you.';
-      note.textContent = 'Tap to try again';
+      note.textContent = 'Tap';
     } else {
       note.textContent = 'Tara can’t listen now.';
       finishedWord();

@@ -89,8 +89,8 @@
       <div class="mic-zone" id="micZone">
         <button type="button" class="mic-btn" id="micBtn" aria-label="Tap, then say the word">@include('learner._badge-icon', ['icon' => 'microphone', 'class' => 'badge-svg'])</button>
       </div>
-      <p class="say-note" id="sayNote">Tap the microphone and say the word.</p>
-      <p class="say-note" style="font:500 17px/1.4 'Inter',sans-serif; margin-top:6px;" id="footNote">Tara checks the word in a few seconds. If she is not sure, she asks you to try once more. There is no wrong answer here.</p>
+      <p class="say-note" id="sayNote">Tap</p>
+      <div class="say-help" id="footNote">@include('learner._cue-say', ['cueSay' => 'Tap the microphone and say the word. Tara checks the word in a few seconds. If she is not sure, she asks you to try once more. There is no wrong answer here.'])</div>
     </div>
 
     <div class="celebrate" id="celebrate">
@@ -253,7 +253,7 @@
 
   function applyMode() {
     micZone.hidden = tapMode;
-    sayNote.textContent = tapMode ? 'Tap the marked balloon to pop it.' : 'Tap the microphone and say the word.';
+    sayNote.textContent = tapMode ? 'Tap it' : 'Tap';
     footNote.hidden = tapMode;
     balloonsEl.querySelectorAll('.bl:not(.pop)').forEach((el) => el.classList.toggle('tap-ready', tapMode));
   }
@@ -287,8 +287,8 @@
     micBtn.disabled = true;
     window.tbStopSpeaking();
     window.tarabasaListenForWord(currentWord(), {
-      onListening: () => { micBtn.classList.add('listening'); sayNote.textContent = 'Listening...'; },
-      onChecking: () => { micBtn.classList.remove('listening'); sayNote.textContent = 'Tara is checking...'; },
+      onListening: () => { micBtn.classList.add('listening'); sayNote.textContent = 'Listening'; },
+      onChecking: () => { micBtn.classList.remove('listening'); sayNote.textContent = 'Checking'; },
       onDone: (status) => {
         micBtn.classList.remove('listening');
         if (status === 'unavailable') {
@@ -302,12 +302,12 @@
         // Not sure what was said: ask once more, then pop it anyway. There is no wrong answer here.
         tries++;
         if (tries >= MAX_TRIES) {
-          sayNote.textContent = 'Good try! On we go.';
+          sayNote.textContent = 'Good try!';
           setTimeout(() => popTarget(false), 700);
           return;
         }
         nudgeOwl();
-        sayNote.textContent = 'Tara is not sure. Try once more!';
+        sayNote.textContent = 'Try again!';
         busy = false;
         micBtn.disabled = false;
       }
@@ -357,11 +357,11 @@
 
   function finishSession() {
     setLevelBadge();
-    attemptLabel.textContent = 'Complete!';
+    attemptLabel.textContent = 'Done!';
     playArea.style.display = 'none';
     window.tarabasaPlaySfx('levelComplete', 0.6);
     window.tarabasaAnimate(document.getElementById('bpDoneStar'), 'star-happy');
-    roundCompleteSummary.textContent = 'You finished at Level ' + currentLevel + (leveledUpDuringSession ? '. Great climbing!' : '. Nice work!');
+    roundCompleteSummary.textContent = 'Level ' + currentLevel + '!';
     roundComplete.classList.add('show');
     backLink.style.display = 'none';
 

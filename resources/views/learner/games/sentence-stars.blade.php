@@ -77,8 +77,8 @@
       startLevel: {{ (int) $startLevel }},
       unit: 'Sentence',
       levelIcons: { 1: 'plant', 2: 'leaf', 3: 'tree' },
-      micNote: 'Tap the microphone and read the sentence.',
-      tapNote: 'Read the sentence out loud, then press the button.',
+      micNote: 'Tap',
+      tapNote: 'Read, then tap',
       kind: function () { return 'sentence'; },
 
       // Three different sentences: the ones that suit this child first (their own missed words, their kind of mistake), then the level's.

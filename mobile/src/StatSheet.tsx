@@ -43,8 +43,8 @@ export function StatSheet({
               <H2 style={{ textAlign: 'center' }}>{days > 0 ? `${days} day streak` : 'Start a streak'}</H2>
               <P style={{ textAlign: 'center' }}>
                 {days > 0
-                  ? `You have read on ${days} ${days === 1 ? 'day' : 'days'} in a row. Keep it going!`
-                  : 'Read today to start your streak. Read again tomorrow to keep it going!'}
+                  ? `${days} ${days === 1 ? 'day' : 'days'} in a row!`
+                  : 'Read today!'}
               </P>
 
               {week.length > 0 ? (
@@ -64,7 +64,7 @@ export function StatSheet({
                   <Text maxFontSizeMultiplier={1.2} style={styles.goalTitle}>
                     7 Day Streak badge
                   </Text>
-                  <Small>{earned ? 'You earned it. Great reading habit!' : 'Read on 7 days in a row to earn it.'}</Small>
+                  <Small>{earned ? 'You did it!' : 'Read 7 days'}</Small>
                 </View>
               </View>
 
@@ -78,7 +78,7 @@ export function StatSheet({
               </View>
               <H2 style={{ textAlign: 'center' }}>Points</H2>
               <P style={{ textAlign: 'center' }}>{`You have ${points.toLocaleString()} ${points === 1 ? 'point' : 'points'}`}</P>
-              <Small style={{ textAlign: 'center' }}>You earn points every time you finish a reading.</Small>
+              <Small style={{ textAlign: 'center' }}>Read to get points</Small>
               <Btn label="Start Reading" onPress={onStartReading} style={{ alignSelf: 'stretch' }} />
               <Btn label="Close" tone="ghost" compact onPress={onClose} style={{ alignSelf: 'stretch' }} />
             </>

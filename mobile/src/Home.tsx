@@ -35,7 +35,7 @@ export function Home({ onStartReading, onOpenBadges }: { onStartReading: () => v
   }
 
   function confirmLogOut() {
-    const message = 'You will need your card or code and your PIN to come back.';
+    const message = 'Keep your card and PIN.';
     if (Platform.OS === 'web') {
       if (window.confirm(`Log out? ${message}`)) signOut();
       return;

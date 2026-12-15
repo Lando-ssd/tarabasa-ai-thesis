@@ -169,7 +169,8 @@
     <div class="nosound" id="noSound">
       <div class="owl-lottie" id="noSoundOwl" role="img" aria-label="Tara the owl"></div>
       <div class="h2">I need my voice</div>
-      <p class="round-summary">This game needs sound. Ask a grown up to check the volume and the voice settings, then try again.</p>
+      <p class="round-summary">No sound. Ask a grown up.</p>
+      @include('learner._cue-say', ['cueSay' => 'This game needs sound. Ask a grown up to check the volume and the voice settings, then try again.'])
     </div>
 
     <div class="celebrate" id="celebrate">
@@ -318,7 +319,7 @@
 
     function render(note) {
       var q = current(), done = phase === 'done';
-      $('askText').textContent = { rhyme: 'Which one rhymes with', first: 'Which one starts like', last: 'Which one ends like' }[q.kind];
+      $('askText').textContent = { rhyme: 'Rhymes with', first: 'Starts like', last: 'Ends like' }[q.kind];
 
       var cue = !userActive ? ' cue' : '';
       $('targetBox').innerHTML = '<div class="target' + cue + '" id="targetPill" role="button" tabindex="0" aria-label="Hear the question again: ' + esc(q.target) + '">' +
@@ -341,7 +342,7 @@
         img.addEventListener('error', function () { broken[img.getAttribute('data-pic')] = true; render($('sayNote').innerHTML); });
       });
 
-      $('sayNote').innerHTML = note || (phase === 'ask' ? 'Tap a picture to hear it.' : '');
+      $('sayNote').innerHTML = note || (phase === 'ask' ? 'Tap to hear' : '');
       var confirmBtn = $('confirmBtn'), nextBtn = $('nextBtn');
       confirmBtn.hidden = done; nextBtn.hidden = !done;
       confirmBtn.disabled = !sel;
@@ -430,12 +431,12 @@
 
     function finishSession() {
       setLevelBadge();
-      $('attemptLabel').textContent = 'Complete!';
+      $('attemptLabel').textContent = 'Done!';
       $('playArea').style.display = 'none';
       $('progressWrap').style.display = 'none';
       window.tarabasaPlaySfx('levelComplete', 0.6);
       window.tarabasaAnimate($('doneStar'), 'star-happy');
-      $('roundCompleteSummary').textContent = 'You finished at Level ' + level + (leveledUpDuringSession ? '. Great climbing!' : '. Nice work!');
+      $('roundCompleteSummary').textContent = 'Level ' + level + '!';
       $('roundComplete').classList.add('show');
 
       window.tarabasaReportGame({

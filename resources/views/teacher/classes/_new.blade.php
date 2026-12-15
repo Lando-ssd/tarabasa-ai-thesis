@@ -19,7 +19,7 @@
         @csrf
         <input type="hidden" name="form" value="new-class">
         @if (count($newTeacher->gradesAllowed()) > 1)
-          <div class="help">@include('learner._badge-icon', ['icon' => 'warning-circle', 'class' => 'ico'])<div><b>One grade per class.</b> Open a class for each grade you handle.</div></div>
+          <div class="help">@include('learner._badge-icon', ['icon' => 'warning-circle', 'class' => 'ico'])<div><b>One grade per class.</b></div></div>
         @endif
         <div class="grid2">
           <div class="field" style="grid-column:1/-1"><label for="nc-section">Section</label><input type="text" id="nc-section" name="section" data-af placeholder="e.g. Sampaguita" value="{{ $reopen ? old('section') : '' }}" required>@if ($reopen) @error('section')<span class="field-error">{{ $message }}</span>@enderror @endif</div>
@@ -43,7 +43,7 @@
           @include('teacher.classes._year-fields', ['idp' => 'nc', 'start' => $reopen ? old('starts_on') : null, 'end' => $reopen ? old('ends_on') : null, 'off' => ! $wantsNew, 'showErrors' => $reopen])
         </div>
 
-        <div class="field"><label for="nc-tag">Focus group <span class="opt">optional</span></label><input type="text" id="nc-tag" name="group_tag" placeholder="e.g. Basic Phonics" value="{{ $reopen ? old('group_tag') : '' }}"><span class="fhint">Give two classes the same focus to assign one activity to both.</span></div>
+        <div class="field"><label for="nc-tag">Focus group <span class="opt">optional</span></label><input type="text" id="nc-tag" name="group_tag" placeholder="e.g. Basic Phonics" value="{{ $reopen ? old('group_tag') : '' }}"><span class="fhint">Same focus, assign to both.</span></div>
       </form>
     </div>
     <footer class="win-foot">

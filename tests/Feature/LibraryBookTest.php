@@ -48,6 +48,17 @@ class LibraryBookTest extends TestCase
         $this->get(route('learner.library.show', 'no-such-book'))->assertNotFound();
     }
 
+    public function test_every_story_has_its_own_cover_on_the_shelf(): void
+    {
+        foreach (array_keys(config('library.books')) as $slug) {
+            $this->assertFileExists(public_path("images/covers/{$slug}.svg"), "{$slug} has no cover");
+        }
+
+        $this->child('Grade 1');
+        $this->get(route('learner.bookshelf.index'))->assertOk()->assertSee('images/covers/the-red-hat.svg', false)->assertSee('images/covers/the-pig-and-the-tub.svg', false);
+        $this->get(route('learner.library.show', 'the-red-hat'))->assertOk()->assertSee('images/covers/the-red-hat.svg', false);
+    }
+
     public function test_reading_a_story_saves_nothing_and_needs_a_sign_in(): void
     {
         $this->get(route('learner.library.show', 'the-red-hat'))->assertRedirect();

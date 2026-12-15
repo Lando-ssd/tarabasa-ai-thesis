@@ -9,6 +9,7 @@ use App\Models\LearnerBadge;
 use App\Services\LearnerAuthService;
 use App\Services\LearnerReadingService;
 use App\Services\ReadingProgression;
+use App\Support\ActivityPictures;
 use App\Support\LearnerHome;
 use App\Support\ReadingLevel;
 use Illuminate\Http\JsonResponse;
@@ -164,7 +165,11 @@ class LearnerApiController extends Controller
 
         $practice = app(LearnerReadingService::class)->practiceStage($learner, $activity, $request->query('stage'));
 
-        return response()->json($this->activityDetailPayload($activity) + ['practice' => $practice]);
+        // The story's picture is for listening and practising. A child who has moved on to the counted reading does not get it at
+        // all, as on the website; the app also takes it away when they move on without asking again.
+        $picture = $practice['startAt'] === 'real' ? null : ActivityPictures::url($activity->picture, true);
+
+        return response()->json($this->activityDetailPayload($activity) + ['practice' => $practice, 'picture' => $picture]);
     }
 
     public function updateReadingFontStep(Request $request): JsonResponse

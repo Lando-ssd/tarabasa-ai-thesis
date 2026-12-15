@@ -179,11 +179,10 @@
       <button type="button" class="big-btn" id="nextBtn" disabled>Next</button>
       <div class="mic-zone" id="micZone" hidden>
         <button type="button" class="mic-btn" id="micBtn" aria-label="Tap, then read the sentence out loud">@include('learner._badge-icon', ['icon' => 'microphone', 'class' => 'badge-svg'])</button>
-        <span class="only-mic">@include('learner._badge-icon', ['icon' => 'microphone', 'class' => 'badge-svg']) Only this step listens</span>
       </div>
       <button type="button" class="big-btn" id="tapBtn" hidden>I read it!</button>
       <p class="say-note" id="sayNote" aria-live="polite"></p>
-      <p class="say-note small" id="footNote" hidden>Tara listens to you read the sentence. If she is not sure, she asks you to try once more. There is no wrong answer here.</p>
+      <div class="say-help" id="footNote" hidden>@include('learner._cue-say', ['cueSay' => 'Tap the microphone and read the sentence out loud. Tara listens to you read the sentence. If she is not sure, she asks you to try once more. There is no wrong answer here.'])</div>
     </div>
 
     <div class="celebrate" id="celebrate">
@@ -306,7 +305,7 @@
       var h = '';
       for (var i = 1; i <= 4; i++) {
         var cls = i < step ? 'done' : (i === step ? 'cur' : '');
-        h += '<li class="' + cls + '"' + (i === step ? ' aria-current="step"' : '') + '><i>' + (i < step ? window.tarabasaBadgeSvg('check') : i) + '</i><span>' + STEP_NAMES[i - 1] + '</span>' + (i === 4 ? '<small>Uses the mic</small>' : '') + '</li>';
+        h += '<li class="' + cls + '"' + (i === step ? ' aria-current="step"' : '') + '><i>' + (i < step ? window.tarabasaBadgeSvg('check') : i) + '</i><span>' + STEP_NAMES[i - 1] + '</span>' + '</li>';
       }
       stepbar.innerHTML = h;
     }
@@ -327,6 +326,14 @@
       return tapMode ? 'Read the sentence out loud. Then press the button.' : 'Tap the microphone. Read the sentence out loud.';
     }
     function speakInstruction() { if (window.tbCanSpeak) window.tarabasaSayText(instruction()); }
+    // What is written: a word or two. The speaker beside it says instruction(), the whole sentence.
+    function cueWord() {
+      if (!current()) return '';
+      if (step === 1) return 'Tap';
+      if (step === 2) return 'Clap';
+      if (step === 3) return 'Tap in order';
+      return tapMode ? 'Read, then tap' : 'Read';
+    }
     function say(text) { if (window.tbCanSpeak) window.tarabasaSayText(text); }
 
     // ----- the glow on whatever the child should tap next
@@ -373,7 +380,7 @@
       sayNote.textContent = '';
       renderStepbar();
       stepTitle.textContent = TITLES[n];
-      instrText.textContent = instruction();
+      instrText.textContent = cueWord();
       spkBtn.hidden = !window.tbCanSpeak;
 
       nextBtn.hidden = n === 4;
@@ -504,8 +511,8 @@
       if (joined) { window.tarabasaSayWord(cur.word); return; }
       if (gliding) return;
       if (i !== joinTaps) {
-        sayNote.textContent = joinTaps === 0 ? 'Start with the first part.' : 'Now tap the next part.';
-        say(sayNote.textContent);
+        sayNote.textContent = joinTaps === 0 ? 'First part' : 'Next part';
+        say(joinTaps === 0 ? 'Start with the first part.' : 'Now tap the next part.');
         updateCues();
         return;
       }
@@ -564,7 +571,7 @@
       if (firstTry) firstTryHits++;
       window.tarabasaPlaySfx('correct', 0.55);
       var s = $('sentence'); if (s) s.classList.add('caught');
-      sayNote.textContent = firstTry ? 'Great reading!' : 'Good try! On we go.';
+      sayNote.textContent = firstTry ? 'Great reading!' : 'Good try!';
       say(sayNote.textContent);
       updateCues();
       pos++;
@@ -584,13 +591,13 @@
         onListening: function (control) {
           listening = control;
           micBtn.classList.add('listening');
-          sayNote.textContent = 'Listening... press the microphone again when you finish.';
+          sayNote.textContent = 'Tap to stop';
         },
         onChecking: function () {
           listening = null;
           micBtn.classList.remove('listening');
           micBtn.disabled = true;
-          sayNote.textContent = 'Tara is checking...';
+          sayNote.textContent = 'Checking';
         },
         onDone: function (status, matched) {
           listening = null;
@@ -600,7 +607,7 @@
             tapMode = true;
             busy = false;
             applyMode();
-            instrText.textContent = instruction();
+            instrText.textContent = cueWord();
             sayNote.textContent = '';
             updateCues();
             return;
@@ -615,13 +622,13 @@
           if (some) markHeard(matched);
           tries++;
           if (tries >= MAX_TRIES) {
-            sayNote.textContent = 'Good try! On we go.';
+            sayNote.textContent = 'Good try!';
             say(sayNote.textContent);
             setTimeout(function () { busy = true; finishWord(false); }, 900);
             return;
           }
           nudgeOwl();
-          sayNote.textContent = some ? 'Tara heard some of it. Try once more!' : 'Tara is not sure. Try once more!';
+          sayNote.textContent = some ? 'Almost! Again!' : 'Try again!';
           busy = false;
           micBtn.disabled = false;
           updateCues();
@@ -672,12 +679,12 @@
 
     function finishSession() {
       setLevelBadge();
-      attemptLabel.textContent = 'Complete!';
+      attemptLabel.textContent = 'Done!';
       playArea.style.display = 'none';
       stepbar.style.display = 'none';
       window.tarabasaPlaySfx('levelComplete', 0.6);
       window.tarabasaAnimate($('doneStar'), 'star-happy');
-      roundCompleteSummary.textContent = 'You finished at Level ' + level + (leveledUpDuringSession ? '. Great climbing!' : '. Nice work!');
+      roundCompleteSummary.textContent = 'Level ' + level + '!';
       roundComplete.classList.add('show');
       backLink.style.display = 'none';
 

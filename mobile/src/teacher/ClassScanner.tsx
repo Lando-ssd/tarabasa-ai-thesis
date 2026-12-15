@@ -118,7 +118,7 @@ export function ClassScanner({ visible, classId, className, onClose }: Props) {
         {permission?.granted ? (
           <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
             <Text style={[styles.hint, hint && { color: '#ffd2cf' }]} accessibilityLiveRegion="polite">
-              {hint ?? 'Hold a card inside the box. Keep going: every card you scan is added.'}
+              {hint ?? 'Scan each card. Each child is added at once.'}
             </Text>
             <View style={{ gap: space[6] }} accessibilityLiveRegion="polite">
               {results.map((r) => (

@@ -212,6 +212,8 @@
     <p>A child sees everything a teacher gave them (to the whole class, to their reading group, or to them alone) and everything a parent unlocked. Only the order changes: the recommender's pick for the child comes first, marked "Picked just for you", and, if a clear mistake pattern exists, a story that practises it comes next with a kind tag such as "Practice word endings". A text far too long for the child goes last, marked "A bigger one for later".</p>
     <span class="k">What it never does</span>
     <p>It never hides an activity.</p>
+    <span class="k">Pictures</span>
+    <p>A story or sentences can carry one picture, matched by a word of the text (a written rule, not AI). The teacher sees it and can change or remove it. The child sees it while listening and practising, never on the reading that counts. Single words show pictures only after the reading. A comprehension activity gets a picture only if a teacher adds one, because a picture can give away an answer. The first reading check never has pictures. The pictures are Mulberry Symbols (CC BY-SA 4.0).</p>
   </div>
 
   <h2 id="writing">9. Writing activities for a class</h2>

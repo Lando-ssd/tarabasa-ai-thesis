@@ -2,20 +2,21 @@ import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import * as api from './api';
 import { Animation, Btn, Busy, H1, Icon, Notice, Screen, Small } from './ui';
+import { Speak } from './Cue';
 import { colors, fonts, space } from './theme';
 import { s } from './scale';
 
 export type GameKey = api.GameName;
 
-type Card = { key: GameKey; title: string; text: string; chips: string[]; icon: string; bg: string; fg: string; isNew?: boolean };
+type Card = { key: GameKey; title: string; say: string; chips: string[]; icon: string; bg: string; fg: string; isNew?: boolean };
 
 // The same five games and the same words as the website's Games page. Four games end with the child reading out loud; Sound Hunt has no microphone.
 const CARDS: Card[] = [
   {
     key: 'sound-hunt',
     title: 'Sound Hunt',
-    text: 'Listen to the sounds in words. Tap the word that matches!',
-    chips: ['Listen', 'Tap', '3 levels'],
+    say: 'Listen to the sounds in words. Tap the word that matches!',
+    chips: ['Listen', 'Tap'],
     icon: 'magnifying-glass',
     bg: colors.mint,
     fg: colors.ok,
@@ -24,8 +25,8 @@ const CARDS: Card[] = [
   {
     key: 'balloon-pop',
     title: 'Balloon Pop',
-    text: 'A balloon shows a word. Say the word out loud to pop it!',
-    chips: ['Listen', 'Read aloud', '3 levels'],
+    say: 'A balloon shows a word. Say the word out loud to pop it!',
+    chips: ['Say'],
     icon: 'balloon',
     bg: colors.gold,
     fg: colors.orangeDark,
@@ -33,8 +34,8 @@ const CARDS: Card[] = [
   {
     key: 'word-train',
     title: 'Word Train',
-    text: 'Read the words on the train cars out loud to make the train roll. Letter Explorers read letters.',
-    chips: ['Listen', 'Read aloud', '3 levels'],
+    say: 'Read the words on the train cars out loud to make the train roll. Letter Explorers read letters.',
+    chips: ['Read'],
     icon: 'train',
     bg: colors.sky,
     fg: colors.blue,
@@ -43,8 +44,8 @@ const CARDS: Card[] = [
   {
     key: 'sentence-stars',
     title: 'Sentence Stars',
-    text: 'Read a sentence out loud to catch a star. Catch three!',
-    chips: ['Listen', 'Read aloud', '3 levels'],
+    say: 'Read a sentence out loud to catch a star. Catch three!',
+    chips: ['Read'],
     icon: 'star',
     bg: colors.mint,
     fg: colors.ok,
@@ -53,8 +54,8 @@ const CARDS: Card[] = [
   {
     key: 'syllable-steps',
     title: 'Syllable Steps',
-    text: 'Clap the parts of a longer word, tap them together, then read it in a sentence.',
-    chips: ['Listen', 'Clap and read aloud', '3 levels'],
+    say: 'Clap the parts of a longer word, tap them together, then read it in a sentence.',
+    chips: ['Clap', 'Read'],
     icon: 'stairs',
     bg: colors.purpleSoft,
     fg: colors.purple,
@@ -70,6 +71,10 @@ const TIPS: Record<string, string> = {
   sentences: 'You are reading sentences. Try Sentence Stars!',
   'long-words': 'Longer words are easier in parts. Syllable Steps cuts them up, then puts them back together!',
 };
+
+/** What the speaker beside the page title says after the tip. The website says the same. */
+const ABOUT =
+  'Free play. No points, just for fun! In most games you read out loud. What you read comes first from the words you missed in your readings, then from the list for your reading step. Games are practice. They never change your points, your streak or your level, and what you read or tap in a game is not graded.';
 
 /**
  * Practice Games: free play, no points, no streak, no level. A game the child's own reading says would help right now gets a
@@ -98,8 +103,11 @@ export function Games({ onPlay, onMyWords }: { onPlay: (game: GameKey) => void; 
 
   return (
     <Screen withTabBar>
-      <H1>Practice Games</H1>
-      <Small>Free play. No points, just for fun!</Small>
+      <View style={styles.titleRow}>
+        <H1>Practice Games</H1>
+        <Speak text={`${tip ? `${tip} ` : ''}${ABOUT}`} />
+      </View>
+      <Small>Just for fun</Small>
 
       {error ? (
         <View style={{ gap: space[12], marginTop: space[14] }}>
@@ -108,16 +116,7 @@ export function Games({ onPlay, onMyWords }: { onPlay: (game: GameKey) => void; 
         </View>
       ) : null}
 
-      {tip ? (
-        <View style={styles.tip} accessibilityLiveRegion="polite">
-          <Icon name="lightbulb" size={s(22)} color={colors.orangeDark} />
-          <Text maxFontSizeMultiplier={1.2} style={styles.tipText}>
-            {tip}
-          </Text>
-        </View>
-      ) : !info && !error ? (
-        <Busy style={{ marginTop: space[10] }} />
-      ) : null}
+      {!info && !error ? <Busy style={{ marginTop: space[10] }} /> : null}
 
       <View style={{ gap: space[14], marginTop: space[14] }}>
         {/* The child's own missed words. Missing on an older server, and then the card is not shown. */}
@@ -138,7 +137,7 @@ export function Games({ onPlay, onMyWords }: { onPlay: (game: GameKey) => void; 
                 </Text>
               </View>
             </View>
-            <Btn label={words.toPractise > 0 ? 'Practise my words' : 'Open My words'} icon="book-open" onPress={onMyWords} />
+            <Btn label={words.toPractise > 0 ? 'Practise' : 'Open'} icon="book-open" onPress={onMyWords} />
           </View>
         ) : null}
         {/* Syllable Steps has no word level for a child still on the Letters step, so its card is not shown to them (or on an older server). */}
@@ -163,12 +162,12 @@ export function Games({ onPlay, onMyWords }: { onPlay: (game: GameKey) => void; 
                 </View>
               ) : null}
             </View>
-            <Text maxFontSizeMultiplier={1.2} style={styles.title}>
-              {card.title}
-            </Text>
-            <Text maxFontSizeMultiplier={1.2} style={styles.text}>
-              {card.text}
-            </Text>
+            <View style={styles.titleRow}>
+              <Text maxFontSizeMultiplier={1.2} style={[styles.title, { flex: 1 }]}>
+                {card.title}
+              </Text>
+              <Speak text={card.say} />
+            </View>
             <View style={styles.chips}>
               {card.chips.map((chip) => (
                 <View key={chip} style={styles.chip}>
@@ -183,15 +182,12 @@ export function Games({ onPlay, onMyWords }: { onPlay: (game: GameKey) => void; 
         ))}
       </View>
 
-      <Small style={{ marginTop: space[14] }}>Most games end with you reading out loud. Sound Hunt is for listening and tapping. What you read comes first from the words you missed in your readings, then from the list for your reading step.</Small>
-      <Small style={{ marginTop: space[6] }}>Games are practice. They never change your points, your streak or your level, and what you read or tap in a game is not graded.</Small>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  tip: { flexDirection: 'row', alignItems: 'center', gap: space[10], backgroundColor: colors.orangeSoft, borderRadius: s(14), padding: space[12], marginTop: space[12], borderWidth: 1, borderColor: '#f3d6bb' },
-  tipText: { flex: 1, fontFamily: fonts.ui, fontSize: s(16), lineHeight: s(22), color: colors.ink },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space[10] },
   card: { borderRadius: s(22), padding: space[16], gap: space[8], borderBottomWidth: s(5), borderBottomColor: 'rgba(23,50,77,0.08)' },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   words: { backgroundColor: colors.sky, borderBottomColor: colors.sky2 },

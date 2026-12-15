@@ -308,6 +308,7 @@
   .roadmap-banner .rb-eyebrow{ font-family:var(--font-game); font-weight:600; font-size:12.5px; letter-spacing:.1em; text-transform:uppercase; opacity:.95; margin-bottom:4px; }
   .roadmap-banner b{ display:block; font-family:var(--font-game); font-weight:600; font-size:28px; line-height:1.08; letter-spacing:.005em; }
   .roadmap-banner .rb-sub{ display:block; margin-top:6px; font-family:var(--font-game); font-weight:500; font-size:16px; line-height:1.35; opacity:.96; }
+  .roadmap-banner .rb-say{ display:block; margin-top:10px; }
   .roadmap-diff-chip{ flex-shrink:0; white-space:nowrap; font-family:var(--font-game); font-weight:600; font-size:15px; letter-spacing:.06em; text-transform:uppercase; color:#c4600b; background:#fff; padding:10px 16px 9px; border-radius:12px; box-shadow:0 3px 0 rgba(120,52,6,.3); }
   .roadmap-banner.locked{ color:#4a5866; background:linear-gradient(170deg,#f6f8fb,#e8edf2); box-shadow:0 5px 0 #cdd5dd, inset 0 1.5px 0 rgba(255,255,255,.85); }
   .roadmap-banner.locked .rb-sub{ color:#6b7987; opacity:1; }
@@ -1388,3 +1389,26 @@ button.bdg-chip{ font-family:var(--font-game); cursor:pointer; }
     .mw-speak{ width:44px; height:44px; }
     .mw-card .clay-btn.mw-try{ font-size:16px; padding:10px 12px 8px; }
   }
+
+  /* ---- Bookshelf: picture covers ---- */
+  .bs-cover.bs-art{ height:auto; aspect-ratio:3/2; outline:none; background:#ffffff; }
+  .bs-art img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .bs-art::before{ z-index:1; }
+  .bs-art::after{ display:none; }
+  .bs-sticker{ position:relative; z-index:1; width:96px; height:96px; border-radius:50%; background:#ffffff; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 0 rgba(0,0,0,.16); }
+  .bs-sticker img{ width:70px; height:70px; object-fit:contain; }
+  /* Two books to a row on a phone, so a cover stays the shape of a book picture and the shelf stays short. */
+  @media (max-width:560px){
+    .bs-books{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+    .bs-book{ padding:8px 8px 12px; border-radius:18px; }
+    .bs-book h3{ font-size:19px; min-height:43px; margin-bottom:8px; }
+    .bs-btn{ font-size:16px; }
+  }
+
+  /* ---- one word and a speaker, instead of sentences ---- */
+  .gm-titlerow, .gm-name{ display:flex; align-items:center; gap:12px; }
+  .gm-titlerow .pg-title{ margin-bottom:0; }
+  .gm-name{ justify-content:space-between; margin-bottom:10px; }
+  .gm-name h3{ margin:0; }
+  .gm-card .gm-meta .gm-chip{ font-size:18px; padding:8px 16px; }
+  #page-bookshelf .bs-shelf + .pg-head{ margin-top:26px; }

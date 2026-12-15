@@ -12,7 +12,7 @@
     'heading' => 'Great reading, '.$learner->first_name.'!',
     'level' => $resultLabel,
     'newBadges' => $newBadges,
-    'message' => "You're ready to start your first activity.",
-    'buttonLabel' => 'Start Exploring',
+    'say' => "Great reading! You're ready to start your first activity.",
+    'buttonLabel' => 'Start',
     'buttonHref' => route('learner.dashboard'),
 ])

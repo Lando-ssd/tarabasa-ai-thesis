@@ -120,6 +120,7 @@
   @keyframes micPulse{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.07); } }
   .mic-btn:focus-visible, .listen-btn:focus-visible, .skip-btn:focus-visible{ outline:4px solid var(--blue-500); outline-offset:4px; }
   .say-note{ margin:10px 0 0; font:500 23px/1.3 var(--font-game); color:var(--slate-600); min-height:1.3em; }
+  .say-help{ margin:8px auto 0; text-align:center; }
   .skip-btn{
     display:inline-block; margin:14px auto 0; padding:8px 18px 7px; border:none; background:none; cursor:pointer;
     font:600 19px/1 var(--font-game); letter-spacing:.05em; text-transform:uppercase; color:var(--slate-600); text-decoration:underline; text-underline-offset:4px;

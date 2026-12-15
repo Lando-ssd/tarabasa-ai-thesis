@@ -127,7 +127,7 @@
                 <div class="field"><label for="gTopic">Topic <span class="opt">optional</span></label><input type="text" id="gTopic" name="topic" placeholder="e.g. Animals" maxlength="200" value="{{ old('topic') }}"></div>
                 <div class="field"><label for="gNotes">Notes for the AI <span class="opt">optional</span></label><textarea id="gNotes" name="teacher_notes" maxlength="1000" rows="1" placeholder="e.g. Short a sound">{{ old('teacher_notes') }}</textarea></div>
               </div>
-              <p class="note gs-privacy">Do not type a child's name. This text is sent to an AI service.</p>
+              <p class="note gs-privacy">No child names. This goes to an AI service.</p>
             </div>
           </div>
         </div>

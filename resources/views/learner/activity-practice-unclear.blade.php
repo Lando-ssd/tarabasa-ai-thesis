@@ -5,8 +5,8 @@
 @include('learner._feedback-scene', [
     'mood' => 'sad',
     'pageTitle' => 'Try again | TaraBasa AI',
-    'heading' => "Didn't quite catch that!",
-    'message' => 'No worries! That try did not count. Tap the mic and give it another go.',
+    'heading' => 'Try again',
+    'say' => "Didn't quite catch that! No worries! That try did not count. Tap the mic and give it another go.",
     'buttonLabel' => 'Try Again',
     'buttonHref' => route('learner.activity.show', [$activity, 'stage' => 'try']),
 ])

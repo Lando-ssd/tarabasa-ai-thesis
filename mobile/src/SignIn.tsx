@@ -7,6 +7,7 @@ import { looksLikeCode, normalizeCode } from './learnerCode';
 import { Animation, Btn, Busy, H1, H2, Notice, P, Panel, Screen, Small, useKeyboardOpen } from './ui';
 import { colors, fonts, size, space } from './theme';
 import { s, SHORT_HEIGHT } from './scale';
+import { Speak } from './Cue';
 
 type Props = {
   onSignedIn: (result: api.LoginResult) => void;
@@ -87,7 +88,7 @@ export function SignIn({ onSignedIn, notice, onEmail }: Props) {
         <View style={styles.body}>
           {keyboardOpen || forgot ? null : <Animation name="intro" px={SHORT_HEIGHT ? s(84) : s(140)} />}
           <H1 style={{ textAlign: 'center' }}>Hi there!</H1>
-          <P style={{ textAlign: 'center' }}>Tap the button and show your card</P>
+          <P style={{ textAlign: 'center' }}>Show your card</P>
 
           <Btn label="Scan my card" icon="scan" onPress={() => setScanning(true)} style={styles.wide} />
 
@@ -115,19 +116,20 @@ export function SignIn({ onSignedIn, notice, onEmail }: Props) {
           <TextLink label={forgot ? 'Hide the help' : 'Forgot my PIN?'} onPress={() => setForgot((v) => !v)} />
           {forgot ? (
             <Panel style={styles.help}>
-              <H2>Ask your grown-up!</H2>
-              <P>Your grown-up can make you a new PIN. They:</P>
-              <P>1. Open TaraBasa on the website or the app.</P>
+              <View style={styles.helpHead}>
+                <H2>Ask your grown-up!</H2>
+                <Speak text="Ask your grown-up. They can make you a new PIN. They open TaraBasa, tap Children, tap your name, and tap New PIN." />
+              </View>
+              <P>1. Open TaraBasa.</P>
               <P>2. Tap Children, then your name.</P>
               <P>3. Tap New PIN.</P>
-              <Small>Then you can log in with your new PIN.</Small>
             </Panel>
           ) : null}
 
           {notice ? <Notice tone="info" text={notice} /> : null}
           {error ? <Notice text={error} /> : null}
           {busy ? (
-            <Busy text={slow ? 'TaraBasa is waking up. This can take up to a minute. Thank you for waiting.' : 'Logging in'} />
+            <Busy text={slow ? 'Waking up. Please wait.' : 'Logging in'} />
           ) : null}
         </View>
       </Screen>
@@ -184,6 +186,7 @@ function PinBoxes({
 }
 
 const styles = StyleSheet.create({
+  helpHead: { flexDirection: 'row', alignItems: 'center', gap: space[10] },
   body: { alignItems: 'center', gap: space[10] },
   wide: { alignSelf: 'stretch' },
   help: { alignSelf: 'stretch', gap: space[6] },

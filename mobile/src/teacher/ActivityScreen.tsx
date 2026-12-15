@@ -4,11 +4,12 @@ import * as api from '../api';
 import { Chips, Field, Segmented } from '../fields';
 import { Btn, H2, IconBtn, Notice, P, Panel, Screen, Small } from '../ui';
 import { LEVEL_TONE } from './Activities';
+import { PictureBlock, PictureChooser } from './ActivityPicture';
 import { Banner, Loading, TonePill, TopBar, useLoad } from './kit';
 import { colors, fonts, size, space } from '../theme';
 import { s } from '../scale';
 
-type SubView = 'main' | 'edit' | 'assign' | 'share';
+type SubView = 'main' | 'edit' | 'assign' | 'share' | 'picture';
 
 type Props = {
   id: number;
@@ -60,6 +61,8 @@ export function ActivityScreen({ id, onBack, onChanged, locked }: Props) {
   if (view === 'assign') return <AssignView a={data} busy={busy} problem={problem} onBack={() => setView('main')} onGive={(t) => run(() => api.assignActivity(id, t))} />;
   if (view === 'share') return <ShareView a={data} busy={busy} problem={problem} onBack={() => setView('main')} onShare={(b) => run(() => api.shareActivity(id, b))} />;
 
+  if (view === 'picture' && data.picture?.kind === 'story') return <PictureChooser picture={data.picture} busy={busy} problem={problem} onBack={() => setView('main')} onUse={(picture) => run(() => api.setActivityPicture(id, { picture }))} />;
+
   const a = data;
   return (
     <Screen withTabBar>
@@ -83,6 +86,8 @@ export function ActivityScreen({ id, onBack, onChanged, locked }: Props) {
           </Text>
           <Small>{a.instructions}</Small>
         </Panel>
+
+        {a.picture ? <PictureBlock picture={a.picture} busy={busy} onChoose={() => setView('picture')} onSet={(body) => run(() => api.setActivityPicture(id, body))} /> : null}
 
         {a.basis ? (
           <Panel style={{ gap: space[6] }}>
@@ -112,7 +117,7 @@ export function ActivityScreen({ id, onBack, onChanged, locked }: Props) {
         ) : null}
 
         {locked ? (
-          <Banner tone="amber" icon="info" title="Moving and giving out open once you are approved" text="You can read this activity now." />
+          <Banner tone="amber" icon="info" title="Opens once you are approved" text="You can read this now." />
         ) : (
           <Actions a={a} busy={busy} onMove={(level) => run(() => api.placeActivity(id, level))} onRestore={() => run(() => api.restoreActivity(id))} onView={setView} />
         )}
@@ -136,7 +141,7 @@ function WhyLevel({ a }: { a: api.ActivityPage }) {
       ) : null}
       {a.moved && a.aiLevel ? <P>The AI suggested {a.aiLevel}. You put it in {a.level}.</P> : null}
       {a.features.length > 0 ? <Small>What the AI looked at: {a.features.join(', ')}.</Small> : null}
-      <Small>Levels are this app's own guide, from how familiar the words are and how long the text is. They are not official DepEd scores, so the decision is yours.</Small>
+      <Small>App levels, not DepEd scores. You decide.</Small>
     </Panel>
   );
 }
@@ -208,10 +213,10 @@ function EditView({ a, busy, problem, onBack, onSave }: { a: api.ActivityPage; b
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <Screen withTabBar anchor="content" header={<IconBtn icon="caret-left" label="Back" onPress={onBack} />} footer={<Btn label="Save and approve" onPress={save} loading={busy} />}>
         <View style={{ gap: space[10], paddingVertical: space[8] }}>
-          <TopBar title="Edit and approve" sub="Saving puts it in the level you pick." />
+          <TopBar title="Edit and approve" />
           <Field label="Title" value={title} onChangeText={setTitle} error={errors.title} maxLength={140} />
           <Field label="What the child should do" value={instructions} onChangeText={setInstructions} error={errors.instructions} lines={2} maxLength={500} />
-          <Field label="The words the child reads" value={passage} onChangeText={setPassage} error={errors.passage_text} lines={5} maxLength={6000} hint="Change the text and the app checks the child's reading against these exact words." />
+          <Field label="The words the child reads" value={passage} onChangeText={setPassage} error={errors.passage_text} lines={5} maxLength={6000} hint="The reading is checked against these words." />
           <View style={{ gap: space[6] }}>
             <Small>Level</Small>
             <Chips label="Level" options={['Easy', 'Medium', 'Hard']} picked={level ? [level] : []} onToggle={(l) => setLevel(l as api.Level)} />
@@ -253,7 +258,7 @@ function AssignView({ a, busy, problem, onBack, onGive }: { a: api.ActivityPage;
     <Screen withTabBar header={<IconBtn icon="caret-left" label="Back" onPress={onBack} />} footer={<Btn label={chosen ? `Give to ${chosen.title}` : 'Pick who gets it'} onPress={give} disabled={!chosen || blocked} loading={busy} />}>
       <View style={{ gap: space[12], paddingTop: space[8] }}>
         <TopBar title="Give this activity" sub={a.title} />
-        <Notice tone="info" text={`One grade only. This is a ${a.grade} activity, so it can only go to ${a.grade} classes and learners, even if you handle more than one grade.`} />
+        <Notice tone="info" text={`${a.grade} only.`} />
         <Segmented
           options={[
             { key: 'class', label: 'Class' },
@@ -269,7 +274,7 @@ function AssignView({ a, busy, problem, onBack, onGive }: { a: api.ActivityPage;
 
         {options.length === 0 ? (
           <P style={{ textAlign: 'center', paddingVertical: space[16] }}>
-            {kind === 'group' ? 'None of your classes has a focus group. Add one when you edit a class.' : kind === 'class' ? 'You have no class this school year.' : 'There are no learners in your classes yet.'}
+            {kind === 'group' ? 'No focus groups yet. Add one in Edit class.' : kind === 'class' ? 'No class this school year.' : 'No learners yet.'}
           </P>
         ) : (
           options.map((o) => {
@@ -326,7 +331,7 @@ function ShareView({ a, busy, problem, onBack, onShare }: { a: api.ActivityPage;
       <Screen withTabBar anchor="content" header={<IconBtn icon="caret-left" label="Back" onPress={onBack} />} footer={<Btn label="Share to the Repository" onPress={share} loading={busy} />}>
         <View style={{ gap: space[12], paddingVertical: space[8] }}>
           <TopBar title="Share to the Repository" sub={a.title} />
-          <P>Parents can find this activity and unlock it for their child. An activity can be shared once.</P>
+          <P>Parents can unlock it. Share once.</P>
           <Segmented
             options={[
               { key: 'Free', label: 'Free' },

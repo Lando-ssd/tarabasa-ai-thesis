@@ -6,6 +6,7 @@ import { Feedback } from './Feedback';
 import { Animation, Icon, IconBtn } from './ui';
 import { colors, fonts, size, space } from './theme';
 import { s } from './scale';
+import { Speak } from './Cue';
 
 // The pieces every Practice Game shares: the three short sounds, the memory that lets a child leave a game and come back to
 // the same board, the header, the "level up" overlay and the "all done" screen that reports the game and shows new badges.
@@ -106,7 +107,7 @@ export function pickWords(data: api.WordLevels['levels'][string], count: number)
 const LEVEL_ICON: Record<number, string> = { 1: 'plant', 2: 'leaf', 3: 'tree' };
 
 /** The top of a game: a way out, the level and the round. */
-export function GameHeader({ onBack, level, label, icons }: { onBack: () => void; level: number; label: string; icons?: Record<number, string> }) {
+export function GameHeader({ onBack, level, label, icons, say }: { onBack: () => void; level: number; label: string; icons?: Record<number, string>; say?: string }) {
   return (
     <View style={styles.header}>
       <IconBtn icon="caret-left" label="Back to Games" onPress={onBack} />
@@ -121,7 +122,7 @@ export function GameHeader({ onBack, level, label, icons }: { onBack: () => void
           {label}
         </Text>
       </View>
-      <View style={{ width: size.touch }} />
+      {say ? <Speak text={say} /> : <View style={{ width: size.touch }} />}
     </View>
   );
 }
@@ -190,7 +191,7 @@ export function GameDone({
     <Feedback
       mood="happy"
       heading={`All done, ${firstName}!`}
-      subline={`You finished at Level ${level}. ${climbed ? 'Great climbing!' : 'Great job!'}`}
+      subline={`Level ${level}! ${climbed ? 'Great climbing!' : 'Great job!'}`}
       badges={badges}
       details={extra}
       buttonLabel="Play Again"

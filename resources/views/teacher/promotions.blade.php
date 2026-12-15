@@ -18,7 +18,6 @@
 <div class="head">
   <div>
     <h1>Promotions</h1>
-    <p class="sub">Release learners who are ready for the next grade, or claim ones released to you.</p>
   </div>
   <div class="chips" role="group" aria-label="Tab">
     <a class="chip plain" href="{{ route('teacher.promotions.index', ['tab' => 'release']) }}" aria-pressed="{{ $tab === 'release' ? 'true' : 'false' }}">Release</a>
@@ -29,7 +28,7 @@
 @if (! $isActive)
   <div class="alert amber">
     <span class="alert-ico">@include('learner._badge-icon', ['icon' => 'lock-simple', 'class' => 'ico'])</span>
-    <div><b>Releasing and claiming is locked</b><span class="d">You can see what is here, but releasing a learner or claiming one into your class needs an Active account.</span></div>
+    <div><b>Releasing and claiming is locked</b><span class="d">Needs an Active account.</span></div>
   </div>
 @endif
 
@@ -94,7 +93,7 @@
             <span class="item-sub">Released from {{ $record->releasedFromGrade() }} by {{ $record->releasedByTeacher->user->first_name ?? 'a teacher' }} · needs {{ $record->next_grade }}</span>
           </span>
           @if ($matching->isEmpty())
-            <span class="note">@if ($notHandled[$record->id] ?? false)You do not handle {{ $record->next_grade }}, so your {{ $record->next_grade }} class cannot take new learners. Change the grades you handle in Profile if that is wrong.@else You have no {{ $record->next_grade }} class this year.@endif</span>
+            <span class="note">@if ($notHandled[$record->id] ?? false)You do not handle {{ $record->next_grade }}. See Profile.@else You have no {{ $record->next_grade }} class this year.@endif</span>
           @elseif ($isActive)
             <button type="button" class="btn small green" data-open="claimDlg" data-fill="claim" data-name="{{ $learner->first_name }} {{ $learner->last_name }}" data-meta="Released from {{ $record->releasedFromGrade() }} · needs {{ $record->next_grade }}" data-action="{{ route('teacher.promotions.claim', $record) }}" data-classes="{{ $matching->map(fn ($c) => ['id' => $c->id, 'label' => $c->name.' · '.$c->grade_level.' · '.$c->section])->values()->toJson() }}">Claim</button>
           @else
@@ -117,7 +116,7 @@
       </header>
       <form method="POST" action="" style="display:contents" data-busy="Working">
         @csrf
-        <div class="win-body"><p style="margin:0">They leave <b data-f-from></b> now and wait to be claimed into a <b data-f-next></b> class by any teacher. Their account, level and history stay exactly as they are.</p></div>
+        <div class="win-body"><p style="margin:0">They leave <b data-f-from></b> now and wait to be claimed into a <b data-f-next></b> class. Their history stays.</p></div>
         <footer class="win-foot">
           <button type="submit" class="btn small blue" data-f-go>Release</button>
           <button type="button" class="btn ghost small" data-close>Cancel</button>
@@ -136,7 +135,7 @@
       <form method="POST" action="" style="display:contents" data-busy="Working">
         @csrf
         <div class="win-body">
-          <div class="field"><label for="claimSel">Put them in</label><select id="claimSel" name="class_id" required></select><span class="fhint">Their grade updates to match the class.</span></div>
+          <div class="field"><label for="claimSel">Put them in</label><select id="claimSel" name="class_id" required></select><span class="fhint">Grade follows the class.</span></div>
         </div>
         <footer class="win-foot">
           <button type="submit" class="btn small green">Claim into class</button>

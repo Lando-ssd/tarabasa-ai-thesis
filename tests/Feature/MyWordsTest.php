@@ -198,7 +198,7 @@ class MyWordsTest extends TestCase
         $kid = $this->child();
 
         $this->actingAs($kid, 'learner')->get(route('learner.my-words.index'))->assertOk()
-            ->assertSee('No words to practise yet')->assertSee(route('learner.activity.find'), false);
+            ->assertSee('No words yet')->assertSee(route('learner.activity.find'), false);
     }
 
     public function test_the_practice_page_shows_the_word_with_tara_and_no_picture(): void
@@ -208,7 +208,8 @@ class MyWordsTest extends TestCase
 
         $this->actingAs($kid, 'learner')->get(route('learner.my-words.practise', ['word' => $entry->id]))->assertOk()
             ->assertSee('id="micBtn"', false)->assertSee('tara-owl-head', false)->assertSee('tarabasaListenForText', false)
-            ->assertSee('Read this word')->assertDontSee('images/sound-hunt/cat.svg', false);
+            ->assertSee('id="mwLead">Read</p>', false)->assertDontSee('Read this word')->assertDontSee('Tap and say it')
+            ->assertDontSee('images/sound-hunt/cat.svg', false);
     }
 
     public function test_the_practice_page_goes_back_to_the_list_when_there_is_nothing_to_practise(): void

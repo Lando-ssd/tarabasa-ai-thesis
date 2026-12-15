@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { LevelBar } from './LevelBar';
+import { Cue, Speak } from './Cue';
 import { MicButton } from './MicButton';
 import { levelShare, VOICE_DB, WARM_MAX_SECONDS, WARM_VOICE_SAMPLES } from './recording';
 import { discardRecording } from './recordingFiles';
-import { say as speak } from './speech';
-import { Animation, Btn, Icon, IconBtn, Panel, Pill, Screen, Small } from './ui';
+import { Animation, Btn, Icon, Panel, Pill, Screen, Small } from './ui';
 import { colors, fonts, space } from './theme';
 import { COMPACT_HEIGHT, s, SHORT_HEIGHT } from './scale';
 
@@ -31,9 +31,8 @@ export function WarmUp({
   const [outcome, setOutcome] = useState<Outcome>(demo ?? 'none');
   const [level, setLevel] = useState(demo === 'heard' ? 0.8 : 0);
 
-  const direction = letters ? 'Say this letter out loud.' : 'Say this word out loud.';
+  const direction = letters ? 'Say this letter out loud. Tap the mic, then say it. This part does not count.' : 'Say this word out loud. Tap the mic, then say it. This part does not count.';
   const shown = letters ? 'A a' : 'sun';
-  const ask = letters ? 'Tap the mic, then say the letter.' : 'Tap the mic, then say the word.';
   const heard = outcome === 'heard';
   // The "I did not hear anything" note needs room, so while it shows (and on a short phone) the screen tightens up and Tara steps aside.
   const tight = SHORT_HEIGHT || COMPACT_HEIGHT || outcome === 'quiet';
@@ -47,7 +46,7 @@ export function WarmUp({
               <View style={styles.result} accessibilityLiveRegion="polite">
                 <Icon name="check-circle" size={s(26)} color={colors.ok} />
                 <Text maxFontSizeMultiplier={1.2} style={[styles.resultText, { color: colors.ok }]}>
-                  I heard you! Your microphone works.
+                  I heard you!
                 </Text>
               </View>
               <Btn label="Start Reading" onPress={onDone} />
@@ -55,7 +54,7 @@ export function WarmUp({
           ) : (
             <>
               <MicButton
-                idleLabel={ask}
+                idleLabel="Tap"
                 checkSound={false}
                 maxSeconds={WARM_MAX_SECONDS}
                 autoStopAfterVoice={WARM_VOICE_SAMPLES}
@@ -70,11 +69,12 @@ export function WarmUp({
                 <View style={styles.result} accessibilityLiveRegion="polite">
                   <Icon name="info" size={s(24)} color={colors.blueDark} />
                   <Text maxFontSizeMultiplier={1.2} style={[styles.resultText, { color: colors.ink }]}>
-                    I did not hear anything. Check that the microphone is on, then tap it and try again.
+                    Try again
                   </Text>
+                  <Speak text="I did not hear anything. Check that the microphone is on, then tap it and try again." />
                 </View>
               ) : null}
-              <Btn label="Skip This Part" tone="ghost" compact onPress={onDone} />
+              <Btn label="Skip" tone="ghost" compact onPress={onDone} />
             </>
           )}
         </View>
@@ -85,7 +85,7 @@ export function WarmUp({
           <Text maxFontSizeMultiplier={1.2} style={styles.eyebrow}>
             Warm-up
           </Text>
-          <Pill icon="info" color={colors.blueDark} text="This part does not count" />
+          <Pill icon="info" color={colors.blueDark} text="Practice" />
         </View>
       </View>
 
@@ -95,12 +95,7 @@ export function WarmUp({
         </View>
       )}
       <Panel style={[styles.panel, tight && styles.panelShort]}>
-        <View style={styles.directionRow}>
-          <Text maxFontSizeMultiplier={1.2} style={styles.direction}>
-            {direction}
-          </Text>
-          <IconBtn icon="speaker-high" label="Hear the directions" onPress={() => speak(direction, 0.85)} />
-        </View>
+        <Cue word="Say" say={direction} />
         <View style={[styles.wordCard, tight && styles.wordCardShort]} accessible accessibilityLabel={letters ? 'The letter A' : 'The word sun'}>
           <Text maxFontSizeMultiplier={1.1} style={[styles.word, tight && styles.wordShort]}>
             {shown}
@@ -108,7 +103,7 @@ export function WarmUp({
         </View>
         <LevelBar share={level} />
         {/* After a quiet try the note under the mic already explains what to do, so this hint steps aside to keep the screen on one page. */}
-        {outcome === 'quiet' ? null : <Small style={{ textAlign: 'center' }}>{heard ? 'Nice and clear.' : 'The bars move when the phone hears you.'}</Small>}
+        {heard ? <Small style={{ textAlign: 'center' }}>Nice and clear.</Small> : null}
       </Panel>
     </Screen>
   );
@@ -124,8 +119,6 @@ const styles = StyleSheet.create({
   panelShort: { paddingTop: space[24], gap: space[8] },
   wordCardShort: { paddingVertical: space[8] },
   wordShort: { fontSize: s(44), lineHeight: s(54) },
-  directionRow: { flexDirection: 'row', alignItems: 'center', gap: space[10] },
-  direction: { flex: 1, fontFamily: fonts.uiBold, fontSize: s(20), lineHeight: s(26), color: colors.ink },
   wordCard: { backgroundColor: colors.white, borderRadius: s(16), paddingVertical: space[16], alignItems: 'center' },
   word: { fontFamily: fonts.read, fontSize: s(56), lineHeight: s(72), color: colors.ink },
   result: { flexDirection: 'row', alignItems: 'center', gap: space[10], justifyContent: 'center' },

@@ -39,7 +39,7 @@ export function More({ account, claimable = 0, onOpen, onSignOut }: Props) {
         </View>
 
         {t && t.status !== 'Active' ? (
-          <Banner tone="amber" icon="info" title={t.status === 'Rejected' ? 'Your school details were not approved' : 'Waiting for the Admin'} text={t.status === 'Rejected' ? 'Please contact the Admin.' : 'You can look around. Giving out activities and moving learners open once you are approved.'} />
+          <Banner tone="amber" icon="info" title={t.status === 'Rejected' ? 'Your school details were not approved' : 'Waiting for the Admin'} text={t.status === 'Rejected' ? 'Please contact the Admin.' : 'You can look around for now.'} />
         ) : null}
 
         <View style={{ gap: space[10] }}>
@@ -47,7 +47,7 @@ export function More({ account, claimable = 0, onOpen, onSignOut }: Props) {
           <ListRow
             lead={<Icon name="graduation-cap" size={s(28)} color={colors.blueDark} />}
             title="Promotions"
-            sub="Move learners up to the next grade"
+            sub="Next grade"
             right={claimable > 0 ? <TonePill text={`${claimable} to claim`} tone="amber" /> : undefined}
             onPress={() => onOpen('promotions')}
           />

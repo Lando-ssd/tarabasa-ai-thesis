@@ -28,7 +28,6 @@
 <div class="head">
   <div>
     <h1>Alerts</h1>
-    <p class="sub">Who needs your attention, why, and what you could do about it.</p>
   </div>
 </div>
 
@@ -44,7 +43,7 @@
     <div class="card empty-hero" style="margin-top:12px">
       <div class="empty-ico">@include('learner._badge-icon', ['icon' => 'share-network', 'class' => 'ico'])</div>
       <h2>Nothing here yet</h2>
-      <p>When you share an activity to the Repository, or a parent rates one, it shows here.</p>
+      <p>Shares and ratings show here.</p>
     </div>
   @else
     @if ($counts['shared'] > 0)
@@ -81,7 +80,7 @@
   <div class="card empty-hero" style="margin-top:12px">
     <div class="empty-ico">@include('learner._badge-icon', ['icon' => 'check-circle', 'class' => 'ico'])</div>
     <h2>{{ $counts['all'] === 0 ? 'Nothing needs your attention' : 'Nothing in this list' }}</h2>
-    <p>{{ $counts['all'] === 0 ? 'Alerts appear here when a learner needs support, is just starting to read, is moving up, or has gone quiet. Right now everyone is on track, or has not read yet.' : 'Choose another filter to see the rest.' }}</p>
+    <p>{{ $counts['all'] === 0 ? 'Everyone is on track, or has not read yet.' : 'Choose another filter to see the rest.' }}</p>
   </div>
 @else
   @foreach ($sections as $kind => $heading)
@@ -190,5 +189,5 @@
   </details>
 @endif
 
-<p class="note" style="margin-top:18px">Wondering why an alert appeared? <a href="{{ route('how-it-works') }}#alerts">Read the rules behind it</a>, with every number and its source.</p>
+<p class="note" style="margin-top:18px"><a href="{{ route('how-it-works') }}#alerts">Why this alert?</a></p>
 @endsection

@@ -12,7 +12,7 @@ export type SayResult = 'heard' | 'again' | 'unavailable';
  * never "wrong", and keeps nothing. A microphone that is blocked, missing or unreachable answers "unavailable", and the game
  * carries on without the speaking part.
  */
-export function SayWord({ word, idleLabel = 'Tap the mic and say the word', onResult }: { word: string; idleLabel?: string; onResult: (result: SayResult) => void }) {
+export function SayWord({ word, idleLabel = 'Tap', onResult }: { word: string; idleLabel?: string; onResult: (result: SayResult) => void }) {
   const [checking, setChecking] = useState(false);
 
   async function send(uri: string) {
@@ -33,7 +33,7 @@ export function SayWord({ word, idleLabel = 'Tap the mic and say the word', onRe
     <MicButton
       idleLabel={idleLabel}
       maxSeconds={3}
-      silentHint="We did not hear anything. Hold the phone a little closer and say the word out loud."
+      silentHint="We did not hear you."
       onRecorded={(uri) => send(uri)}
     />
   );

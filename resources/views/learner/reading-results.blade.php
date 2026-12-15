@@ -15,7 +15,7 @@
     if ($p && $p['moved'] === 'up') {
         $levelLine = $p['stepChanged'] ? 'Level up! You are now a '.$p['stepAfter'] : 'You got stronger as a '.$p['stepAfter'].'!';
     } elseif ($p && $p['moved'] === null && $p['have'] > 0 && $p['nextStep'] !== null) {
-        $levelLine = 'Strong readings toward growing: '.$p['have'].' of '.$p['need'];
+        $levelLine = 'Growing: '.$p['have'].' of '.$p['need'];
     } elseif (! $p && $levelChanged) {
         $levelLine = $levelWentUp ? 'Level up! You are now '.$levelAfter : 'Your level is now '.$levelAfter;
     }
@@ -38,7 +38,7 @@
     'mood' => 'happy',
     'pageTitle' => 'Great reading | TaraBasa AI',
     'heading' => 'Great reading, '.$learner->first_name.'!',
-    'subline' => 'You read "'.$activity->title.'".',
+    'subline' => $activity->title,
     'level' => $levelLine,
     'newBadges' => $newBadges,
     'stats' => $stats,
@@ -47,6 +47,7 @@
     'details' => 'learner._reading-review',
     'detailsData' => [
         'wordBreakdown' => $wordBreakdown ?? [],
+        'wordPictures' => $wordPictures ?? [],
         'extraWordsSaid' => $extraWordsSaid ?? [],
         'comprehension' => $comprehension ?? null,
     ],

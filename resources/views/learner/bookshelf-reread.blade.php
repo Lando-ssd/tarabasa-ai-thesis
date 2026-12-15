@@ -6,9 +6,11 @@
 @include('learner._reading-scene', [
     'pageTitle' => $activity->title.' | TaraBasa AI',
     'eyebrow' => $activity->title,
-    'pill' => 'Free practice. No points, just for fun.',
+    'pill' => 'Practice',
     'prompt' => 'Read it again out loud, then tap the mic!',
+    'cueWord' => 'Read',
     'passageText' => $activity->passage_text,
+    'picture' => \App\Support\ActivityPictures::url($activity->picture),
     'recordAction' => route('learner.bookshelf.reread.submit', $activity),
     'backHref' => route('learner.dashboard'),
     'backLabel' => 'Back to My Dashboard',

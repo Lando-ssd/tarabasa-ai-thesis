@@ -9,6 +9,7 @@ use App\Models\Learner;
 use App\Models\SchoolClass;
 use App\Services\TeacherActivityService;
 use App\Support\ActivityFit;
+use App\Support\ActivityPictures;
 use App\Support\GradeMatch;
 use App\Support\ReadingLevel;
 use Illuminate\Http\JsonResponse;
@@ -82,6 +83,7 @@ class TeacherActivityApiController extends Controller
             'band' => $band ? ['min' => $band[0], 'max' => $band[1]] : null,
             'lengthFits' => $activity->lengthFitsLevel(),
             'basis' => $activity->generation_basis,
+            'picture' => $this->pictureBlock($request, $activity),
             'givenTo' => $activity->assignments->map(fn ($as) => $this->assignmentLabel($as))->values(),
             'listing' => $listing ? [
                 'price' => $listing->price_type === 'Free' ? 'Free' : '₱'.number_format($listing->price),
@@ -135,6 +137,16 @@ class TeacherActivityApiController extends Controller
         $message = $this->activities->edit($activity, $request->validate($this->activities->editRules()));
 
         return response()->json(['message' => $message, 'activity' => $this->row($activity->refresh())]);
+    }
+
+    /** Change or remove the picture of a story, or turn the pictures after single words on or off (as on the website). */
+    public function picture(Request $request, Activity $activity): JsonResponse
+    {
+        $this->mine($request, $activity);
+
+        $message = $this->activities->setPicture($activity, $request->validate($this->activities->pictureRules()));
+
+        return response()->json(['message' => $message, 'picture' => $this->pictureBlock($request, $activity->refresh())]);
     }
 
     /** Give it to one learner, one class or one focus group. Too long for the learners who would get it: refused with the reason. */
@@ -244,6 +256,46 @@ class TeacherActivityApiController extends Controller
     private function mine(Request $request, Activity $activity): void
     {
         abort_if($activity->created_by_teacher_id !== $request->user()->teacher->id, 404);
+    }
+
+    /**
+     * The picture part of one activity, the same as the website's window: one picture for a story or sentences (and, only when the
+     * teacher adds it, for reading comprehension), or for single words whether their pictures show after reading. Null for a
+     * kind of activity that has neither.
+     */
+    private function pictureBlock(Request $request, Activity $a): ?array
+    {
+        $story = in_array($a->activity_type, ActivityPictures::STORY_TYPES, true) || $a->activity_type === 'reading_comprehension';
+        $words = in_array($a->activity_type, ActivityPictures::WORD_TYPES, true);
+        if (! $story && ! $words) {
+            return null;
+        }
+
+        $canChange = $request->user()->teacher->canTeach() && $a->status !== 'Rejected';
+        $inText = ActivityPictures::wordsIn($a->title.' '.$a->passage_text);
+
+        if ($words) {
+            return [
+                'kind' => 'words',
+                'on' => (bool) $a->word_pictures,
+                'hasPictures' => $inText !== [],
+                'strip' => array_map(fn ($word) => ActivityPictures::url($word, true), array_slice(array_keys($inText), 0, 8)),
+                'canChange' => $canChange,
+            ];
+        }
+
+        // The words of the text first, then everything else, as the website's chooser lists them.
+        $all = $canChange ? ActivityPictures::options(true) : [];
+        $ordered = array_merge(array_intersect_key($all, $inText), $all);
+
+        return [
+            'kind' => 'story',
+            'word' => $a->picture,
+            'url' => ActivityPictures::url($a->picture, true),
+            'note' => $a->picture === null && $a->activity_type === 'reading_comprehension' ? 'A picture can give away an answer.' : null,
+            'options' => collect($ordered)->map(fn ($url, $word) => ['word' => $word, 'url' => $url])->values()->all(),
+            'canChange' => $canChange,
+        ];
     }
 
     /** What a list row (and the top of one activity) says. */

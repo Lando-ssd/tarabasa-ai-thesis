@@ -111,7 +111,7 @@ class TeacherRedesignTest extends TestCase
         $this->get(route('teacher.activities.index', ['fragment' => 1]))->assertOk()->assertSee('class="seg"', false)->assertDontSee('<html', false);
         $this->get(route('teacher.activities.create'))->assertRedirect(route('teacher.activities.index', ['generate' => 1]));
         $this->get(route('teacher.activities.window', $draft))->assertOk()->assertSee('Why Medium')->assertSee('Approve in level');
-        $this->get(route('teacher.activities.window', $approved))->assertOk()->assertSee('Assigned to')->assertSee('The AI suggested');
+        $this->get(route('teacher.activities.window', $approved))->assertOk()->assertSee('Assigned to')->assertSee('AI suggested');
         $this->get(route('teacher.analytics.index'))->assertOk()->assertSee('Reading levels')->assertSee('Words missed most')->assertSee('Assigned activities')->assertSee('Download class report');
         $this->get(route('teacher.analytics.index', ['mode' => 'learner']))->assertOk()->assertSee('Days in a row')->assertSee('Recent sessions');
         $this->get(route('teacher.analytics.index', ['mode' => 'group']))->assertOk()->assertSee('phonics-focus')->assertSee('Who needs help first');

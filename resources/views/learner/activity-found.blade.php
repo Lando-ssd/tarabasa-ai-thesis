@@ -12,12 +12,16 @@
 --}}
 @php
     $comprehensionQuestions = ($activity->competency === 'reading_comprehension') ? ($activity->follow_up_questions ?: []) : [];
+    // The story's picture is for listening and practising. A screen that opens on the counted reading gets none.
+    $picture = ! empty($practice) && ($practice['startAt'] ?? 'listen') !== 'real' ? \App\Support\ActivityPictures::url($activity->picture) : null;
 @endphp
 @include('learner._reading-scene', [
     'pageTitle' => $activity->title.' | TaraBasa AI',
     'eyebrow' => $activity->title,
     'prompt' => 'Read the words below out loud, then tap the mic!',
+    'cueWord' => 'Read',
     'passageText' => $activity->passage_text,
+    'picture' => $picture,
     'recordAction' => route('learner.activity.record', $activity),
     'quizQuestions' => $comprehensionQuestions,
     'practice' => $practice ?? null,

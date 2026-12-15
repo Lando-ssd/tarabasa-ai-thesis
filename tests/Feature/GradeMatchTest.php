@@ -162,8 +162,7 @@ class GradeMatchTest extends TestCase
         $act = $this->activity($t, 'Grade 2');
 
         $this->as($u)->get(route('teacher.activities.window', $act))->assertOk()
-            ->assertSee('One grade only.')
-            ->assertSee('This is a Grade 2 activity, so it can only go to Grade 2 classes')
+            ->assertSee('Grade 2 only.')
             ->assertSee('Other grade');
     }
 

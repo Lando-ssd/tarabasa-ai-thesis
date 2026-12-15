@@ -28,9 +28,14 @@
 
     <div class="cs-panel" data-cs-panel="scan">
       <h2 id="csTitle">Show me your card!</h2>
-      <p>Hold it so the square code is inside the frame.
-        @if ($speak)<button type="button" class="cs-speak" data-speak="Show me your card! Hold it so the square code is inside the frame." aria-label="Hear this">{!! $icon('speaker-high') !!}</button>@endif
-      </p>
+      @if ($speak)
+        {{-- The child's sign in: a few words to see, the whole sentence to hear. --}}
+        <p>In the square
+          <button type="button" class="cs-speak" data-speak="Show me your card! Hold it so the square code is inside the frame." aria-label="Hear this">{!! $icon('speaker-high') !!}</button>
+        </p>
+      @else
+        <p>Hold it so the square code is inside the frame.</p>
+      @endif
       <p class="cs-warn" id="csWarn" role="alert" hidden></p>
       <div class="cs-cam loading" id="csCam" aria-label="Camera view">
         <video id="csVideo" playsinline muted></video>
@@ -46,12 +51,19 @@
       <div class="cs-ok" aria-hidden="true">{!! $icon('check') !!}</div>
       <h2>Got it!</h2>
       <div class="cs-code" id="csCode"></div>
-      <p>Now type your secret PIN.</p>
+      <p>{{ $speak ? 'Now your PIN' : 'Now type your secret PIN.' }}</p>
     </div>
 
     <div class="cs-panel" data-cs-panel="blocked" hidden>
-      <h2>I cannot see your card</h2>
-      <p class="cs-soft" id="csBlockedText">The camera is turned off. Ask a grown up to let TaraBasa use the camera, or type your code instead.</p>
+      @if ($speak)
+        <h2>No camera</h2>
+        <p class="cs-soft">Ask a grown up
+          <button type="button" class="cs-speak" id="csBlockedSay" data-speak="The camera is turned off. Ask a grown up to let TaraBasa use the camera, or type your code instead." aria-label="Hear this">{!! $icon('speaker-high') !!}</button>
+        </p>
+      @else
+        <h2>I cannot see your card</h2>
+        <p class="cs-soft" id="csBlockedText">The camera is turned off. Ask a grown up to let TaraBasa use the camera, or type your code instead.</p>
+      @endif
       <div class="cs-btns"><button type="button" class="cs-main" data-cs-type>Type my code</button></div>
     </div>
   </div>
@@ -119,11 +131,11 @@
     var t = String(text || '').toUpperCase().replace(/\s+/g, '');
     var m = t.match(/TB(\d{2})-?(\d{4})(\d)(?!\d)/);
     if (m) {
-      if (checkDigit(m[1] + m[2]) !== m[3]) { return { error: 'That card looks scratched. Try again, or type your code.' }; }
+      if (checkDigit(m[1] + m[2]) !== m[3]) { return { error: 'Scratched card. Type your code.' }; }
       return { code: 'TB' + m[1] + '-' + m[2] + m[3] };
     }
     var o = t.match(/TB-([0-9A-Z]{5})(?![0-9A-Z])/);
-    return o ? { code: 'TB-' + o[1] } : { error: 'That is not a TaraBasa card. Try your own card.' };
+    return o ? { code: 'TB-' + o[1] } : { error: 'Not a TaraBasa card.' };
   }
   function loadJsQR() {
     return new Promise(function (resolve, reject) {
@@ -153,7 +165,9 @@
   }
   function blocked(text) {
     stopCamera(); panel('blocked');
-    if (text) { document.getElementById('csBlockedText').textContent = text; }
+    if (!text) { return; }
+    var say = document.getElementById('csBlockedSay');   // the child's screen keeps its short line; the speaker says why
+    if (say) { say.setAttribute('data-speak', text); } else { document.getElementById('csBlockedText').textContent = text; }
   }
 
   function fill(code) {

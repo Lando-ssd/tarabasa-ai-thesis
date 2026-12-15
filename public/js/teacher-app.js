@@ -295,11 +295,17 @@
     var inner = e.target.closest('button, a, select, input, textarea, form');
     if (inner && inner !== c) { return; }
     e.preventDefault();
-    fetch(c.getAttribute('data-window-url'), { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+    showWindow(c.getAttribute('data-window-url'));
+  });
+  function showWindow(url) {
+    fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
       .then(function (r) { if (!r.ok) { throw new Error('bad'); } return r.text(); })
       .then(function (html) { var d = $('#dlg'); d.innerHTML = html; openDlg(d); })
       .catch(function () { toast('Could not open that. Please try again.'); });
-  });
+  }
+  // After a change made inside a window (its picture), the server asks for the same window again.
+  var again = document.querySelector('[data-auto-window]');
+  if (again) { showWindow(again.getAttribute('data-auto-window')); }
 
   // Assign (inside an activity's window): choose a class, a group or one learner.
   function syncAssign(form) {
@@ -919,7 +925,7 @@
       okFor = null;
       lock(true);
 
-      if (tail.length === 0) { show('', 'Type the last 5 characters of the Learner Code. Add turns on when the code can be added to this class.', false); return; }
+      if (tail.length === 0) { show('', 'Type the last 5 characters.', false); return; }
       if (tail.length < 5) { show('', 'Keep typing: ' + (5 - tail.length) + ' more character' + (5 - tail.length === 1 ? '' : 's') + '.', false); return; }
       if (tail.length > 5 || !/^[A-Z0-9]{5}$/.test(tail)) { show('bad', 'Type only the last 5 characters of the code, like 48293.', false); return; }
 

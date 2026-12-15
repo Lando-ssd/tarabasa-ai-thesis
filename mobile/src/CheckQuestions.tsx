@@ -61,13 +61,13 @@ export function CheckQuestions({ questions, storyText, onDone }: { questions: Ch
   return (
     <Screen
       scrollRef={scroller}
-      footer={<Btn label={last ? "I'm done!" : 'Next'} onPress={next} disabled={!chosen} accessibilityHint={chosen ? undefined : 'Pick an answer first'} />}
+      footer={<Btn label={last ? 'Done' : 'Next'} onPress={next} disabled={!chosen} accessibilityHint={chosen ? undefined : 'Pick an answer first'} />}
     >
       <View style={styles.top}>
         <View style={{ width: size.touch }} />
         <View style={{ flex: 1, alignItems: 'center', gap: space[4] }} accessible accessibilityLabel={`Question ${index + 1} of ${total}`}>
           <Text maxFontSizeMultiplier={1.2} style={styles.count}>
-            Question {index + 1} of {total}
+            {index + 1} of {total}
           </Text>
           <View style={styles.dots}>
             {questions.map((_, i) => (
@@ -109,7 +109,7 @@ export function CheckQuestions({ questions, storyText, onDone }: { questions: Ch
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={toggleStory} style={styles.look}>
             <Icon name="book-open" size={s(22)} color={colors.blueDark} />
             <Text maxFontSizeMultiplier={1.2} style={styles.lookText}>
-              {open ? 'Hide the story' : 'Look at the story again'}
+              {open ? 'Hide' : 'Story'}
             </Text>
           </Pressable>
 

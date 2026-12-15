@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Activity;
 use App\Services\LearnerReadingService;
 use App\Services\ReadingAiClient;
+use App\Support\ActivityPictures;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -56,6 +57,7 @@ class LearnerReadingApiController extends Controller
             'extraWordsSaid' => $outcome['extraWordsSaid'],
             'wordsToPractice' => $outcome['wordsToPractice'],
             'wordCounts' => $outcome['wordCounts'] ?? null,
+            'wordPictures' => ActivityPictures::forWordCards($outcome['activity'], $outcome['wordBreakdown'], true),
             'comprehension' => $outcome['comprehension'],
             'newBadges' => $this->newBadgesPayload($outcome['newBadges']),
         ]);

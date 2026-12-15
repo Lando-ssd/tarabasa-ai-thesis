@@ -15,11 +15,11 @@
     'dotsTotal' => $passageNumber > 1 ? $passageNumber : null,
     'dotsCurrent' => $passageNumber,
     'prompt' => $present['prompt'],
+    'cueWord' => $present['kind'] === 'letters' ? 'Say' : 'Read',
+    'micSay' => $present['micLabel'],
     'letters' => $present['kind'] === 'letters' ? $present['letters'] : null,
     'passageText' => $present['kind'] === 'letters' ? null : $activity->passage_text,
     'recordAction' => route('learner.diagnostic.record'),
-    'micLabel' => $present['micLabel'],
-    'doneLabel' => $present['doneLabel'],
     'learner' => $learner,
     // The very first item starts with a one word warm-up (a microphone check; nothing is scored).
     'warmup' => $passageNumber === 1,

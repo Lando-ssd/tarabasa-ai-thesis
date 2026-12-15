@@ -35,6 +35,8 @@ class Activity extends Model
         'follow_up_questions',
         'status',
         'shared_to_repository',
+        'picture',
+        'word_pictures',
     ];
 
     protected function casts(): array
@@ -45,6 +47,7 @@ class Activity extends Model
             'follow_up_questions' => 'array',
             'generation_basis' => 'array',
             'shared_to_repository' => 'boolean',
+            'word_pictures' => 'boolean',
         ];
     }
 
@@ -193,7 +196,14 @@ class Activity extends Model
             }
 
             foreach ($variants as $variant) {
-                $created->push(self::create(array_merge($baseAttributes, [
+                $pictures = \App\Support\ActivityPictures::defaultsFor(
+                    (string) ($baseAttributes['activity_type'] ?? ''),
+                    (string) ($baseAttributes['competency'] ?? ''),
+                    (string) ($variant['title'] ?? $bundleData['bundle_title'] ?? ''),
+                    (string) ($variant['display_text'] ?? ''),
+                );
+
+                $created->push(self::create(array_merge($baseAttributes, $pictures, [
                     'generation_id' => $generationId,
                     'bundle_title' => $bundleData['bundle_title'] ?? null,
                     'difficulty_tier' => $tierLabel,

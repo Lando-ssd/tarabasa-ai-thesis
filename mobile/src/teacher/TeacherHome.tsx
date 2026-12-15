@@ -32,7 +32,7 @@ export function TeacherHome({ account, go, onLoaded }: Props) {
 
   return (
     <Screen withTabBar>
-      <TopBar title={`Hi, ${account.firstName}`} sub={data ? `Here is what needs you today. School year ${data.schoolYear.replace('-', ' to ')}` : (t?.schoolName ?? 'Teacher')} right={
+      <TopBar title={`Hi, ${account.firstName}`} sub={data ? `School year ${data.schoolYear.replace('-', ' to ')}` : (t?.schoolName ?? 'Teacher')} right={
           <AccountAvatar account={account} px={s(48)}>
             <Initial name={account.firstName} px={s(48)} />
           </AccountAvatar>
@@ -47,7 +47,7 @@ export function TeacherHome({ account, go, onLoaded }: Props) {
             text={
               t?.status === 'Rejected'
                 ? 'Please contact the Admin.'
-                : 'Your school details are being checked. You can look around now. Classes and learners open once you are approved.'
+                : 'Your school details are being checked. You can look around.'
             }
           />
         ) : null}
@@ -74,13 +74,13 @@ export function TeacherHome({ account, go, onLoaded }: Props) {
 
             <H2>Waiting for you</H2>
             <View style={{ gap: space[10] }}>
-              <Waiting icon="note-pencil" title={count(c!.drafts, 'draft')} sub={c!.drafts ? 'to review. Place each one in the level it belongs to.' : 'Nothing to review right now.'} onPress={() => go('activities')} />
-              <Waiting icon="bell" title={count(c!.alerts, 'open alert')} sub={c!.alerts ? 'Who needs support, who is ready to move up.' : 'Nobody needs you right now.'} onPress={() => go('alerts')} />
-              {(c!.news ?? 0) > 0 ? <Waiting icon="share-network" title={count(c!.news ?? 0, 'new message')} sub="About activities you shared. Open Alerts, then Shared activities." onPress={() => go('alerts')} /> : null}
-              {c!.claim > 0 ? <Waiting icon="graduation-cap" title={count(c!.claim, 'learner')} sub="Released by another teacher. You can claim them." onPress={() => go('more')} /> : null}
+              <Waiting icon="note-pencil" title={count(c!.drafts, 'draft')} sub={c!.drafts ? 'to review' : 'Nothing to review right now.'} onPress={() => go('activities')} />
+              <Waiting icon="bell" title={count(c!.alerts, 'open alert')} sub={c!.alerts ? 'Support and move ups' : 'Nobody needs you right now.'} onPress={() => go('alerts')} />
+              {(c!.news ?? 0) > 0 ? <Waiting icon="share-network" title={count(c!.news ?? 0, 'new message')} sub="About shared activities" onPress={() => go('alerts')} /> : null}
+              {c!.claim > 0 ? <Waiting icon="graduation-cap" title={count(c!.claim, 'learner')} sub="Released. You can claim them." onPress={() => go('more')} /> : null}
               <Waiting icon="sparkle" title="Generate activities" sub={`${count(c!.credits, 'generation')} left.`} onPress={() => go('activities')} />
             </View>
-            {c!.classes === 0 ? <P>You have no class this school year yet. Open Classes to make one.</P> : null}
+            {c!.classes === 0 ? <P>No class yet. Open Classes to make one.</P> : null}
           </>
         )}
       </View>

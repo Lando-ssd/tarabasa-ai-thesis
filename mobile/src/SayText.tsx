@@ -48,7 +48,7 @@ export function SayText({
       idleLabel={idleLabel}
       maxSeconds={maxSeconds}
       stopOnPause
-      silentHint="We did not hear anything. Hold the phone a little closer and read it out loud."
+      silentHint="We did not hear you."
       onRecorded={(uri) => send(uri)}
     />
   );

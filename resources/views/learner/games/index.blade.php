@@ -27,16 +27,25 @@
     'long-words' => 'Longer words are easier in parts. Syllable Steps cuts them up, then puts them back together!',
   ];
   $tip = $tips[$recommendedGame['reason'] ?? ''] ?? null;
+  // Said by the speaker beside the title, so nothing here has to be read.
+  $about = trim(($tip ?? '').' Free play. No points, just for fun! In most games you read out loud. What you read comes first from the words you missed in your readings, then from the list for your reading step. Games are practice. They never change your points, your streak or your level, and what you read or tap in a game is not graded.');
+  // What each game is, said by its speaker; on the card there are only one or two words.
+  $says = [
+    'sound-hunt' => 'Listen to the sounds in words. Tap the word that matches!',
+    'balloon-pop' => 'A balloon shows a word. Say the word out loud to pop it!',
+    'word-train' => 'Read the words on the train cars out loud to make the train roll.',
+    'sentence-stars' => 'Read a sentence out loud to catch a star. Catch three!',
+    'syllable-steps' => 'Clap the parts of a longer word, tap them together, then read it in a sentence.',
+  ];
 @endphp
 
 @section('content')
 <div class="subpage" id="page-games">
-  <h1 class="pg-title">Practice Games</h1>
-  <p class="pg-sub">Free play. No points, just for fun!</p>
-
-  @if ($tip)
-    <div class="gm-note gm-tip">{{ $tip }}</div>
-  @endif
+  <div class="gm-titlerow">
+    <h1 class="pg-title">Practice Games</h1>
+    @include('learner._cue-say', ['cueSay' => $about])
+  </div>
+  <p class="pg-sub">Just for fun</p>
 
   {{-- The child's own words, first: what they missed, one at a time. --}}
   <div class="gm-card gm-sun mw-promo">
@@ -45,7 +54,7 @@
       <h3>My words</h3>
       <p>@if ($wordsToPractise > 0){{ $wordsToPractise }} {{ $wordsToPractise === 1 ? 'word' : 'words' }} to practise @elseif ($wordsLearned > 0){{ $wordsLearned }} {{ $wordsLearned === 1 ? 'word' : 'words' }} learned @else No words yet @endif</p>
     </div>
-    <a class="clay-btn orange" href="{{ route('learner.my-words.index') }}">{{ $wordsToPractise > 0 ? 'Practise my words' : 'Open My words' }}</a>
+    <a class="clay-btn orange" href="{{ route('learner.my-words.index') }}">{{ $wordsToPractise > 0 ? 'Practise' : 'Open' }}</a>
   </div>
 
   <div class="gm-grid">
@@ -54,9 +63,8 @@
         <div class="gm-icon">@include('learner._badge-icon', ['icon' => 'magnifying-glass', 'class' => 'badge-svg'])</div>
         @if ($pick === 'sound-hunt')<div class="gm-ribbon">@include('learner._badge-icon', ['icon' => 'star', 'class' => 'badge-svg']) Recommended</div>@elseif ($goodForYou ?? false)<div class="gm-ribbon new">Good for you</div>@else<div class="gm-ribbon new">New</div>@endif
       </div>
-      <h3>Sound Hunt</h3>
-      <p>Listen to the sounds in words. Tap the word that matches!</p>
-      <div class="gm-meta"><span class="gm-chip">Listen</span><span class="gm-chip">Tap</span><span class="gm-chip">3 levels</span></div>
+      <div class="gm-name"><h3>Sound Hunt</h3>@include('learner._cue-say', ['cueSay' => $says['sound-hunt']])</div>
+      <div class="gm-meta"><span class="gm-chip">Listen</span><span class="gm-chip">Tap</span></div>
       <a class="clay-btn orange" href="{{ route('learner.games.sound-hunt') }}">Play</a>
     </div>
     <div class="gm-card gm-sun">
@@ -64,9 +72,8 @@
         <div class="gm-icon">@include('learner._badge-icon', ['icon' => 'balloon', 'class' => 'badge-svg'])</div>
         @if ($pick === 'balloon-pop')<div class="gm-ribbon">@include('learner._badge-icon', ['icon' => 'star', 'class' => 'badge-svg']) Recommended</div>@endif
       </div>
-      <h3>Balloon Pop</h3>
-      <p>A balloon shows a word. Say the word out loud to pop it!</p>
-      <div class="gm-meta"><span class="gm-chip">Listen</span><span class="gm-chip">Read aloud</span><span class="gm-chip">3 levels</span></div>
+      <div class="gm-name"><h3>Balloon Pop</h3>@include('learner._cue-say', ['cueSay' => $says['balloon-pop']])</div>
+      <div class="gm-meta"><span class="gm-chip">Say</span></div>
       <a class="clay-btn orange" href="{{ route('learner.games.balloon-pop') }}">Play</a>
     </div>
     <div class="gm-card gm-sky">
@@ -74,9 +81,8 @@
         <div class="gm-icon">@include('learner._badge-icon', ['icon' => 'train', 'class' => 'badge-svg'])</div>
         @if ($pick === 'word-train')<div class="gm-ribbon">@include('learner._badge-icon', ['icon' => 'star', 'class' => 'badge-svg']) Recommended</div>@else<div class="gm-ribbon new">New</div>@endif
       </div>
-      <h3>Word Train</h3>
-      <p>Read the words on the train cars out loud to make the train roll. Letter Explorers read letters.</p>
-      <div class="gm-meta"><span class="gm-chip">Listen</span><span class="gm-chip">Read aloud</span><span class="gm-chip">3 levels</span></div>
+      <div class="gm-name"><h3>Word Train</h3>@include('learner._cue-say', ['cueSay' => $says['word-train']])</div>
+      <div class="gm-meta"><span class="gm-chip">Read</span></div>
       <a class="clay-btn blue" href="{{ route('learner.games.word-train') }}">Play</a>
     </div>
     <div class="gm-card gm-aqua">
@@ -84,9 +90,8 @@
         <div class="gm-icon">@include('learner._badge-icon', ['icon' => 'star', 'class' => 'badge-svg'])</div>
         @if ($pick === 'sentence-stars')<div class="gm-ribbon">@include('learner._badge-icon', ['icon' => 'star', 'class' => 'badge-svg']) Recommended</div>@else<div class="gm-ribbon new">New</div>@endif
       </div>
-      <h3>Sentence Stars</h3>
-      <p>Read a sentence out loud to catch a star. Catch three!</p>
-      <div class="gm-meta"><span class="gm-chip">Listen</span><span class="gm-chip">Read aloud</span><span class="gm-chip">3 levels</span></div>
+      <div class="gm-name"><h3>Sentence Stars</h3>@include('learner._cue-say', ['cueSay' => $says['sentence-stars']])</div>
+      <div class="gm-meta"><span class="gm-chip">Read</span></div>
       <a class="clay-btn orange" href="{{ route('learner.games.sentence-stars') }}">Play</a>
     </div>
     @if ($showSyllableSteps ?? false)
@@ -95,15 +100,12 @@
         <div class="gm-icon">@include('learner._badge-icon', ['icon' => 'stairs', 'class' => 'badge-svg'])</div>
         @if ($pick === 'syllable-steps')<div class="gm-ribbon">@include('learner._badge-icon', ['icon' => 'star', 'class' => 'badge-svg']) Recommended</div>@else<div class="gm-ribbon new">New</div>@endif
       </div>
-      <h3>Syllable Steps</h3>
-      <p>Clap the parts of a longer word, tap them together, then read it in a sentence.</p>
-      <div class="gm-meta"><span class="gm-chip">Listen</span><span class="gm-chip">Clap and read aloud</span><span class="gm-chip">3 levels</span></div>
+      <div class="gm-name"><h3>Syllable Steps</h3>@include('learner._cue-say', ['cueSay' => $says['syllable-steps']])</div>
+      <div class="gm-meta"><span class="gm-chip">Clap</span><span class="gm-chip">Read</span></div>
       <a class="clay-btn orange" href="{{ route('learner.games.syllable-steps') }}">Play</a>
     </div>
     @endif
   </div>
-  <div class="gm-note">In most games you read out loud. What you read comes first from the words you missed in your readings, then from the list for your reading step.</div>
-  <div class="gm-note">Games are practice. They never change your points, your streak or your level, and what you read or tap in a game is not graded.</div>
 </div>
 @endsection
 

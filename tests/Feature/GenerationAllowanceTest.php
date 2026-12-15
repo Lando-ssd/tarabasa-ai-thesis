@@ -87,7 +87,7 @@ class GenerationAllowanceTest extends TestCase
             ->assertSee('Writing activities is locked')
             ->assertSee('Verify my license')
             ->assertSee("TBUnlock('license')", false)
-            ->assertSee('They unlock once your license is verified and you have a plan.')
+            ->assertSee('Needs a verified license and a plan.')
             ->assertDontSee('free credit');
 
         $noPlan = $this->teacher('Active');
@@ -145,7 +145,7 @@ class GenerationAllowanceTest extends TestCase
 
         $this->actingAs($t->user)->get(route('teacher.activities.window', $activity))
             ->assertOk()
-            ->assertSee('An activity can be shared once.')
+            ->assertSee('Share once.')
             ->assertDontSee('generation credits');
     }
 

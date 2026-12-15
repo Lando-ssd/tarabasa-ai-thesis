@@ -32,7 +32,7 @@
   <div class="rb-text">
     @if ($row['isUpNext'])<div class="rb-eyebrow">@include('learner._badge-icon', ['icon' => 'star', 'class' => 'badge-svg']) Up Next</div>@endif
     <b>{{ $row['label'] }}</b>
-    <span class="rb-sub">{{ $row['description'] }}</span>
+    <span class="rb-say">@include('learner._cue-say', ['cueSay' => $row['label'].'. '.$row['description']])</span>
   </div>
   <span class="roadmap-diff-chip {{ $started ? '' : 'locked' }}">{{ $row['difficultyWord'] ?? 'Not started yet' }}</span>
 </div>
@@ -46,7 +46,7 @@
     </button>
     <div class="why-copy">
       <b>Why this one?</b>
-      <p>{{ $why['text'] }}</p>
+      <p>{{ $why['short'] }}</p>
       <span class="why-code">{{ $why['code'] }}</span>
     </div>
   </div>
@@ -78,5 +78,5 @@
 </div>
 
 @unless ($started)
-  <div class="roadmap-caption locked">{{ $row['startHint'] ?? 'Fills in once you finish a reading for this skill.' }}</div>
+  <div class="roadmap-caption locked">Read to fill</div>
 @endunless

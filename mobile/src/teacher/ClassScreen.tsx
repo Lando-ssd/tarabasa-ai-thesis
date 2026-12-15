@@ -62,7 +62,7 @@ export function ClassScreen({ id, onBack, onLearner, onEdit, onArchived, refresh
           />
 
           {flash ? <Notice tone="info" text={flash} /> : null}
-          {card!.readOnly ? <Notice tone="info" text={data.year ? `${data.year.name}. This class can only be read.` : 'This is a past school year, so it can only be read.'} /> : null}
+          {card!.readOnly ? <Notice tone="info" text={data.year ? `${data.year.name}. View only.` : 'Past school year. View only.'} /> : null}
 
           {tab === 'learners' ? (
             <>
@@ -72,7 +72,7 @@ export function ClassScreen({ id, onBack, onLearner, onEdit, onArchived, refresh
 
               {data.learners.length === 0 ? (
                 <P style={{ textAlign: 'center', paddingVertical: space[16] }}>
-                  {data.canAdd ? 'No learners yet. Tap Add a learner to scan a card, use a photo of it, or type the code.' : 'There are no learners in this class.'}
+                  {data.canAdd ? 'No learners yet. Tap Add a learner.' : 'No learners in this class.'}
                 </P>
               ) : (
                 data.learners.map((l) => <LearnerRow key={l.id} learner={l} onPress={() => onLearner(l.id)} />)
@@ -89,7 +89,7 @@ export function ClassScreen({ id, onBack, onLearner, onEdit, onArchived, refresh
 
           {tab === 'activities' ? (
             data.activities.length === 0 ? (
-              <P style={{ textAlign: 'center', paddingVertical: space[16] }}>Nothing has been given to this class yet.</P>
+              <P style={{ textAlign: 'center', paddingVertical: space[16] }}>Nothing assigned yet.</P>
             ) : (
               data.activities.map((a) => (
                 <ListRow
@@ -160,7 +160,7 @@ function Groups({ learners, onLearner }: { learners: api.RosterLearner[]; onLear
 
   return (
     <View style={{ gap: space[14] }}>
-      <Small>Groups are made automatically from each child's level, so a child who improves joins the next group. Nobody is moved out of the class.</Small>
+      <Small>Groups update with each reading.</Small>
       {sections
         .filter((x) => x.people.length > 0)
         .map((x) => (

@@ -68,7 +68,7 @@ export function Reread({ id, onExit }: { id: number; onExit: () => void }) {
     return (
       <Screen footer={<Btn label="Back to My Shelf" tone="ghost" onPress={onExit} />}>
         <View style={{ flex: 1, justifyContent: 'center' }}>
-          <Notice text={phase.name === 'error' ? phase.message : 'This story could not be opened.'} />
+          <Notice text={phase.name === 'error' ? phase.message : 'Cannot open it.'} />
         </View>
       </Screen>
     );
@@ -84,8 +84,8 @@ export function Reread({ id, onExit }: { id: number; onExit: () => void }) {
     return (
       <Feedback
         mood="sad"
-        heading="Didn't quite catch that!"
-        message="Find a quiet spot, hold the phone a little closer, and read it again."
+        heading="Try again"
+        say="Find a quiet spot, hold the phone a little closer, and read it again."
         buttonLabel="Try Again"
         onButton={() => setPhase({ name: 'read' })}
         second={{ label: 'Back to My Shelf', onPress: onExit }}
@@ -102,7 +102,8 @@ export function Reread({ id, onExit }: { id: number; onExit: () => void }) {
       <Feedback
         mood="happy"
         heading={`Nice reading, ${learner.firstName}!`}
-        subline={`You read "${book.title}" again. This one was just for fun, so nothing was saved.`}
+        subline={book.title}
+        say={`You read ${book.title} again. This one was just for fun, so nothing was saved.`}
         stats={stats}
         buttonLabel="Read It Again"
         onButton={() => setPhase({ name: 'read' })}
@@ -110,7 +111,7 @@ export function Reread({ id, onExit }: { id: number; onExit: () => void }) {
         details={
           <Panel style={{ gap: space[8] }}>
             <Small>Your words</Small>
-            <WordReview words={phase.outcome.wordBreakdown} extra={phase.outcome.extraWordsSaid} />
+            <WordReview words={phase.outcome.wordBreakdown} extra={phase.outcome.extraWordsSaid} pictures={phase.outcome.wordPictures} />
           </Panel>
         }
       />
@@ -120,11 +121,12 @@ export function Reread({ id, onExit }: { id: number; onExit: () => void }) {
   return (
     <ReadingScene
       eyebrow={book.title}
-      pill="Free practice. Nothing is saved."
-      direction="Read it out loud again. This one is just for fun."
+      pill="Practice"
+      cue={{ word: 'Read', icon: 'book-open', say: 'Read it out loud again. This one is just for fun. Nothing is saved.' }}
       passage={{ kind: 'text', text: book.passageText }}
+      picture={book.picture}
       speakText={book.passageText}
-      footer={<MicButton idleLabel="Tap the mic and read the story" onRecorded={(uri) => send(uri)} />}
+      footer={<MicButton idleLabel="Tap" onRecorded={(uri) => send(uri)} />}
       onBack={onExit}
     />
   );

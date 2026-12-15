@@ -46,8 +46,8 @@
   backward-compatible, opt-in extension point, not a behavior change.
 
   Expects: $recordAction (string) — the form's target URL.
-  Optional: $micLabel (the line under the mic) and $doneLabel (the stop button's
-  text), for screens whose task isn't reading a passage, e.g. naming letters.
+  The words here are deliberately very short: a young child cannot read a sentence of
+  instructions. What to do is said aloud by the speaker on the page above.
 --}}
 <style>
   /* Scoped here (not the including page) since this is the shared
@@ -68,19 +68,19 @@
 </form>
 
 <div class="step" id="stepUnsupported">
-  <div class="note-banner amber">Recording is not supported in this browser yet. Please try a newer browser like Chrome.</div>
+  <div class="note-banner amber">Ask a grown up. Use Chrome to record.</div>
 </div>
 
 <div class="step" id="stepPermission">
-  <div class="note-banner amber">We need to hear you read! Please allow microphone access when your browser asks, then tap the mic again.</div>
+  <div class="note-banner amber">Tap Allow, then the mic.</div>
 </div>
 
 <div class="step active" id="stepReady">
   <div class="mic-zone">
-    <button type="button" class="mic-btn" id="micBtn">
+    <button type="button" class="mic-btn" id="micBtn" aria-label="Tap the microphone and read">
       <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><rect x="9" y="3" width="6" height="11" rx="3" fill="white"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="white" stroke-width="2.2" stroke-linecap="round"/></svg>
     </button>
-    <span class="mic-label">{{ $micLabel ?? 'Tap the mic, then read the words above out loud!' }}</span>
+    <span class="mic-label">Tap</span>
   </div>
 </div>
 
@@ -89,10 +89,10 @@
     <div class="mic-btn listening">
       <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><rect x="9" y="3" width="6" height="11" rx="3" fill="white"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="white" stroke-width="2.2" stroke-linecap="round"/></svg>
     </div>
-    <span class="mic-label">Listening...</span>
+    <span class="mic-label">Listening</span>
     <span class="timer-label" id="timerLabel">0:00</span>
   </div>
-  <button type="button" class="big-btn" id="doneBtn">{{ $doneLabel ?? "I'm done reading!" }}</button>
+  <button type="button" class="big-btn" id="doneBtn">Done</button>
 </div>
 
 <div class="step" id="stepChecking">
@@ -104,13 +104,13 @@
 {{-- The connection was down (or too slow to answer) the moment the recording was about to be sent.
      The recording is still on this screen, so "Send Again" needs no new reading. --}}
 <div class="step" id="stepOffline">
-  <div class="note-banner amber" id="offlineMsg" role="alert">We could not reach the internet. Your reading is still here. Check the connection, then tap Send Again.</div>
+  <div class="note-banner amber" id="offlineMsg" role="alert">No internet. Tap Send Again.</div>
   <button type="button" class="big-btn" id="sendAgainBtn">Send Again</button>
-  <button type="button" class="rec-linkbtn" id="readAgainBtn">Read it again instead</button>
+  <button type="button" class="rec-linkbtn" id="readAgainBtn">Read again</button>
 </div>
 
 <div class="step" id="stepSilent">
-  <div class="note-banner amber">We didn't hear anything that time! Check that your microphone isn't muted or blocked, then give it another try.</div>
+  <div class="note-banner amber">We did not hear you.</div>
   <button type="button" class="big-btn" id="silentRetryBtn">Try Again</button>
 </div>
 
@@ -147,8 +147,8 @@
     const POLL_MS = 2000;
     const POLL_ASK_TIMEOUT_MS = 25000;
     const POLL_GIVE_UP_MS = 270000;
-    const OFFLINE_TEXT = 'We could not reach the internet. Your reading is still here. Check the connection, then tap Send Again.';
-    const SEND_FAILED_TEXT = 'Something went wrong while sending your reading. Your reading is still here. Tap Send Again.';
+    const OFFLINE_TEXT = 'No internet. Tap Send Again.';
+    const SEND_FAILED_TEXT = 'Not sent. Tap Send Again.';
 
     let mediaRecorder, chunks = [], stream, timerInterval, seconds = 0;
     let submitting = false, slowTimers = [];
@@ -341,11 +341,11 @@
     function startSlowNotes() {
       const note = document.getElementById('slowNote');
       slowTimers.push(setTimeout(() => {
-        note.textContent = 'Still working. The internet may be slow, or many children may be reading at the same time. Please keep this screen open.';
+        note.textContent = 'Still working. Stay here.';
         note.style.display = 'block';
       }, SLOW_NOTE_AFTER_MS));
       slowTimers.push(setTimeout(() => {
-        note.textContent = 'This is taking a long time. Please keep waiting. If it does not finish, ask a grown up to check the internet.';
+        note.textContent = 'Still working. Please wait.';
         note.style.display = 'block';
       }, VERY_SLOW_NOTE_AFTER_MS));
     }
@@ -361,7 +361,7 @@
           .then(r => (r.ok ? r.json() : { ready: true }))
           .then(answer => {
             if (answer.ready || Date.now() - started > READY_MAX_MS) return;
-            note.textContent = 'Waking up the reading checker. This can take up to a minute. Your reading is safe.';
+            note.textContent = 'Waking up. Please wait.';
             note.style.display = 'block';
             return new Promise(resolve => setTimeout(resolve, READY_POLL_MS)).then(ask);
           })
@@ -396,7 +396,7 @@
     // One quick question at a time, a couple of seconds apart. A dropped connection while waiting does not lose the reading
     // (it is being scored on the server), so keep asking until there is an answer or it is clearly gone.
     function askHowItIsGoing(url, started, errors) {
-      if (Date.now() - started > POLL_GIVE_UP_MS) { showProblem('That took too long. Your reading may not have been counted. Tap Send Again.'); return; }
+      if (Date.now() - started > POLL_GIVE_UP_MS) { showProblem('Too slow. Tap Send Again.'); return; }
 
       const ctrl = ('AbortController' in window) ? new AbortController() : null;
       const timer = setTimeout(() => { if (ctrl) ctrl.abort(); }, POLL_ASK_TIMEOUT_MS);
@@ -417,7 +417,7 @@
         })
         .catch(err => {
           clearTimeout(timer);
-          if (err && err.gone) { showProblem('We lost track of your reading. Please read it again.', false); return; }
+          if (err && err.gone) { showProblem('Please read it again.', false); return; }
           setTimeout(() => askHowItIsGoing(url, started, errors + 1), errors > 3 ? 5000 : 2500);
         });
     }
@@ -446,7 +446,7 @@
         .then(res => {
           if (!res) return;
           if (res.r.ok) { followAnswer(res.data); return; }
-          if (res.r.status === 419 || res.r.status === 401) { showProblem('This screen was open for a long time. Tap Read it again to start fresh.', false); return; }
+          if (res.r.status === 419 || res.r.status === 401) { showProblem('Please tap Read again.', false); return; }
           const first = res.data && res.data.errors && res.data.errors.audio ? res.data.errors.audio[0] : null;
           showProblem(res.r.status === 422 ? (first || res.data.message || SEND_FAILED_TEXT) : SEND_FAILED_TEXT);
         })
@@ -476,7 +476,7 @@
     window.addEventListener('offline', () => {
       if (!submitting) return;
       const note = document.getElementById('slowNote');
-      note.textContent = 'The internet dropped. Please wait for it to come back.';
+      note.textContent = 'No internet. Please wait.';
       note.style.display = 'block';
     });
 

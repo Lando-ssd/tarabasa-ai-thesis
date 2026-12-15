@@ -55,7 +55,8 @@
   .dx-bubble.b1{ width:6.2%; aspect-ratio:1; left:-2%; top:50%; }
   .dx-bubble.b2{ width:3.6%; aspect-ratio:1; left:-8.5%; top:54%; }
 
-  .dx-msgrow{ display:flex; align-items:flex-start; gap:14px; max-width:600px; margin:0 0 30px; }
+  .dx-msgrow{ display:flex; align-items:center; gap:14px; max-width:600px; margin:0 0 30px; }
+  .dx-key{ display:inline-block; margin:2px 10px 2px 0; padding:0 6px; border-radius:4px; font-weight:700; background:linear-gradient(transparent 54%, #ffe08a 54%); }
   .dx-msg{ font-family:var(--font-game); font-weight:500; font-size:clamp(21px, 2vw, 30px); line-height:1.38; color:#2f455b; max-width:540px; margin:0; }
   .dx-speak{ flex:none; width:52px; height:52px; border-radius:50%; border:0; cursor:pointer; background:#1c7ed6; color:#fff; box-shadow:0 4px 0 #0a3d73; display:flex; align-items:center; justify-content:center; }
   .dx-speak svg{ width:26px; height:26px; fill:currentColor; }
@@ -125,14 +126,14 @@
       @endphp
       {{-- The speaker reads the welcome aloud in the browser's own voice, for a child who cannot read it yet. --}}
       <div class="dx-msgrow">
-        <p class="dx-msg">{{ $introLine }}</p>
+        <p class="dx-msg"><span class="dx-key">Letters</span> <span class="dx-key">Words</span> <span class="dx-key">Story</span></p>
         <button type="button" class="dx-speak" data-speak="Let's read together, {{ $learner->first_name }}! {{ $introLine }}" aria-label="Hear this message">
           <svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="{{ asset('icons/badges.svg') }}#ph-speaker-high"></use></svg>
         </button>
       </div>
 
       @if ($errors->has('diagnostic'))
-        <p class="dx-note" role="alert">Tara could not find your story just now. Please tap the button to try again.</p>
+        <p class="dx-note" role="alert">Tap to try again</p>
       @endif
 
       <a href="{{ route('learner.diagnostic.passage') }}" class="clay-btn orange dx-go" id="goBtn">I'm Ready</a>
@@ -161,7 +162,7 @@
     e.preventDefault();
     btn.setAttribute('aria-busy', 'true');
     btn.innerHTML = 'Getting ready<span class="dx-dots"></span>';
-    note.textContent = 'Tara is getting your letters ready.';
+    note.textContent = '';
     window.location.href = btn.href;
   });
   // coming back with the browser's back button must not leave the button stuck on "getting ready"

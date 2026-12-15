@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SvgUri } from 'react-native-svg';
 import * as api from './api';
 import { prepareVoice, say, stopSaying } from './speech';
-import { Animation, Btn, Busy, H1, H2, Icon, IconBtn, Notice, P, Screen, Small } from './ui';
+import { Animation, Btn, Busy, H1, H2, Icon, IconBtn, Notice, Screen, Small } from './ui';
 import { colors, fonts, size, space } from './theme';
 import { s } from './scale';
 
@@ -64,23 +64,21 @@ export function MyWords({ onBack, onPractise, onRead }: { onBack: () => void; on
           {tab === 'practise' ? (
             list.toPractise.length === 0 ? (
               <View style={st.empty}>
-                <H2 style={st.center}>No words to practise yet</H2>
-                <P style={st.center}>Read a story to find new words.</P>
-                <Btn label="Go to Reading" icon="book-open" onPress={onRead} />
+                <H2 style={st.center}>No words yet</H2>
+                <Btn label="Read" icon="book-open" onPress={onRead} />
               </View>
             ) : (
               <View style={{ gap: space[12] }}>
-                <Btn label="Practise my words" icon="microphone" onPress={() => onPractise()} />
+                <Btn label="Practise" icon="microphone" onPress={() => onPractise()} />
                 {list.toPractise.map((w) => (
                   <WordCard key={w.id} word={w} dotsToLearn={list.dotsToLearn} onSay={() => onPractise(w.id)} />
                 ))}
-                <Small style={st.center}>Get {list.dotsToLearn} dots to learn a word.</Small>
+                <Small style={st.center}>{list.dotsToLearn} dots to learn</Small>
               </View>
             )
           ) : learned.length === 0 ? (
             <View style={st.empty}>
-              <H2 style={st.center}>No learned words yet</H2>
-              <P style={st.center}>Practise a word to earn dots.</P>
+              <H2 style={st.center}>None yet</H2>
             </View>
           ) : (
             <View style={{ gap: space[12] }}>

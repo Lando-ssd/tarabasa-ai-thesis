@@ -283,6 +283,7 @@ Route::middleware(['auth', 'teacher'])->prefix('teacher')->name('teacher.')->gro
     Route::post('/activities/{activity}/restore', [ActivityController::class, 'restore'])->middleware('teacher.active')->name('activities.restore');
     Route::post('/activities/{activity}/approve', [ActivityController::class, 'approve'])->middleware('teacher.active')->name('activities.approve');
     Route::put('/activities/{activity}', [ActivityController::class, 'update'])->middleware('teacher.active')->name('activities.update');
+    Route::post('/activities/{activity}/picture', [ActivityController::class, 'picture'])->middleware('teacher.active')->name('activities.picture');
     Route::post('/activities/{activity}/reject', [ActivityController::class, 'reject'])->middleware('teacher.active')->name('activities.reject');
     Route::post('/activities/{activity}/assign', [ActivityController::class, 'assign'])->middleware('teacher.active')->name('activities.assign');
     // Share to Repository — Teacher Actor Prompt Step 8's second required

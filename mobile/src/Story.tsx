@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as api from './api';
+import { Speak } from './Cue';
 import { Feedback } from './Feedback';
 import { MicButton } from './MicButton';
 import { ReadingScene } from './ReadingScene';
@@ -8,7 +9,7 @@ import { Animation, Btn, Busy, H2, IconBtn, Notice, Panel, Screen, Small } from 
 import { SendFailed, Waiting } from './Waiting';
 import { WordReview } from './WordReview';
 import { colors, fonts, size, space } from './theme';
-import { s } from './scale';
+import { COMPACT_HEIGHT, s } from './scale';
 
 type Scored = Extract<api.ReadingOutcome, { status: 'scored' }>;
 type PracticeScored = Extract<api.PracticeOutcome, { status: 'scored' }>;
@@ -22,7 +23,7 @@ type Phase =
   | { name: 'failed'; kind: 'practice' | 'real'; uri: string; answers?: string[]; message: string }
   | { name: 'unclear'; kind: 'practice' | 'real'; final: boolean };
 
-const STAGES = ['Listen', 'Your turn', 'Read for real'];
+const STAGES = ['Listen', 'Try', 'Read'];
 
 /**
  * One story, in the same three stages as the website: Tara reads it first, two free practice tries (scored for feedback
@@ -94,7 +95,7 @@ export function Story({ id, onExit, onScored }: { id: number; onExit: () => void
     return (
       <Screen footer={<Btn label="Back" tone="ghost" onPress={onExit} />}>
         <View style={styles.center}>
-          <Notice text={phase.name === 'error' ? phase.message : 'This story could not be opened.'} />
+          <Notice text={phase.name === 'error' ? phase.message : 'Cannot open it.'} />
         </View>
       </Screen>
     );
@@ -116,8 +117,8 @@ export function Story({ id, onExit, onScored }: { id: number; onExit: () => void
     return (
       <Feedback
         mood="sad"
-        heading={phase.final ? "Let's ask for help" : "Didn't quite catch that!"}
-        message={phase.final ? 'Please ask a grown up to sit with you, then try again.' : 'Find a quiet spot, hold the phone a little closer, and read it again.'}
+        heading={phase.final ? 'Ask a grown up' : 'Try again'}
+        say={phase.final ? 'Please ask a grown up to sit with you, then try again.' : 'Find a quiet spot, hold the phone a little closer, and read it again.'}
         buttonLabel="Try Again"
         onButton={() => setPhase({ name: 'read' })}
       />
@@ -142,36 +143,42 @@ export function Story({ id, onExit, onScored }: { id: number; onExit: () => void
     setStage(2);
   };
 
-  let direction: string;
+  let cue: { word: string; say: string; icon?: string };
   let footer: React.ReactNode;
   let below: React.ReactNode = null;
 
   if (stage === 0) {
-    direction = 'Listen first. Tap the speaker and Tara reads the story to you.';
+    cue = { word: 'Listen', say: 'Listen to Tara read it first. Tap the speaker and she reads the story to you.' };
     footer = <Btn label="My Turn" onPress={() => setStage(triesLeft > 0 ? 1 : 2)} />;
   } else if (stage === 1) {
-    direction =
-      triesLeft > 0
-        ? `Read it out loud. This try is free and not saved. ${triesLeft} ${triesLeft === 1 ? 'try' : 'tries'} left.`
-        : 'You used both free tries. Now read it for real.';
+    cue = {
+      word: 'Read',
+      icon: 'book-open',
+      say: triesLeft > 0 ? `Read it out loud. This try is free and not saved. ${triesLeft} ${triesLeft === 1 ? 'try' : 'tries'} left.` : 'You used both free tries. Now read it for real.',
+    };
     below = feedback ? <PracticeFeedback result={feedback} /> : null;
     footer = (
       <View style={{ gap: space[10] }}>
-        {triesLeft > 0 ? <MicButton idleLabel={feedback ? 'Tap the mic to try again' : 'Tap the mic and read the story'} onRecorded={(uri) => send('practice', uri)} /> : null}
-        <Btn label="Read For Real" tone={feedback || triesLeft === 0 ? 'orange' : 'ghost'} compact={triesLeft > 0 && !feedback} onPress={goReal} />
+        {triesLeft > 0 ? <Small style={styles.tries}>{`${triesLeft} ${triesLeft === 1 ? 'try' : 'tries'}`}</Small> : null}
+        {triesLeft > 0 ? <MicButton idleLabel="Tap" onRecorded={(uri) => send('practice', uri)} /> : null}
+        <Btn label={feedback || triesLeft === 0 ? 'Read' : 'Skip'} tone={feedback || triesLeft === 0 ? 'orange' : 'ghost'} compact={triesLeft > 0 && !feedback} onPress={goReal} />
       </View>
     );
   } else {
-    direction = 'Now read it for real. This one counts, and you can do it.';
-    footer = <MicButton idleLabel="Tap the mic and read the story" onRecorded={finishReal} />;
+    cue = { word: 'Read', icon: 'book-open', say: 'Now read it for real. This one counts, and you can do it.' };
+    footer = <MicButton idleLabel="Tap" onRecorded={finishReal} />;
   }
 
   return (
     <ReadingScene
       eyebrow={detail.title}
       steps={{ labels: STAGES, active: stage }}
-      direction={direction}
+      pill={stage === 1 && !COMPACT_HEIGHT ? 'Practice' : undefined}
+      cue={cue}
       passage={passage}
+      // The picture helps while listening and practising; the counted reading is words only.
+      picture={stage === 2 ? null : detail.picture}
+      pictureBeside={stage === 1}
       speakText={detail.passageText}
       below={below}
       footer={footer}
@@ -184,10 +191,10 @@ export function PracticeFeedback({ result }: { result: PracticeScored }) {
   const counts = result.wordCounts;
   return (
     <Panel style={{ gap: space[10] }}>
-      <H2>Your practice</H2>
-      <Small style={{ color: colors.ink }}>
-        {counts ? `${counts.right} of ${counts.total} words read right. ` : ''}This one is not saved. Look at the words, then try again or read for real.
-      </Small>
+      <View style={styles.practiceTop}>
+        <H2>{counts ? `${counts.right} of ${counts.total}` : 'Practice'}</H2>
+        <Speak text={`${counts ? `${counts.right} of ${counts.total} words read right. ` : ''}This one is not saved. Look at the words, then try again or read for real.`} />
+      </View>
       <WordReview words={result.wordBreakdown} extra={result.extraWordsSaid} />
     </Panel>
   );
@@ -211,7 +218,7 @@ export function Quiz({ questions, onBack, onSubmit }: { questions: api.ActivityD
     <Screen
       footer={
         <Btn
-          label={last ? 'Submit My Answers' : 'Next Question'}
+          label={last ? 'Send' : 'Next'}
           onPress={next}
           disabled={last ? !done : !answered}
           accessibilityHint={(last ? done : answered) ? undefined : 'Pick an answer first'}
@@ -222,7 +229,7 @@ export function Quiz({ questions, onBack, onSubmit }: { questions: api.ActivityD
         <IconBtn icon="caret-left" label={index === 0 ? 'Go back to the story' : 'Previous question'} onPress={() => (index === 0 ? onBack() : setIndex(index - 1))} />
         <View style={{ flex: 1, alignItems: 'center', gap: space[4] }} accessible accessibilityLabel={`Question ${index + 1} of ${total}`}>
           <Text maxFontSizeMultiplier={1.2} style={styles.quizTitle}>
-            Question {index + 1} of {total}
+            {index + 1} of {total}
           </Text>
           <View style={styles.quizDots}>
             {questions.map((_, i) => (
@@ -262,6 +269,8 @@ export function Quiz({ questions, onBack, onSubmit }: { questions: api.ActivityD
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[14] },
+  tries: { textAlign: 'center' },
+  practiceTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[10] },
   quizTop: { flexDirection: 'row', alignItems: 'center', gap: space[10] },
   quizTitle: { textAlign: 'center', fontFamily: fonts.displayMedium, fontSize: s(22), lineHeight: s(30), color: colors.ink },
   quizDots: { flexDirection: 'row', gap: space[8] },

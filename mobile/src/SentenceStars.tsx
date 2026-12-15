@@ -34,7 +34,7 @@ export function configFor(data: api.SentenceLevels): ReadGameConfig<Sentence> {
     unit: 'Sentence',
     levelIcons: { 1: 'plant', 2: 'leaf', 3: 'tree' },
     kind: () => 'sentence',
-    micLabel: 'Tap the mic and read the sentence',
+    micLabel: 'Tap',
     tapLabel: 'I read it!',
     hearLabel: 'Hear the sentence',
     // Three different sentences: the ones that suit this child first, then the level's.

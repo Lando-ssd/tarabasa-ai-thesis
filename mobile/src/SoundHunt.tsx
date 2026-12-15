@@ -31,8 +31,8 @@ const QUESTIONS = 3;
 const CLEAN_HITS = 2;
 const MAX_TRIES = 2;
 
-const ASK_READ: Record<api.SoundQuestion['kind'], string> = { rhyme: 'Which one rhymes with', first: 'Which one starts like', last: 'Which one ends like' };
-const ASK_HEAR: Record<api.SoundQuestion['kind'], string> = { rhyme: 'Which word rhymes?', first: 'Which word starts the same?', last: 'Which word ends the same?' };
+/** The same few words the website writes; Tara says the whole question. */
+const ASK: Record<api.SoundQuestion['kind'], string> = { rhyme: 'Rhymes with', first: 'Starts like', last: 'Ends like' };
 
 // One colour for each card, so a child who cannot read yet can still say "the yellow one".
 const CARD_LOOK = [
@@ -247,7 +247,7 @@ function SoundGame({ data, firstName, onExit }: { data: api.SoundHuntData; first
   const pictures = data.pictures ?? {};
   const pictured = !!pictures[q.target] && q.choices.every((w) => !!pictures[w]);
   const showWords = pictured ? done : reads || done;
-  const title = pictured ? ASK_READ[q.kind] : reads ? `${ASK_READ[q.kind]} ${q.target}?` : ASK_HEAR[q.kind];
+  const title = !pictured && reads ? `${ASK[q.kind]} ${q.target}?` : ASK[q.kind];
   const lastQuestion = pos >= QUESTIONS - 1;
   // The pictures take whatever height is left once the header, the question, the line of text and the button have theirs, so the
   // three cards fit the screen without scrolling on a short phone and are large on a tall one.
@@ -358,7 +358,7 @@ function SoundGame({ data, firstName, onExit }: { data: api.SoundHuntData; first
         </View>
 
         <Text maxFontSizeMultiplier={1.2} style={[styles.note, SHORT_HEIGHT && styles.noteShort, pictured && styles.notePictured]} accessibilityLiveRegion="polite">
-          {note || (done ? '' : pictured ? 'Tap a picture to hear it.' : 'Tap a card to hear it.')}
+          {note || (done ? '' : 'Tap to hear')}
         </Text>
         {message ? <Overlay text={message} big={message === 'Level up!'} /> : null}
       </View>

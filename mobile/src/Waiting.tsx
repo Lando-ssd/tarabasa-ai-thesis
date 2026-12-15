@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Animation, Btn, H2, Notice, P, Screen, Busy } from './ui';
+import { Speak } from './Cue';
 import { s } from './scale';
 import { space } from './theme';
 
@@ -15,12 +16,7 @@ export function Waiting({ title = 'Checking your reading' }: { title?: string })
     return () => clearInterval(timer);
   }, []);
 
-  const text =
-    seconds < 12
-      ? 'Tara is listening carefully.'
-      : seconds < 40
-        ? 'Thank you for waiting. Tara is still listening carefully.'
-        : 'TaraBasa is waking up. This can take up to a minute. Please keep this screen open.';
+  const text = seconds < 12 ? 'Listening' : seconds < 40 ? 'Still working' : 'Waking up. Please wait.';
 
   return (
     <Screen scroll={false}>
@@ -48,9 +44,9 @@ export function SendFailed({ message, onRetry, onReread }: { message: string; on
     >
       <View style={{ alignItems: 'center', gap: space[14] }}>
         <Animation name="head" px={s(130)} />
-        <H2 style={{ textAlign: 'center' }}>We could not send it yet</H2>
-        <Notice text={message} />
-        <P style={{ textAlign: 'center' }}>Your reading is still on this phone. Check the internet, then tap Send Again.</P>
+        <H2 style={{ textAlign: 'center' }}>Not sent</H2>
+        <Speak text={`${message} Your reading is still on this phone. Check the internet, then tap Send Again.`} />
+        <Notice text="Tap Send Again." />
       </View>
     </Screen>
   );

@@ -126,7 +126,7 @@ export function Classes({ year, onYear, active, onOpen, onNew, refreshKey, onLoa
             {data.year ? (
               <YearStrip info={data.year} active={active} onChanged={reload} />
             ) : data.readOnly ? (
-              <Notice tone="info" text="This is a past school year, so it can only be read." />
+              <Notice tone="info" text="Past school year. View only." />
             ) : null}
 
             {data.classes.map((c) => (
@@ -135,7 +135,7 @@ export function Classes({ year, onYear, active, onOpen, onNew, refreshKey, onLoa
 
             {data.classes.length === 0 ? (
               <View style={{ gap: space[8], paddingVertical: space[16] }}>
-                <P style={{ textAlign: 'center' }}>You have no class in this school year yet.</P>
+                <P style={{ textAlign: 'center' }}>No class this school year yet.</P>
               </View>
             ) : null}
 
@@ -145,7 +145,7 @@ export function Classes({ year, onYear, active, onOpen, onNew, refreshKey, onLoa
             {data.readOnly && !data.year ? null : active ? (
               <Btn label="New class" tone="ghost" icon="plus" onPress={onNew} />
             ) : (
-              <Banner tone="amber" icon="info" title="New classes open once you are approved" text="Your school details are being checked." />
+              <Banner tone="amber" icon="info" title="Opens after approval" text="Your school details are being checked." />
             )}
           </>
         )}
@@ -415,7 +415,7 @@ export function ClassForm({ mode, card, grades, schoolYear, years = [], canTypeD
             value={tag}
             onChangeText={setTag}
             placeholder="e.g. Basic Phonics"
-            hint="Give two classes the same focus to assign one activity to both."
+            hint="Same focus, assign to both."
           />
           {error ? <Notice text={error} /> : null}
           {busy ? <Busy text="Saving" /> : null}

@@ -24,6 +24,17 @@ class Library
             ->all();
     }
 
+    /** The picture on a story's cover (public/images/covers, drawn for TaraBasa), or null when a story has none. */
+    public static function cover(string $slug, bool $forApp = false): ?string
+    {
+        if (! is_file(public_path("images/covers/{$slug}.svg"))) {
+            return null;
+        }
+
+        // The phone asks through the API address, which answers its browser preview too.
+        return $forApp ? url("api/pictures/covers/{$slug}") : asset("images/covers/{$slug}.svg");
+    }
+
     /** One of this child's stories, or null. */
     public static function find(Learner $learner, string $slug): ?array
     {

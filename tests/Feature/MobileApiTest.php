@@ -426,7 +426,7 @@ class MobileApiTest extends TestCase
         $this->assertSame($read->id, $book['id']);
         $this->assertSame(2, $book['timesRead']);
         $this->assertNotEmpty($book['lastRead']);
-        $this->assertSame(['id', 'title', 'wordCount', 'timesRead', 'lastRead'], array_keys($book), 'no accuracy and no score for a child to see');
+        $this->assertSame(['id', 'title', 'wordCount', 'timesRead', 'lastRead', 'picture'], array_keys($book), 'no accuracy and no score for a child to see');
         $this->assertNotContains($neverRead->id, array_column($shelf->json('books'), 'id'));
     }
 

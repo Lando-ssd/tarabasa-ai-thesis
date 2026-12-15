@@ -282,6 +282,16 @@ class ActivityController extends Controller
         return back()->with('status', $this->activities->edit($activity, $validated));
     }
 
+    /** Change or remove the picture of a story, or turn the pictures after single words on or off. The window opens again. */
+    public function picture(Request $request, Activity $activity): RedirectResponse
+    {
+        $this->authorizeOwnership($request, $activity);
+
+        $message = $this->activities->setPicture($activity, $request->validate($this->activities->pictureRules()));
+
+        return back()->with('status', $message)->with('open_window', route('teacher.activities.window', $activity));
+    }
+
     /**
      * Reject a Draft — Step 8's third Draft action.
      */

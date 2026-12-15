@@ -7,6 +7,7 @@ import { noCardMessage, readCardsFromPhotos } from './cardPhoto';
 import { isGoodCard, normalizeCode } from './learnerCode';
 import { colors, fonts, size, space } from './theme';
 import { s } from './scale';
+import { Speak } from './Cue';
 
 type Props = {
   visible: boolean;
@@ -22,7 +23,8 @@ type Props = {
 export function CardScanner({ visible, onClose, onCard }: Props) {
   const insets = useSafeAreaInsets();
   const [permission, requestPermission] = useCameraPermissions();
-  const [problem, setProblem] = useState<string | null>(null);
+  // A few words to see, the whole sentence behind the speaker.
+  const [problem, setProblem] = useState<{ short: string; say: string } | null>(null);
   const [found, setFound] = useState<string | null>(null);
   const locked = useRef(false);
 
@@ -43,7 +45,7 @@ export function CardScanner({ visible, onClose, onCard }: Props) {
       setFound(code);
       setTimeout(() => onCard(code), 800); // long enough to see the green tick
     } else {
-      setProblem('That is not a TaraBasa learner card. Try your card again.');
+      setProblem({ short: 'Not a TaraBasa card.', say: 'That is not a TaraBasa learner card. Try your card again.' });
       setTimeout(() => {
         setProblem(null);
         locked.current = false;
@@ -63,7 +65,7 @@ export function CardScanner({ visible, onClose, onCard }: Props) {
       return;
     }
     if (r.kind !== 'cancelled') {
-      setProblem(r.kind === 'error' ? r.message : noCardMessage(1));
+      setProblem(r.kind === 'error' ? { short: 'Try again', say: r.message } : { short: 'No card there.', say: noCardMessage(1) });
       setTimeout(() => setProblem(null), 4000);
     }
     locked.current = false;
@@ -96,29 +98,42 @@ export function CardScanner({ visible, onClose, onCard }: Props) {
         ) : (
           <View style={styles.center}>
             <View style={styles.sheet}>
-              <H2 style={{ textAlign: 'center' }}>{blocked ? 'The camera is blocked' : 'TaraBasa needs the camera'}</H2>
-              <P style={{ textAlign: 'center' }}>
-                {blocked
-                  ? 'Allow the camera for TaraBasa in the phone settings, or type your code instead.'
-                  : 'The camera is only used to read the code on your learner card.'}
-              </P>
+              <H2 style={{ textAlign: 'center' }}>{blocked ? 'No camera' : 'Camera'}</H2>
+              <View style={styles.line}>
+                <P>{blocked ? 'Ask a grown up' : 'Scan your card'}</P>
+                <Speak
+                  text={
+                    blocked
+                      ? 'Allow the camera for TaraBasa in the phone settings, or type your code instead.'
+                      : 'The camera is only used to read the code on your learner card.'
+                  }
+                />
+              </View>
               {blocked ? (
                 <Btn label="Open settings" onPress={() => Linking.openSettings()} />
               ) : (
-                <Btn label="Allow the camera" onPress={() => requestPermission()} />
+                <Btn label="Allow camera" onPress={() => requestPermission()} />
               )}
-              {problem ? <P style={{ textAlign: 'center', color: colors.bad }}>{problem}</P> : null}
+              {problem ? (
+                <View style={styles.line}>
+                  <P style={{ color: colors.bad }}>{problem.short}</P>
+                  <Speak text={problem.say} />
+                </View>
+              ) : null}
               <Btn label="Use a photo of my card" icon="camera" tone="ghost" onPress={fromPhoto} />
-              <Btn label="Type my code instead" tone="ghost" onPress={onClose} />
+              <Btn label="Type my code" tone="ghost" onPress={onClose} />
             </View>
           </View>
         )}
 
         {permission?.granted ? (
           <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
-            <Text style={[styles.hint, problem && { color: '#ffd2cf' }]} accessibilityLiveRegion="polite">
-              {found ? `Got it: ${found}` : (problem ?? 'Hold your card inside the box. Keep still for a moment.')}
-            </Text>
+            <View style={styles.line}>
+              <Text style={[styles.hint, problem && { color: '#ffd2cf' }]} accessibilityLiveRegion="polite">
+                {found ? `Got it: ${found}` : (problem?.short ?? 'In the square')}
+              </Text>
+              {found ? null : <Speak text={problem?.say ?? 'Show me your card! Hold it so the square code is inside the frame.'} />}
+            </View>
             {!found ? <Btn label="Use a photo of my card" icon="camera" tone="ghost" compact onPress={fromPhoto} style={{ marginTop: space[10] }} /> : null}
           </View>
         ) : null}
@@ -130,6 +145,7 @@ export function CardScanner({ visible, onClose, onCard }: Props) {
 const FRAME = s(240);
 
 const styles = StyleSheet.create({
+  line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[10] },
   root: { flex: 1, backgroundColor: '#0c1722' },
   top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: size.gutter, zIndex: 2, alignItems: 'flex-start' },
   center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', padding: size.gutter },

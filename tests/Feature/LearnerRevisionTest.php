@@ -347,7 +347,7 @@ class LearnerRevisionTest extends TestCase
         $kid->update(['reading_rung' => 0, 'mastery_level' => 'Beginning', 'subdomain_states' => ['Phonics and Word Study' => ['proficiency' => 0, 'difficulty' => 'easy', 'confidence' => .6, 'attempt_count' => 0]], 'next_recommended_subdomain' => 'Phonics and Word Study', 'next_recommended_difficulty' => 'easy']);
 
         $page = $this->get(route('learner.dashboard'))->assertOk();
-        $page->assertSee('Letter Explorer')->assertSee('Your Reading Path')->assertSee('Letters, then words, then sentences, then stories.')
+        $page->assertSee('Letter Explorer')->assertSee('Your Reading Path')->assertSee('Sentences')
             ->assertSee('Log out')->assertDontSee('>Switch<', false)->assertDontSee('Your Reading Level')
             ->assertSee('Why this one?')->assertSee('RL1PWS-I-1');
         // Same animations as before: the flame, the star and the flying owl are still the live ones.
@@ -363,7 +363,7 @@ class LearnerRevisionTest extends TestCase
         Http::fake(['reading.test/analyze' => Http::response($this->analysis(['accuracy' => 100.0]))]);
 
         $this->post(route('learner.activity.record', $activity), ['audio' => $this->audio()])->assertOk()
-            ->assertSee('Strong readings toward growing: 1 of 3')->assertDontSee('Level up!');
+            ->assertSee('Growing: 1 of 3')->assertDontSee('Level up!');
 
         $kid->refresh();
         $this->assertSame(1, $kid->reading_rung, 'six or eight words read perfectly once is not a step up');

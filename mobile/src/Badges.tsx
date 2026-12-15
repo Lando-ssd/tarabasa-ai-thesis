@@ -84,7 +84,7 @@ export function Badges() {
 function BadgeSheet({ badge, onClose }: { badge: Badge | null; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const progress =
-    badge && !badge.earned && badge.target ? `${Math.min(badge.current ?? 0, badge.target)} of ${badge.target} so far` : null;
+    badge && !badge.earned && badge.target ? `${Math.min(badge.current ?? 0, badge.target)} of ${badge.target}` : null;
   const when = badge?.earned && badge.earnedAt ? new Date(badge.earnedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : null;
 
   return (
@@ -96,7 +96,7 @@ function BadgeSheet({ badge, onClose }: { badge: Badge | null; onClose: () => vo
           <H2 style={{ textAlign: 'center' }}>{badge.name}</H2>
           <P style={{ textAlign: 'center' }}>{badge.description}</P>
           {when ? <Small style={{ color: colors.ok, fontFamily: fonts.uiBold }}>Earned on {when}</Small> : null}
-          {!badge.earned ? <Small style={{ fontFamily: fonts.uiBold }}>{progress ?? 'Not earned yet. Keep reading!'}</Small> : null}
+          {!badge.earned ? <Small style={{ fontFamily: fonts.uiBold }}>{progress ?? 'Keep reading!'}</Small> : null}
           <Btn label="Close" tone="ghost" onPress={onClose} style={{ alignSelf: 'stretch' }} />
         </View>
       ) : null}

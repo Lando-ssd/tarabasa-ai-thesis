@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import * as api from './api';
 import { CheckQuestions } from './CheckQuestions';
+import { Mark, Speak } from './Cue';
 import { Feedback } from './Feedback';
 import { MicButton } from './MicButton';
 import { ReadingScene } from './ReadingScene';
-import { say as speak, stopSaying } from './speech';
-import { Animation, Btn, H1, IconBtn, Notice, P, Screen } from './ui';
+import { stopSaying } from './speech';
+import { Animation, Btn, H1, Notice, Screen } from './ui';
 import { WarmUp } from './WarmUp';
 import { SendFailed, Waiting } from './Waiting';
 import { s, SHORT_HEIGHT } from './scale';
@@ -79,15 +80,19 @@ export function FirstCheck({ firstName, onDone }: { firstName: string; onDone: (
           anchor="content"
           footer={
             <View style={{ flexDirection: 'row', gap: space[10], alignItems: 'center' }}>
-              <IconBtn icon="speaker-high" label="Read it to me" onPress={() => speak(`Let's read together, ${firstName}! ${WELCOME}`, 0.85)} />
               <Btn label="I'm Ready" style={{ flex: 1 }} onPress={loadItem} loading={phase.name === 'loading'} />
             </View>
           }
         >
           <View style={{ alignItems: 'center', gap: space[12] }}>
             <Animation name="intro" px={SHORT_HEIGHT ? s(120) : s(185)} />
-            <H1 style={{ textAlign: 'center' }}>Let's Read Together, {firstName}!</H1>
-            <P style={{ textAlign: 'center' }}>{WELCOME}</P>
+            <H1 style={{ textAlign: 'center' }}>Hi, {firstName}!</H1>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: space[8] }}>
+              <Mark word="Letters" small />
+              <Mark word="Words" small />
+              <Mark word="Story" small />
+              <Speak text={`Let's read together, ${firstName}! ${WELCOME}`} />
+            </View>
             {phase.name === 'intro' && phase.error ? <Notice text={phase.error} /> : null}
           </View>
         </Screen>
@@ -114,15 +119,13 @@ export function FirstCheck({ firstName, onDone }: { firstName: string; onDone: (
           // The check stops as soon as it knows the child's level, so the dots never promise a total: none on the
           // first item, then one dot per item reached so far (the same as the website).
           dots={item.passageNumber > 1 ? { done: item.passageNumber - 1, total: item.passageNumber } : undefined}
-          direction={activity.prompt}
+          cue={{ word: letters ? 'Say' : 'Read', say: activity.prompt }}
           passage={letters ? { kind: 'letters', letters: activity.letters ?? [] } : { kind: 'text', text: activity.passageText }}
           // The speaker reads what to do, never what the child is being checked on.
           speakText={activity.prompt}
           footer={
             <MicButton
-              idleLabel={
-                letters ? 'Tap the mic and say the letters' : activity.part === 'story' ? 'Tap the mic and read the story' : 'Tap the mic and read the words'
-              }
+              idleLabel="Tap"
               onRecorded={(uri) => (activity.questions?.length ? setPhase({ name: 'questions', item, uri }) : send(item, uri))}
             />
           }
@@ -146,14 +149,14 @@ export function FirstCheck({ firstName, onDone }: { firstName: string; onDone: (
       return <SendFailed message={phase.message} onRetry={() => send(phase.item, phase.uri, phase.quiz)} onReread={() => setPhase({ name: 'item', item: phase.item })} />;
 
     case 'next':
-      return <Feedback mood="happy" heading="Great job!" message={phase.message} buttonLabel="Keep Going" onButton={loadItem} />;
+      return <Feedback mood="happy" heading="Great job!" say={phase.message} buttonLabel="Keep Going" onButton={loadItem} />;
 
     case 'unclear':
       return (
         <Feedback
           mood="sad"
-          heading={phase.final ? "Let's ask for help" : "Didn't quite catch that!"}
-          message={
+          heading={phase.final ? 'Ask a grown up' : 'Try again'}
+          say={
             phase.final
               ? 'Please ask a grown up to sit with you, then try again.'
               : 'Find a quiet spot, hold the phone a little closer, and read it again.'

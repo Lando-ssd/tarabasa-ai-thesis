@@ -102,8 +102,8 @@
       startLevel: {{ (int) $startLevel }},
       unit: 'Train',
       levelIcons: { 1: 'plant', 2: 'leaf', 3: 'tree' },
-      micNote: LETTER ? 'Tap the microphone and say the letters.' : 'Tap the microphone and read the words.',
-      tapNote: 'Read the train out loud, then press the button.',
+      micNote: 'Tap',
+      tapNote: 'Read, then tap',
       kind: function () { return LETTER ? 'letters' : 'row'; },
 
       // Three trains for a round, taken from one pool without repeating, so the child's own words are spread across them.

@@ -12,6 +12,9 @@
   .lb-wrap{ max-width:760px; margin:0 auto; text-align:center; }
   .lb-wrap h1{ margin:0 0 4px; font-size:clamp(26px,4.6vh,40px); }
   .lb-note{ margin:0 0 clamp(8px,1.6vh,16px); }
+  /* The cover picture, only on a screen tall enough to keep the whole story and its buttons in view. */
+  .lb-art{ display:block; height:clamp(90px,18vh,170px); aspect-ratio:3/2; object-fit:cover; margin:0 auto 8px; border-radius:18px; box-shadow:0 5px 0 #c9d3e6; }
+  @media (max-height:760px){ .lb-art{ display:none; } }
   .lb-page{ background:#fff; border:2px solid #d6def0; border-radius:24px; box-shadow:0 6px 0 #c9d3e6; padding:clamp(10px,2.2vh,26px) 18px; margin-bottom:clamp(10px,2vh,18px); }
   .lb-page p{ margin:0; padding:2px 10px; border-radius:12px; font-family:'Lexend',sans-serif; font-size:clamp(23px,3.8vh,32px); line-height:1.7; color:#17324d; }
   .lb-page p.on{ background:#ffe3b8; color:#8a4300; }
@@ -28,8 +31,11 @@
   }
 </style>
 <div class="subpage lb-wrap">
+  @if ($cover = \App\Support\Library::cover($book['slug']))
+    <img class="lb-art" src="{{ $cover }}" alt="">
+  @endif
   <h1 class="pg-title">{{ $book['title'] }}</h1>
-  <p class="pg-sub lb-note">{{ $book['grade'] }}. Read it for fun. Nothing is saved.</p>
+  <p class="pg-sub lb-note">{{ $book['grade'] }} @include('learner._cue-say', ['cueSay' => 'Read it for fun. Nothing is saved.'])</p>
   <div class="lb-page" id="lbPage">
     @foreach ($book['lines'] as $line)
       <p>{{ $line }}</p>

@@ -50,7 +50,7 @@
       <div class="win-tabs">@include('teacher.classes._tabs', ['active' => 'learners', 'nLearners' => $nLearners, 'nActs' => $acts->count()])</div>
       <div class="win-body">
         @if ($offGrade->isNotEmpty() && ! $past)
-          <div class="help">@include('learner._badge-icon', ['icon' => 'warning-circle', 'class' => 'ico'])<div><b>{{ $offGrade->count() === 1 ? 'One learner is' : $offGrade->count().' learners are' }} in a different grade.</b> {{ $offGrade->take(3)->map(fn ($x) => $x->first_name.' ('.$x->grade_level.')')->implode(', ') }}{{ $offGrade->count() > 3 ? ' and more' : '' }}. This is a {{ $c->grade_level }} class, and a class holds one grade. Open each learner and move them to a class of their own grade, or take them out of this class.</div></div>
+          <div class="help">@include('learner._badge-icon', ['icon' => 'warning-circle', 'class' => 'ico'])<div><b>{{ $offGrade->count() === 1 ? 'One learner is' : $offGrade->count().' learners are' }} in a different grade.</b> {{ $offGrade->take(3)->map(fn ($x) => $x->first_name.' ('.$x->grade_level.')')->implode(', ') }}{{ $offGrade->count() > 3 ? ' and more' : '' }}. Move them to their own grade, or remove them.</div></div>
         @endif
         <div class="toolbar">
           <div class="search">
@@ -140,10 +140,10 @@
           <div class="card empty-hero" style="box-shadow:none">
             <div class="empty-ico">@include('learner._badge-icon', ['icon' => 'users-three', 'class' => 'ico'])</div>
             <h2>Reading groups appear here</h2>
-            <p>{{ $nLearners === 0 ? 'Add learners to this class first.' : 'Learners are placed in a group once they finish their first reading check.' }} Groups are made automatically from each learner's reading level, so nobody has to sort them by hand.</p>
+            <p>{{ $nLearners === 0 ? 'Add learners to this class first.' : 'Groups need a first reading check.' }}</p>
           </div>
         @else
-          <div class="help">@include('learner._badge-icon', ['icon' => 'info', 'class' => 'ico'])<div><b>Made for you, changeable by you.</b> Groups come from each learner's latest reading, so they update as children improve. To move a learner to another class, open them from the Learners tab. Nothing is assigned until you press Assign.</div></div>
+          <div class="help">@include('learner._badge-icon', ['icon' => 'info', 'class' => 'ico'])<div><b>Groups update with each reading.</b> Nothing is assigned until you press Assign.</div></div>
           <div class="rg">
             @foreach (\App\Support\ReadingLevel::GROUPS as $key => $meta2)
               <div class="rgcol">
@@ -161,7 +161,7 @@
                     @forelse ($ins['suggestions'][$key] ?? [] as $sg)
                       @include('teacher._suggestion', ['s' => $sg, 'class' => $c, 'band' => $key, 'view' => 'groups'])
                     @empty
-                      <p class="pg-empty">None of your approved activities is short enough for this group, or they have all been given. Generate Easy activities for this grade and approve them, and they will be suggested here.</p>
+                      <p class="pg-empty">Nothing short enough. Generate Easy ones.</p>
                     @endforelse
                   @endif
                 @endif
@@ -169,9 +169,8 @@
             @endforeach
           </div>
         @endif
-        <p class="note body-only">Suggestions match the group's reading level and the skill the adaptive engine says is next.</p>
       </div>
-      <footer class="win-foot"><span class="note foot-only">Suggestions match the group's reading level and the skill the adaptive engine says is next.</span><button type="button" class="btn ghost small spacer" data-close>Close</button></footer>
+      <footer class="win-foot"><button type="button" class="btn ghost small spacer" data-close>Close</button></footer>
     </section>
 
     {{-- ---------- activities ---------- --}}
@@ -194,7 +193,7 @@
           @endif
         </div>
         @if ($nLearners === 0 && $canAssign)
-          <div class="help">@include('learner._badge-icon', ['icon' => 'info', 'class' => 'ico'])<div><b>This class has no learners yet, and you can still assign.</b> Activities you assign now reach each learner as soon as they join with their code. Nothing has to be repeated.</div></div>
+          <div class="help">@include('learner._badge-icon', ['icon' => 'info', 'class' => 'ico'])<div><b>No learners yet.</b> They get it when they join.</div></div>
         @endif
         @if ($ins['starter']->isNotEmpty() && $canAssign)
           <div class="sugg-h" style="margin-top:0">@include('learner._badge-icon', ['icon' => 'lightbulb', 'class' => 'ico']) Suggested for {{ $c->grade_level }}@if ($c->group_tag), {{ $c->group_tag }} focus @endif</div>
@@ -208,7 +207,7 @@
           <div class="card empty-hero" style="box-shadow:none">
             <div class="empty-ico">@include('learner._badge-icon', ['icon' => 'books', 'class' => 'ico'])</div>
             <h2>No activities yet</h2>
-            <p>{{ ! $canAssign ? 'Nothing was assigned to this class in that school year.' : 'Assign an approved activity and every learner in this class can read it.' }}</p>
+            <p>{{ ! $canAssign ? 'Nothing was assigned to this class in that school year.' : 'Assign one for the class to read.' }}</p>
           </div>
         @else
           <div class="alist">
@@ -268,7 +267,7 @@
         <div class="win-body">
           {{-- Scan: the camera reads each learner's QR code (on the parent's phone or the printed card) and adds them at once. --}}
           <div class="scan" data-scan data-scan-url="{{ route('teacher.classes.join-learner', $c) }}" data-done-url="{{ route('teacher.classes.index', ['school_year' => $c->school_year, 'open' => $c->id, 'tab' => 'learners']) }}" data-jsqr="{{ asset('vendor/jsQR-1.4.0.js') }}" data-class-name="{{ $c->name }}">
-            <p class="note" style="margin:0 0 12px">Scan each learner's QR code, on the parent's phone or on the printed card. Scan the whole class one after another: each child is added as soon as the code is read.</p>
+            <p class="note" style="margin:0 0 12px">Scan each QR code. Each child is added at once.</p>
             <div class="scan-actions">
               <button type="button" class="btn" data-scan-start>@include('learner._badge-icon', ['icon' => 'qr-code', 'class' => 'ico']) Scan QR codes</button>
               <label class="btn ghost small scan-photo">@include('learner._badge-icon', ['icon' => 'camera', 'class' => 'ico']) Use a photo of the code<input type="file" accept="image/*" capture="environment" class="sr" data-scan-photo></label>
@@ -293,15 +292,15 @@
           <form id="add-form-{{ $c->id }}" method="POST" action="{{ route('teacher.classes.join-learner', $c) }}" data-busy="Adding" data-check-url="{{ route('teacher.classes.check-learner', $c) }}">
             @csrf
             <input type="hidden" name="form" value="class"><input type="hidden" name="target_class_id" value="{{ $c->id }}"><input type="hidden" name="view" value="add">
-            <p class="note" style="margin:0 0 14px">Ask the parent for the Learner Code, like TB26-48293. Type only the last 5 characters (48293). Pasting the whole code works too. A learner can only be in one class at a time.</p>
+            <p class="note" style="margin:0 0 14px">Type the last 5 characters of the Learner Code (TB26-48293).</p>
             @php $gl = \App\Support\ClassLevel::general($c); @endphp
-            <div class="help">@include('learner._badge-icon', ['icon' => 'info', 'class' => 'ico'])<div><b>One class, one grade.</b> This is a {{ $c->grade_level }} class, so only {{ $c->grade_level }} learners can be added. A learner of another grade goes in a class of their own grade{{ count($tch->gradesAllowed()) > 1 ? ', and you can open one for each grade you handle' : '' }}.</div></div>
-            <p class="note" style="margin:0 0 14px">This class is taught at the {{ $gl['label'] }} level{{ $gl['source'] === 'grade' ? ' (the usual level for '.$c->grade_level.')' : ' (the middle level of its learners)' }}. Non-readers and readers are kept in separate classes. A learner who already reads at the Independent level cannot be added to a class taught at a lower level, even in the same grade. They belong in a class taught at a higher level.</p>
+            <div class="help">@include('learner._badge-icon', ['icon' => 'info', 'class' => 'ico'])<div><b>{{ $c->grade_level }} learners only.</b></div></div>
+            <p class="note" style="margin:0 0 14px">Class level: {{ $gl['label'] }}. Non-readers and readers stay apart.</p>
             <div class="field">
               <label for="code-{{ $c->id }}">Learner Code</label>
               <div class="codebox"><span class="pre">TB..-</span><input type="text" id="code-{{ $c->id }}" name="learner_code" data-af placeholder="48293" maxlength="10" autocomplete="off" spellcheck="false" value="{{ $isTarget && old('view') === 'add' ? old('learner_code') : '' }}"></div>
               {{-- What the server says about this code, as it is typed. The Add button stays off until it says yes; only Cancel works. --}}
-              <div class="codecheck" id="check-note-{{ $c->id }}" data-check-note role="status" aria-live="polite"><span data-check-text>Type the last 5 characters of the Learner Code. Add turns on when the code can be added to this class.</span><button type="button" class="btn ghost small" data-check-again hidden>Check again</button></div>
+              <div class="codecheck" id="check-note-{{ $c->id }}" data-check-note role="status" aria-live="polite"><span data-check-text>Type the last 5 characters.</span><button type="button" class="btn ghost small" data-check-again hidden>Check again</button></div>
               @if ($isTarget && old('view') === 'add') @error('learner_code')<span class="field-error" data-server-error>{{ $message }}</span>@enderror @endif
             </div>
           </form>
@@ -327,12 +326,12 @@
               <div class="field"><label for="es-{{ $c->id }}">Section</label><input type="text" id="es-{{ $c->id }}" name="section" value="{{ $editing ? old('section') : $c->section }}" required>@if ($editing) @error('section')<span class="field-error">{{ $message }}</span>@enderror @endif</div>
               @php $lockGrade = $nLearners > 0; @endphp
               <div class="field"><label for="eg-{{ $c->id }}">Grade level</label><select id="eg-{{ $c->id }}" name="grade_level" required @disabled($lockGrade)>@foreach (array_unique([...$tch->gradesAllowed(), $c->grade_level]) as $g)<option @selected(($editing ? old('grade_level') : $c->grade_level) === $g)>{{ $g }}</option>@endforeach</select>
-                @if ($lockGrade)<input type="hidden" name="grade_level" value="{{ $c->grade_level }}"><span class="fhint">A class holds one grade, so the grade cannot change while learners are in it.</span>@endif
+                @if ($lockGrade)<input type="hidden" name="grade_level" value="{{ $c->grade_level }}"><span class="fhint">Fixed while learners are in it.</span>@endif
                 @if ($editing) @error('grade_level')<span class="field-error">{{ $message }}</span>@enderror @endif
               </div>
               </div>
 
-            <div class="field"><label for="et-{{ $c->id }}">Focus group <span class="opt">optional</span></label><input type="text" id="et-{{ $c->id }}" name="group_tag" value="{{ $editing ? old('group_tag') : $c->group_tag }}"><span class="fhint">A label for what this class is working on. Give two classes the same focus to assign one activity to both at once. It does not sort learners: reading groups inside the class are made automatically from reading levels.</span></div>
+            <div class="field"><label for="et-{{ $c->id }}">Focus group <span class="opt">optional</span></label><input type="text" id="et-{{ $c->id }}" name="group_tag" value="{{ $editing ? old('group_tag') : $c->group_tag }}"><span class="fhint">Same focus, assign to both.</span></div>
           </form>
         </div>
         <footer class="win-foot">
@@ -352,9 +351,9 @@
         </header>
         <div class="win-body">
           <ul class="erase-list">
-            <li>The class moves to Archived. Readings, activities and history are kept.</li>
+            <li>Moves to Archived. Nothing is deleted.</li>
             @if ($archLearners > 0)<li>{{ $archLearners === 1 ? 'The learner leaves' : 'The '.$archLearners.' learners leave' }} the class. Their accounts and readings stay, and their parents are told.</li>@endif
-            <li>Restore brings the class back. Add the learners again with their codes.</li>
+            <li>Restore it later, without learners.</li>
           </ul>
           <form id="archive-form-{{ $c->id }}" method="POST" action="{{ route('teacher.classes.archive', $c) }}" data-busy="Archiving" autocomplete="off">@csrf</form>
         </div>
@@ -392,7 +391,7 @@
         </header>
         <div class="win-body">
           @if ($movedUp)
-            <div class="help good">@include('learner._badge-icon', ['icon' => 'trend-up', 'class' => 'ico'])<div><b>{{ $l->first_name }} moved up to the {{ $movedUp['toLabel'] }} level.</b> {{ $l->first_name }} improved from {{ $movedUp['fromLabel'] }} on {{ $movedUp['at']->format('M j') }}, after repeated strong readings. {{ $l->first_name }} stays in {{ $c->name }}, because a class is a grade and a child's reading level never moves them out of it. {{ $l->first_name }} now reads with the {{ $movedUp['toLabel'] }} reading group, so activities given to that group reach {{ $l->first_name }} from now on. Anything given to the whole class or to {{ $l->first_name }} directly still reaches them.</div></div>
+            <div class="help good">@include('learner._badge-icon', ['icon' => 'trend-up', 'class' => 'ico'])<div><b>{{ $l->first_name }} moved up to the {{ $movedUp['toLabel'] }} level.</b> From {{ $movedUp['fromLabel'] }}, {{ $movedUp['at']->format('M j') }}.</div></div>
           @endif
           @if ($childGradeOff && ! $past)
             <div class="help">@include('learner._badge-icon', ['icon' => 'warning-circle', 'class' => 'ico'])<div><b>{{ $l->first_name }} is in {{ $l->grade_level }}, and {{ $c->name }} is a {{ $c->grade_level }} class.</b> A class holds one grade. @if ($moveTo->isNotEmpty())Move {{ $l->first_name }} to a {{ $l->grade_level }} class below.@else Open a {{ $l->grade_level }} class (Classes, New class) and move {{ $l->first_name }} into it.@endif You can also take {{ $l->first_name }} out of this class below.</div></div>
@@ -525,7 +524,7 @@
               </div>
             @endif
             <div class="block"><span class="eyebrow">Take {{ $l->first_name }} out of this class</span>
-              <p class="note">{{ $l->first_name }} is not deleted. Only the link to {{ $c->name }} ends, and {{ $l->first_name }}'s readings stay.</p>
+              <p class="note">The account and readings stay.</p>
               <div style="margin-top:8px"><button type="button" class="btn small ghost danger" data-goto="remove-{{ $l->id }}">@include('learner._badge-icon', ['icon' => 'user-minus', 'class' => 'ico']) Remove from class</button></div>
             </div>
           @endunless

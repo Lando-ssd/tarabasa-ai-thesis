@@ -17,7 +17,6 @@
 <div class="head">
   <div>
     <h1>Activities</h1>
-    <p class="sub">New drafts wait in To review. Place each one in the level it belongs to. Everything approved is in My activities.</p>
   </div>
   <div class="head-actions">
     {{-- What is left to write with: the plan's generations this week (sharing adds none), set by TeacherPlanService::allowance. --}}
@@ -33,7 +32,7 @@
 @if ($locked)
   <div class="alert amber" style="padding:10px 16px">
     <span class="alert-ico" style="width:36px;height:36px;font-size:20px">@include('learner._badge-icon', ['icon' => 'lock-simple', 'class' => 'ico'])</span>
-    <div><b style="font-size:19px">Sorting, editing, rejecting and assigning are locked</b><span class="d">@if (config('plans.required'))They unlock once your license is verified and you have a plan. You can still read your drafts.@else They unlock when your school verification is approved. You can still generate and read your drafts.@endif</span></div>
+    <div><b style="font-size:19px">Sorting, editing, rejecting and assigning are locked</b><span class="d">@if (config('plans.required'))Needs a verified license and a plan.@else Needs an approved school check.@endif</span></div>
   </div>
 @endif
 
@@ -52,6 +51,7 @@
 
 <div id="actMain" data-url="{{ route('teacher.activities.index') }}">@include('teacher.activities._main')</div>
 <script type="application/json" id="actState">@json($state)</script>
+@if (session('open_window'))<span data-auto-window="{{ session('open_window') }}" hidden></span>@endif
 @endsection
 
 @push('dialogs')

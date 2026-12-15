@@ -132,6 +132,8 @@ export type ReadingOutcome =
       extraWordsSaid: string[];
       wordsToPractice: number | null;
       wordCounts: { right: number; total: number; notSure: number } | null;
+      /** Position in `wordBreakdown` to picture address, for an activity of single words. */
+      wordPictures?: WordPictureList;
       comprehension: {
         correctCount: number;
         totalCount: number;
@@ -141,12 +143,16 @@ export type ReadingOutcome =
     };
 
 /** A story on the shelf: one the child really read. Times read and the last day, never a percentage. */
-export type Book = { id: number; title: string; wordCount: number | null; timesRead: number; lastRead: string | null };
+/** `picture` is the story's one picture, worn as a sticker on the shelf. */
+export type Book = { id: number; title: string; wordCount: number | null; timesRead: number; lastRead: string | null; picture?: string | null };
 
 /** A story of "Books for you": read for fun, nothing saved. */
-export type LibraryBook = { slug: string; grade: string; title: string; lines: string[] };
+export type LibraryBook = { slug: string; grade: string; title: string; lines: string[]; cover?: string | null };
 
-export type BookDetail = { id: number; title: string; instructions: string | null; passageText: string; wordCount: number | null };
+export type BookDetail = { id: number; title: string; instructions: string | null; passageText: string; wordCount: number | null; picture?: string | null };
+
+/** The server sends a list when every word has a picture and an object when only some do. Both read the same way. */
+export type WordPictureList = Record<number, string> | string[];
 
 /** A free re-read: feedback only. Nothing is saved, so there are no points and no level here. */
 export type RereadOutcome =
@@ -158,6 +164,7 @@ export type RereadOutcome =
       extraWordsSaid: string[];
       wordsToPractice: number | null;
       wordCounts: { right: number; total: number; notSure: number } | null;
+      wordPictures?: WordPictureList;
     };
 
 /** What the Games screen needs from the server. */
@@ -285,6 +292,8 @@ export type ActivityDetail = {
   wordCount: number | null;
   /** Questions and their choices only. The right answer never leaves the server. */
   quizQuestions: { question: string; choices: string[] }[];
+  /** The story's one picture, or null. Shown while listening and practising, never on the counted reading. */
+  picture?: string | null;
   practice: { triesLeft: number; startAt: 'listen' | 'try' | 'real' };
 };
 
@@ -554,7 +563,6 @@ export type TeacherSignUp = {
   password: string;
   password_confirmation: string;
   school_name: string;
-  employee_id: string;
   contact_number?: string;
   grades_mode: 'single' | 'multi';
   grades_handled: string[];
@@ -562,7 +570,7 @@ export type TeacherSignUp = {
   accepts_terms: boolean;
 };
 
-export type ParentSignUp = Omit<TeacherSignUp, 'school_name' | 'employee_id' | 'contact_number' | 'grades_mode' | 'grades_handled'>;
+export type ParentSignUp = Omit<TeacherSignUp, 'school_name' | 'contact_number' | 'grades_mode' | 'grades_handled'>;
 
 const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
@@ -889,7 +897,14 @@ export type ActivityList = {
 /** `reason` is 'grade' when it is blocked because it is another grade (a class only gets activities of its own grade), otherwise it is about length. */
 export type Fit = { verdict: 'ok' | 'caution' | 'blocked' | 'unknown'; note: string | null; reason?: string | null };
 
+/** The picture part of one activity (teacher): a story's one picture, or whether single words show pictures after reading. */
+export type ActivityPicture =
+  | { kind: 'story'; word: string | null; url: string | null; note: string | null; options: { word: string; url: string }[]; canChange: boolean }
+  | { kind: 'words'; on: boolean; hasPictures: boolean; strip: string[]; canChange: boolean };
+
 export type ActivityPage = ActivityRow & {
+  /** Missing on an older server, and null for a kind of activity with no picture. */
+  picture?: ActivityPicture | null;
   instructions: string;
   competency: string | null;
   topic: string | null;
@@ -1322,6 +1337,8 @@ export const teacherActivities = (query: { status?: ActivityStatus; tier?: Level
 
 export const teacherActivity = (id: number) => request<ActivityPage>(`/api/teacher/activities/${id}`);
 
+export const setActivityPicture = (id: number, body: { picture?: string; word_pictures?: boolean }) =>
+  request<{ message: string }>(`/api/teacher/activities/${id}/picture`, json(body));
 export const placeActivity = (id: number, level: Level | 'reject') => request<PlaceResult>(`/api/teacher/activities/${id}/place`, json({ level }));
 
 export const restoreActivity = (id: number) => request<{ message: string; activity: ActivityRow }>(`/api/teacher/activities/${id}/restore`, json({}));

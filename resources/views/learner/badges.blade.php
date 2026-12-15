@@ -94,7 +94,7 @@
       var e = idxs.filter(function (i) { return !!BDG[i].earned; }).length;
       html += '<div class="bdg-section-title">' + c[1] + '<small>' + e + ' of ' + idxs.length + '</small></div><div class="bdg-grid">' + idxs.map(bdgTile).join('') + '</div>';
     });
-    document.getElementById('bdgGridHost').innerHTML = html || '<p class="pg-sub" style="margin-top:24px">No badges here yet. Keep reading!</p>';
+    document.getElementById('bdgGridHost').innerHTML = html || '<p class="pg-sub" style="margin-top:24px">Keep reading!</p>';
   }
 
   function openBadge(i) {

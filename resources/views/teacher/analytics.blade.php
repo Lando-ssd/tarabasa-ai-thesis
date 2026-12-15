@@ -26,7 +26,6 @@
 <div class="head">
   <div>
     <h1>Analytics</h1>
-    <p class="sub">{{ $mode === 'overview' ? 'How your classes are reading. Open a learner or a group for detail.' : 'How your learners are reading, one learner or one group at a time.' }}</p>
   </div>
   <div class="chips" role="group" aria-label="View">
     <a class="chip plain" href="{{ route('teacher.analytics.index') }}" aria-pressed="{{ $mode === 'overview' ? 'true' : 'false' }}">Overview</a>
@@ -94,9 +93,9 @@
     <div class="split">
       <div class="card">
         <p class="card-title">Reading levels</p>
-        <p class="card-sub">Where all {{ $o['learners']->count() }} {{ $o['learners']->count() === 1 ? 'learner is' : 'learners are' }} now (Phil-IRI levels).</p>
+        <p class="card-sub">Phil-IRI levels</p>
         @if ($o['checked'] === 0)
-          <p class="note">Nobody has finished the first reading check yet, so there are no levels to show.</p>
+          <p class="note">No first checks yet.</p>
         @else
           <div class="dist" role="img" aria-label="Reading levels: {{ collect($bandRows)->map(fn ($r) => $o['bands'][$r[0]].' '.$r[1])->implode(', ') }}">
             @foreach ($bandRows as [$key, $label, $cls])
@@ -106,12 +105,11 @@
           <div class="mixkey">
             @foreach ($bandRows as [$key, $label, $cls])<span class="k{{ substr($cls, 1) }}">{{ $o['bands'][$key] }} {{ $label }}</span>@endforeach
           </div>
-          @if ($o['bands']['unchecked'] > 0)<p class="note" style="margin:8px 0 0">{{ $o['bands']['unchecked'] }} {{ $o['bands']['unchecked'] === 1 ? 'learner has' : 'learners have' }} not finished the first reading check.</p>@endif
+          @if ($o['bands']['unchecked'] > 0)<p class="note" style="margin:8px 0 0">{{ $o['bands']['unchecked'] }} not checked yet.</p>@endif
         @endif
       </div>
       <div class="card">
         <p class="card-title">Words missed most {{ $periodWord }}</p>
-        <p class="card-sub">From the learners' own readings.</p>
         @if ($o['missedWords']->isEmpty())
           <p class="note">No missed words {{ $periodWord }}.</p>
         @else
@@ -130,9 +128,8 @@
 
     <div class="card" style="margin-top:14px">
       <p class="card-title">Assigned activities</p>
-      <p class="card-sub">What each assignment produced. This is where reports show up.</p>
       @if ($o['assignments']->isEmpty())
-        <p class="note">Nothing has been assigned to {{ $classChoice ? 'this class' : 'your classes' }} yet. Assign an activity from Activities or from a class.</p>
+        <p class="note">Nothing assigned yet.</p>
       @else
         <table class="rep">
           <thead><tr><th>Activity</th><th>For</th><th>Done</th><th>Average</th></tr></thead>
@@ -154,7 +151,7 @@
     @if ($o['outcomes']->isNotEmpty())
       <div class="card" style="margin-top:14px">
         <p class="card-title">Did the class activities help?</p>
-        <p class="card-sub">Activities you wrote with "For a class", against your general activities, for the same children. A signal to watch, not proof.</p>
+        <p class="card-sub">"For a class" against general ones. A signal, not proof.</p>
         @foreach ($o['outcomes'] as $oc)
           <div class="oc-row">
             <div class="oc-top"><b>{{ $oc['className'] }}</b>
@@ -230,7 +227,7 @@
     <div class="card" style="margin-top:14px; padding:14px 20px">
       <div class="eyebrow">@include('learner._badge-icon', ['icon' => 'lightbulb', 'class' => 'ico']) How {{ $l->first_name }} misses words</div>
       @if (empty($pat['top']))
-        <p class="note" style="margin:6px 0 0">{{ $pat['readings'] < \App\Support\ErrorPatterns::MIN_READINGS ? 'A pattern shows after about '.\App\Support\ErrorPatterns::MIN_READINGS.' readings ('.$pat['readings'].' so far).' : 'No clear pattern yet: the missed words are of different kinds.' }}</p>
+        <p class="note" style="margin:6px 0 0">{{ $pat['readings'] < \App\Support\ErrorPatterns::MIN_READINGS ? 'A pattern shows after about '.\App\Support\ErrorPatterns::MIN_READINGS.' readings ('.$pat['readings'].' so far).' : 'No clear pattern yet.' }}</p>
       @else
         @php $top = $pat['top'][0]; $cat = \App\Support\ErrorPatterns::CATEGORIES[$top['key']]; @endphp
         <p class="headline" style="margin:6px 0 4px">{{ $l->first_name }} {{ $cat['teacher'] }}.@if ($pat['early']) <span class="note">(Early: based on {{ $pat['readings'] }} readings.)</span>@endif</p>
@@ -254,7 +251,7 @@
       <div class="split">
         <div class="card">
           <p class="card-title">Accuracy trend</p>
-          <p class="card-sub">Each dot is one reading, oldest to newest.</p>
+          <p class="card-sub">Oldest to newest</p>
           <div class="chart-wrap">
             <svg viewBox="0 0 {{ $W }} {{ $H }}" role="img" aria-label="Accuracy trend, {{ $n }} readings, latest {{ $points->last() }} percent">
               @foreach ([0, 25, 50, 75, 100] as $g)

@@ -9,14 +9,18 @@
   direction and the words (or letters); the clay orange mic and stop buttons sit
   under it. Same look as the intro and the "Great job" screens.
 
-  Expects: $pageTitle, $prompt, $recordAction, $learner.
+  What to do is ONE highlighted word ($cueWord: "Read" or "Say") with a speaker that says the whole sentence; a child who
+  cannot read yet is never given a sentence of instructions to read.
+
+  Expects: $pageTitle, $prompt (the sentence the speaker says), $recordAction, $learner.
   Words to read, one of: $passageText (a passage; shows the text size control) or
     $letters (array of ['upper','lower'], shown as big tiles).
   Optional:
     $eyebrow            small label above Tara ("Passage 2", an activity title)
     $dotsDone,$dotsTotal, $dotsCurrent   progress dots (the reading check)
     $pill               a small note under the label ("Free practice ...")
-    $micLabel,$doneLabel wording for the shared recording widget
+    $cueWord            the word shown for $prompt ("Read" when not given)
+    $micSay             one more sentence the speaker says after $prompt (how to use the microphone)
     $backHref,$backLabel a quiet link at the bottom
     $quizQuestions      comprehension questions, asked after the recording and
                         submitted with it (see the script at the bottom)
@@ -105,9 +109,7 @@
   @media (min-width:700px){ .panel{ padding:38px 36px 32px; border-radius:34px; } }
 
   .panel-head{ display:flex; flex-direction:column; align-items:center; gap:12px; margin-bottom:18px; text-align:center; }
-  .prompt{ margin:0; font:600 22px/1.25 var(--font-game); color:#2f455b; }
   @media (min-width:700px){
-    .prompt{ font-size:26px; }
     .panel-head.has-control{ flex-direction:row; justify-content:space-between; text-align:left; gap:20px; }
   }
   .panel-head .font-control{ margin:0; }
@@ -118,6 +120,25 @@
     text-align:left; overflow-wrap:break-word; word-break:break-word; transition:font-size .15s ease;
   }
   @media (min-width:700px){ .passage-card{ padding:26px 30px; border-radius:26px; } }
+
+  /* ---- the picture of a story: above the words on a phone, beside them on a wide screen ---- */
+  .passage-card.has-pic{ display:flex; flex-direction:column; align-items:center; gap:12px; }
+  .pc-words{ width:100%; min-width:0; }
+  .act-pic{ width:112px; height:112px; flex:none; object-fit:contain; }
+  @media (max-width:699px) and (max-height:700px){ .act-pic{ width:76px; height:76px; } }
+  @media (min-width:700px){ .passage-card.has-pic{ flex-direction:row; gap:28px; } .act-pic{ width:176px; height:176px; } .passage-card.has-pic .pc-words{ flex:1; width:auto; } }
+  .pic-credit{ margin:8px 0 0; text-align:right; font:500 13px/1.3 var(--font-game); color:#66798c; }
+  /* A phone is short, and with a picture the story and the big button must still fit one screen: Tara steps aside, and in
+     the panel with the microphone under it the picture sits small beside the words instead of above them. */
+  @media (max-width:699px) and (max-height:900px){
+    .with-pic .peek{ display:none; }
+    .wrap.with-pic{ margin-top:-12px; }
+    .with-pic .rec-area{ margin-top:12px; }
+    .with-pic #noCountNote{ display:none !important; }
+    .with-pic #mainPanel .passage-card.has-pic{ display:block; }
+    .with-pic #mainPanel .act-pic{ float:right; width:72px; height:72px; margin:0 0 4px 10px; }
+    .with-pic #mainPanel .pc-words{ width:auto; }
+  }
 
   /* ---- the letters rung: six big tiles, in reading order ---- */
   .letters{ display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin:0; padding:0; list-style:none; }
@@ -260,7 +281,7 @@
 <body>
 {{-- The read-aloud helpers load first: the warm-up and the practice stage use them as they start. --}}
 @include('partials.speak')
-<div class="wrap">
+<div class="wrap {{ ! empty($picture) ? 'with-pic' : '' }}">
   @if (! empty($eyebrow) || isset($dotsTotal) || ! empty($pill) || ! empty($warmup) || ! empty($practice))
     <div class="progress-wrap">
       @if (! empty($eyebrow) || ! empty($warmup))
@@ -277,7 +298,7 @@
         <div class="pill-note">{{ $pill }}</div>
       @endif
       {{-- Shown while a stage does not count (the warm-up word, the practice tries). --}}
-      <div class="pill-note" id="noCountNote" hidden>Practice. This one does not count.</div>
+      <div class="pill-note" id="noCountNote" hidden>Practice</div>
     </div>
   @endif
 
@@ -288,10 +309,7 @@
       {{-- The warm-up: one easy word, a microphone check on this device. Nothing is recorded or sent. --}}
       <div id="warmStage">
         <div class="panel-head">
-          <div class="prompt-row">
-            <p class="prompt">{{ ! empty($warmupLetters) ? 'Say this letter out loud.' : 'Say this word out loud.' }}</p>
-            <button type="button" class="speak-btn" data-speak="{{ ! empty($warmupLetters) ? 'Say this letter out loud.' : 'Say this word out loud.' }}" aria-label="Hear the directions"><svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="{{ asset('icons/badges.svg') }}#ph-speaker-high"></use></svg></button>
-          </div>
+          @include('learner._cue', ['cueWord' => 'Say', 'cueIcon' => 'microphone', 'cueSay' => ! empty($warmupLetters) ? 'Say this letter out loud. Tap the mic, then say the letter.' : 'Say this word out loud. Tap the mic, then say the word.'])
         </div>
         <div class="passage-card warm-word">{{ ! empty($warmupLetters) ? 'A a' : 'sun' }}</div>
       </div>
@@ -299,10 +317,7 @@
     <div id="realStage" @if (! empty($warmup) || (! empty($practice) && ($practice['startAt'] ?? 'listen') !== 'real')) hidden @endif>
     @if (! empty($letters))
       <div class="panel-head">
-        <div class="prompt-row">
-          <p class="prompt">{{ $prompt }}</p>
-          <button type="button" class="speak-btn" data-speak="{{ $prompt }}" aria-label="Hear the directions"><svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="{{ asset('icons/badges.svg') }}#ph-speaker-high"></use></svg></button>
-        </div>
+        @include('learner._cue', ['cueWord' => $cueWord ?? 'Read', 'cueIcon' => ($cueWord ?? 'Read') === 'Say' ? 'microphone' : 'book-open', 'cueSay' => trim($prompt.' '.($micSay ?? ''))])
       </div>
       <ul class="letters {{ count($letters) >= 8 ? 'ten' : '' }}" aria-label="Letters to name">
         @foreach ($letters as $letter)
@@ -311,13 +326,16 @@
       </ul>
     @else
       <div class="panel-head has-control">
-        <div class="prompt-row">
-          <p class="prompt">{{ $prompt }}</p>
-          <button type="button" class="speak-btn" data-speak="{{ $prompt }}" aria-label="Hear the directions"><svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="{{ asset('icons/badges.svg') }}#ph-speaker-high"></use></svg></button>
-        </div>
+        @include('learner._cue', ['cueWord' => $cueWord ?? 'Read', 'cueIcon' => ($cueWord ?? 'Read') === 'Say' ? 'microphone' : 'book-open', 'cueSay' => trim($prompt.' '.($micSay ?? ''))])
         @include('learner._reading-font-control', ['initialStep' => $learner->effectiveReadingFontStep()])
       </div>
-      <div class="passage-card">{{ $passageText }}</div>
+      @if (! empty($picture))
+        {{-- With the practice stage the picture shows on "Your turn" only, never on "Read for real" (the stage script decides). --}}
+        <div class="passage-card has-pic"><img class="act-pic" data-act-pic="reading" src="{{ $picture }}" alt="Picture for this story" @if (! empty($practice)) hidden @endif><div class="pc-words">{{ $passageText }}</div></div>
+        <p class="pic-credit" data-act-pic="reading" @if (! empty($practice)) hidden @endif>Pictures: Mulberry Symbols (CC BY-SA 4.0)</p>
+      @else
+        <div class="passage-card">{{ $passageText }}</div>
+      @endif
     @endif
     </div>
   </div>
@@ -327,12 +345,12 @@
     <div class="rec-area" id="warmArea">
       <div class="mic-zone">
         <button type="button" class="mic-btn" id="warmMic" aria-label="Tap the microphone and say the word"><svg viewBox="0 0 24 24" fill="none"><rect x="9" y="3" width="6" height="12" rx="3" fill="#fff"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></button>
-        <p class="mic-label" id="warmLabel">{{ ! empty($warmupLetters) ? 'Tap the mic, then say the letter.' : 'Tap the mic, then say the word.' }}</p>
+        <p class="mic-label" id="warmLabel">Tap</p>
       </div>
       <p class="warm-result" id="warmResult" aria-live="polite"></p>
       <div class="stage-actions">
-        <button type="button" class="big-btn" id="warmGo" hidden>Start reading</button>
-        <button type="button" class="skip-link" id="warmSkip">Skip this part</button>
+        <button type="button" class="big-btn" id="warmGo" hidden>Start</button>
+        <button type="button" class="skip-link" id="warmSkip">Skip</button>
       </div>
     </div>
   @endif
@@ -347,15 +365,11 @@
       <div class="note-banner danger">{{ $errors->first() ?: session('error') }}</div>
     @endif
 
-    @include('learner._recording-widget', array_filter([
-      'recordAction' => $recordAction,
-      'micLabel' => $micLabel ?? null,
-      'doneLabel' => $doneLabel ?? null,
-    ], fn ($value) => $value !== null))
+    @include('learner._recording-widget', ['recordAction' => $recordAction])
 
     @if (! empty($quizQuestions))
       <div class="step" id="stepComprehensionQuiz">
-        <p class="quiz-title">Now let's see what you remember!</p>
+        <div class="quiz-title">@include('learner._cue', ['cueWord' => 'Answer', 'cueIcon' => 'list-checks', 'cueSay' => "Now let's see what you remember!"])</div>
         @foreach ($quizQuestions as $i => $q)
           <div class="quiz-question">
             <p>{{ $q['question'] }}</p>
@@ -367,8 +381,8 @@
             @endforeach
           </div>
         @endforeach
-        <p class="quiz-note" id="quizNote">Please answer every question first!</p>
-        <button type="button" class="big-btn" id="quizSubmitBtn">Submit My Answers</button>
+        <p class="quiz-note" id="quizNote">Answer all</p>
+        <button type="button" class="big-btn" id="quizSubmitBtn">Send</button>
       </div>
     @endif
 
@@ -428,19 +442,25 @@
     document.getElementById('warmSkip').addEventListener('click', finish);
     go.addEventListener('click', finish);
 
+    // What happened, in two or three words on the screen and said in full.
+    function tell(word, sentence) {
+      result.textContent = word;
+      if (window.tbSpeak) { window.tbSpeak(sentence); }
+    }
+
     var busy = false;
     mic.addEventListener('click', function () {
       if (busy) { return; }
       busy = true;
       result.textContent = ''; result.className = 'warm-result'; go.hidden = true;
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        busy = false; result.textContent = 'This device cannot use the microphone here. You can skip this part.'; return;
+        busy = false; tell('No mic here', 'This device cannot use the microphone here. You can skip this part.'); return;
       }
       navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
         var Ctx = window.AudioContext || window.webkitAudioContext, ctx = new Ctx(), src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser();
         an.fftSize = 1024; src.connect(an);
         var buf = new Uint8Array(an.fftSize), loud = 0, t0 = Date.now();
-        mic.classList.add('listening'); micLabel.textContent = 'Listening...';
+        mic.classList.add('listening'); micLabel.textContent = 'Listening';
         var timer = setInterval(function () {
           an.getByteTimeDomainData(buf);
           var sum = 0; for (var i = 0; i < buf.length; i++) { var v = (buf[i] - 128) / 128; sum += v * v; }
@@ -452,12 +472,12 @@
           try { ctx.close(); } catch (e) {}
           mic.classList.remove('listening'); micLabel.textContent = warmDefault;
           busy = false;
-          if (loud >= 3) { result.textContent = 'I heard you! Your microphone works.'; result.className = 'warm-result good'; go.hidden = false; }
-          else { result.textContent = 'I did not hear anything. Check that the microphone is on, then tap it and try again.'; }
+          if (loud >= 3) { tell('I heard you!', 'I heard you! Your microphone works.'); result.className = 'warm-result good'; go.hidden = false; }
+          else { tell('Try again', 'I did not hear anything. Check that the microphone is on, then tap it and try again.'); }
         }, 150);
       }).catch(function () {
         busy = false;
-        result.textContent = 'Tara needs the microphone to hear you. Ask a grown up to allow it, or skip this part.';
+        tell('Ask a grown up', 'Tara needs the microphone to hear you. Ask a grown up to allow it, or skip this part.');
       });
     });
   })();

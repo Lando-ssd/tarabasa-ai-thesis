@@ -130,7 +130,7 @@ export function Activities({ active, refreshKey, onOpen, onGenerate, onLoaded }:
             ) : null}
 
             {data.locked ? (
-              <Banner tone="amber" icon="info" title="Placing and giving out open once you are approved" text="You can read your activities now. Writing new ones opens with a verified license and a plan." />
+              <Banner tone="amber" icon="info" title="Opens once you are approved" text="Needs a verified license and a plan." />
             ) : null}
 
             {undo ? (
@@ -175,11 +175,11 @@ export function Activities({ active, refreshKey, onOpen, onGenerate, onLoaded }:
 
 function Empty({ status, filtered }: { status: api.ActivityStatus; filtered: boolean }) {
   const text = filtered
-    ? 'No activities match. Clear the search or the level.'
+    ? 'No activities match.'
     : status === 'Draft'
-      ? 'Nothing to review. Write new activities and they will wait here.'
+      ? 'New drafts wait here.'
       : status === 'Approved'
-        ? 'No approved activities yet. Place a draft in a level to approve it.'
+        ? 'Placed drafts show here.'
         : 'Nothing has been rejected.';
   return <P style={{ textAlign: 'center', paddingVertical: space[16] }}>{text}</P>;
 }
@@ -203,7 +203,7 @@ function DraftCard({ row, locked, busy, onOpen, onPlace }: { row: api.ActivityRo
       </Pressable>
       {locked ? null : (
         <>
-          <Small>{row.aiLevel ? `The AI suggests ${row.aiLevel}. Put it where you think it belongs.` : 'Put it in the level where it belongs.'}</Small>
+          <Small>{row.aiLevel ? `AI suggests ${row.aiLevel}. You decide.` : 'Pick a level.'}</Small>
           <View style={st.levels}>
             {(['Easy', 'Medium', 'Hard'] as api.Level[]).map((level) => (
               <LevelButton key={level} label={level} suggested={row.aiLevel === level} disabled={busy} onPress={() => onPlace(level)} tone={LEVEL_TONE[level]} />
@@ -293,7 +293,7 @@ export function GenerationNotice({ generation, onChanged }: { generation: api.Ge
         tone="blue"
         icon="sparkle"
         title={`Writing ${status.total} ${status.total === 1 ? 'activity' : 'activities'} (${status.summary})`}
-        text={`${clock(elapsed)} so far. This takes about 2 minutes. You can leave this screen. It keeps working.`}
+        text={`${clock(elapsed)} so far. About 2 minutes. You can leave.`}
       />
     );
   }

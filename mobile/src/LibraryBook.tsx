@@ -1,10 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Dimensions, StyleSheet, Text, View } from 'react-native';
 import type * as api from './api';
 import { playLine, prepareVoice, stopAll } from './speech';
 import { Btn, H1, Screen, Small } from './ui';
+import { Speak } from './Cue';
+import { Pic } from './Pic';
 import { colors, fonts, space } from './theme';
-import { s } from './scale';
+import { K, s, SHORT_HEIGHT } from './scale';
+
+/**
+ * How tall the big cover may be (in design units) with the whole story and both buttons still on one screen. About 25 letters fit
+ * on a row of the story, and everything that is not story takes about 300 units.
+ */
+function coverRoom(lines: string[]): number {
+  const rows = lines.reduce((sum, text) => sum + Math.ceil(text.length / 25), 0);
+  const left = Dimensions.get('window').height / K - (300 + rows * 32 + lines.length * 4);
+  return Math.min(120, Math.floor(left) - 8);
+}
 
 /**
  * One story of "Books for you", as on the website: the child reads it for fun and may have the phone read it aloud, one line at a
@@ -13,6 +25,9 @@ import { s } from './scale';
 export function LibraryBook({ book, onExit }: { book: api.LibraryBook; onExit: () => void }) {
   const [line, setLine] = useState(-1);
   const run = useRef(0);
+  // A short story gets its cover on top; a long one gets a small cover beside the grade, so it is never pushed off the screen.
+  const room = SHORT_HEIGHT ? 0 : coverRoom(book.lines);
+  const big = room >= 64;
 
   useEffect(() => {
     void prepareVoice();
@@ -48,12 +63,17 @@ export function LibraryBook({ book, onExit }: { book: api.LibraryBook; onExit: (
       footer={
         <View style={{ gap: space[8] }}>
           <Btn label={line < 0 ? 'Read to me' : 'Stop'} icon="speaker-high" onPress={line < 0 ? readToMe : stop} />
-          <Btn label="Back to my shelf" tone="ghost" compact onPress={onExit} />
+          <Btn label="Back" tone="ghost" compact onPress={onExit} />
         </View>
       }
     >
+      {book.cover && big ? <Pic uri={book.cover} width={s(room * 1.5)} height={s(room)} style={styles.art} /> : null}
       <H1>{book.title}</H1>
-      <Small>{`${book.grade}. Read it for fun. Nothing is saved.`}</Small>
+      <View style={styles.head}>
+        <Small>{book.grade}</Small>
+        <Speak text="Read it for fun. Nothing is saved." />
+        {book.cover && !big ? <Pic uri={book.cover} width={s(66)} height={s(44)} style={styles.thumb} /> : null}
+      </View>
       <View style={styles.page}>
         {book.lines.map((text, i) => (
           <Text key={text} maxFontSizeMultiplier={1.2} style={[styles.line, i === line && styles.on]}>
@@ -66,6 +86,9 @@ export function LibraryBook({ book, onExit }: { book: api.LibraryBook; onExit: (
 }
 
 const styles = StyleSheet.create({
+  art: { alignSelf: 'center', borderRadius: s(16), overflow: 'hidden', marginBottom: space[8] },
+  thumb: { marginLeft: 'auto', borderRadius: s(8), overflow: 'hidden' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space[10] },
   page: { marginTop: space[12], backgroundColor: colors.white, borderWidth: 2, borderColor: colors.line, borderRadius: s(18), padding: space[12], gap: space[4] },
   line: { fontFamily: fonts.ui, fontSize: s(20), lineHeight: s(32), color: colors.ink, borderRadius: s(8), paddingHorizontal: space[6] },
   on: { backgroundColor: colors.orangeSoft },

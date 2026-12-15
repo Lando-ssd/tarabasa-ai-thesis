@@ -131,9 +131,9 @@ export function Generate({ onBack, onStarted }: Props) {
           </View>
 
           {noCredits ? (
-            <Banner tone="amber" icon="info" title={o.locked ? 'Writing activities is locked' : 'No generations left this week'} text={o.locked ? 'It opens once your license is verified and you have a plan.' : 'They refill every Monday. Sharing an activity does not add more.'} />
+            <Banner tone="amber" icon="info" title={o.locked ? 'Writing activities is locked' : 'No generations left this week'} text={o.locked ? 'Needs a verified license and a plan.' : 'They refill every Monday.'} />
           ) : null}
-          {running ? <Banner tone="blue" icon="sparkle" title="Your last request is still being written" text="Wait for it to finish, then ask for more." /> : null}
+          {running ? <Banner tone="blue" icon="sparkle" title="Still writing" text="Ask again when it finishes." /> : null}
 
           <Section title="Grade">
             {oneGrade ? (
@@ -198,7 +198,7 @@ export function Generate({ onBack, onStarted }: Props) {
             <>
               <Field label="Topic (optional)" value={topic} onChangeText={setTopic} placeholder="e.g. Animals" maxLength={200} error={errors.topic} />
               <Field label="Notes for the AI (optional)" value={notes} onChangeText={setNotes} lines={2} maxLength={1000} error={errors.teacher_notes} />
-              <Small>Do not type a child's name. This text is sent to an AI service.</Small>
+              <Small>No child names. This goes to an AI service.</Small>
             </>
           ) : (
             <TextLink label="Add a topic or notes" onPress={() => setMore(true)} />

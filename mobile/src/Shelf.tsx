@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as api from './api';
 import { Animation, Btn, Busy, H1, Icon, Notice, P, Screen, Small } from './ui';
+import { Speak } from './Cue';
+import { Pic } from './Pic';
 import { colors, fonts, space } from './theme';
 import { s } from './scale';
 
@@ -46,8 +48,11 @@ export function Shelf({ onOpen, onStory, onFindStory }: { onOpen: (id: number) =
 
   return (
     <Screen withTabBar>
-      <H1>My Shelf</H1>
-      {books && books.length > 0 ? <Small>{books.length === 1 ? '1 story you have read' : `${books.length} stories you have read`}</Small> : null}
+      <View style={styles.head}>
+        <H1>My Shelf</H1>
+        <Speak text="Read a book again any time. It is free practice. No points and no streak changes." />
+      </View>
+      {books && books.length > 0 ? <Small>{books.length === 1 ? '1 book' : `${books.length} books`}</Small> : null}
 
       {error ? (
         <View style={{ gap: space[12], marginTop: space[16] }}>
@@ -59,7 +64,10 @@ export function Shelf({ onOpen, onStory, onFindStory }: { onOpen: (id: number) =
       ) : books.length === 0 ? (
         <View style={styles.empty}>
           <Animation name="head" px={s(130)} />
-          <P style={{ textAlign: 'center' }}>Stories you read will live here. Read your first story and it will land on your shelf.</P>
+          <View style={styles.head}>
+            <P>Read to add</P>
+            <Speak text="Stories you read will live here. Read your first story and it will land on your shelf." />
+          </View>
           <Btn label="Find a Story" icon="book-open" onPress={onFindStory} style={{ alignSelf: 'stretch' }} />
         </View>
       ) : (
@@ -72,15 +80,19 @@ export function Shelf({ onOpen, onStory, onFindStory }: { onOpen: (id: number) =
 
       {library.length > 0 ? (
         <View style={{ gap: space[12], marginTop: space[20] }}>
-          <H1>Books for you</H1>
-          <Small>Open one and read it for fun.</Small>
+          <View style={styles.head}>
+            <H1>Books for you</H1>
+            <Speak text="Open one and read it for fun. Tara can read it to you." />
+          </View>
           {library.map((story, i) => {
             const cover = COVERS[(i + 1) % COVERS.length];
             return (
               <Pressable key={story.slug} accessibilityRole="button" accessibilityLabel={`${story.title}, ${story.grade}. Tap to read it.`} onPress={() => onStory(story)} style={({ pressed }) => [styles.card, pressed && { transform: [{ translateY: 2 }] }]}>
-                <View style={[styles.cover, { backgroundColor: cover.bg }]}>
-                  <Icon name="book-open" size={s(30)} color={cover.fg} />
-                </View>
+                {story.cover ? (
+                  <Pic uri={story.cover} width={s(84)} height={s(60)} style={styles.art} fallback={<Cover icon="book-open" cover={cover} />} />
+                ) : (
+                  <Cover icon="book-open" cover={cover} />
+                )}
                 <View style={{ flex: 1, gap: space[2] }}>
                   <Text maxFontSizeMultiplier={1.2} style={styles.title}>
                     {story.title}
@@ -96,6 +108,14 @@ export function Shelf({ onOpen, onStory, onFindStory }: { onOpen: (id: number) =
   );
 }
 
+function Cover({ icon, cover }: { icon: string; cover: (typeof COVERS)[number] }) {
+  return (
+    <View style={[styles.cover, { backgroundColor: cover.bg }]}>
+      <Icon name={icon} size={s(30)} color={cover.fg} />
+    </View>
+  );
+}
+
 function Book({ book, cover, onPress }: { book: api.Book; cover: (typeof COVERS)[number]; onPress: () => void }) {
   const last = when(book.lastRead);
   const times = book.timesRead === 1 ? 'Read 1 time' : `Read ${book.timesRead} times`;
@@ -106,9 +126,12 @@ function Book({ book, cover, onPress }: { book: api.Book; cover: (typeof COVERS)
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && { transform: [{ translateY: 2 }] }]}
     >
-      <View style={[styles.cover, { backgroundColor: cover.bg }]}>
-        <Icon name="book" size={s(30)} color={cover.fg} />
-      </View>
+      {book.picture ? (
+        // A finished book wears its story's picture.
+        <Pic uri={book.picture} width={s(44)} height={s(44)} style={[styles.cover, { backgroundColor: cover.bg }]} fallback={<Cover icon="book" cover={cover} />} />
+      ) : (
+        <Cover icon="book" cover={cover} />
+      )}
       <View style={{ flex: 1, gap: space[2] }}>
         <Text maxFontSizeMultiplier={1.2} style={styles.title}>
           {book.title}
@@ -126,7 +149,9 @@ function Book({ book, cover, onPress }: { book: api.Book; cover: (typeof COVERS)
 }
 
 const styles = StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center', gap: space[10] },
   empty: { alignItems: 'center', gap: space[14], marginTop: space[24] },
+  art: { borderRadius: s(12), overflow: 'hidden' },
   card: { flexDirection: 'row', alignItems: 'center', gap: space[12], minHeight: s(84), backgroundColor: colors.white, borderWidth: 2, borderColor: colors.line, borderRadius: s(18), padding: space[12] },
   cover: { width: s(52), height: s(60), borderRadius: s(12), alignItems: 'center', justifyContent: 'center' },
   title: { fontFamily: fonts.uiBold, fontSize: s(21), lineHeight: s(24), color: colors.ink },

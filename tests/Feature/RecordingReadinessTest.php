@@ -128,6 +128,6 @@ class RecordingReadinessTest extends TestCase
 
         $page->assertSee('learner\/ready', false); // the address, as the page's script holds it
         $page->assertSee('checkerIsAwake', false);
-        $page->assertSee('Waking up the reading checker', false);
+        $page->assertSee('Waking up. Please wait.', false);
     }
 }

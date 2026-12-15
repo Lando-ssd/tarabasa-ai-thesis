@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { NewBadge } from './api';
+import { Speak } from './Cue';
 import { Animation, Btn, H1, Icon, P, Screen } from './ui';
 import { colors, fonts, space } from './theme';
 import { s } from './scale';
@@ -16,6 +17,8 @@ type Props = {
   heading: string;
   subline?: string;
   message?: string;
+  /** A whole sentence that is heard, not written: a speaker button sits under the heading. */
+  say?: string;
   /** A short line about the child's level ("Level up! You are now a Sentence Reader"). */
   level?: string | null;
   stats?: Stat[];
@@ -26,7 +29,7 @@ type Props = {
   second?: { label: string; onPress: () => void };
 };
 
-export function Feedback({ mood, heading, subline, message, level, stats, badges, details, buttonLabel, onButton, second }: Props) {
+export function Feedback({ mood, heading, subline, message, say, level, stats, badges, details, buttonLabel, onButton, second }: Props) {
   const sad = mood === 'sad';
   // A short screen (a star, a line, a button) groups the button under the words; a full one keeps it pinned at the bottom.
   const full = !!details || !!(stats && stats.length) || !!(badges && badges.length > 2);
@@ -45,6 +48,7 @@ export function Feedback({ mood, heading, subline, message, level, stats, badges
         <H1 style={[styles.heading, sad && { color: colors.blue }]}>{heading}</H1>
         {subline ? <P style={styles.center}>{subline}</P> : null}
         {message ? <P style={[styles.center, { color: colors.ink }]}>{message}</P> : null}
+        {say ? <Speak text={say} /> : null}
 
         {level ? (
           <View style={styles.level} accessibilityLiveRegion="polite">

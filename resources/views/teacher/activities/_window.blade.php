@@ -9,6 +9,8 @@
   know what is hard for these learners, so the teacher decides.
 --}}
 @php
+    use App\Support\ActivityPictures;
+
     $a = $activity;
     $id = $a->id;
     $tier = $a->difficulty_tier;
@@ -21,6 +23,11 @@
         if ($as->schoolClass) { return $as->schoolClass->name.' (class)'; }
         return $as->group_tag.' (group)';
     };
+    $storyPicture = in_array($a->activity_type, ActivityPictures::STORY_TYPES, true) || $a->activity_type === 'reading_comprehension';
+    $wordList = in_array($a->activity_type, ActivityPictures::WORD_TYPES, true);
+    $canPicture = ! $locked && $a->status !== 'Rejected';
+    $picUrl = ActivityPictures::url($a->picture);
+    $inText = ActivityPictures::wordsIn($a->title.' '.$a->passage_text);
     $tags = '<span class="pill '.$statusPill.'">'.e($a->status === 'Draft' ? 'Draft' : $a->status).'</span><span class="pill">'.e($a->typeLabel()).'</span><span class="pill t-'.strtolower($tier).'">'.e($tier).'</span>';
 @endphp
 <div class="win-in">
@@ -38,6 +45,44 @@
     <div class="win-body">
       <div class="block"><span class="eyebrow">Instructions</span><p>{{ $a->instructions }}</p></div>
       <div class="block"><span class="eyebrow">Reading text</span><div class="passage">{{ $a->passage_text }}</div></div>
+
+      {{-- The picture on the child's reading screen (App\Support\ActivityPictures). A story has one; single words show theirs after reading. --}}
+      @if ($storyPicture)
+        <div class="block">
+          <span class="eyebrow">Picture for the child</span>
+          <div class="pic-row">
+            <div class="pic-box">@if ($picUrl)<img src="{{ $picUrl }}" alt="Picture of a {{ $a->picture }}">@else<span>None</span>@endif</div>
+            <div>
+              <b>{{ $picUrl ? $a->picture : 'No picture' }}</b>
+              @if (! $picUrl && $a->activity_type === 'reading_comprehension')
+                <p class="note">A picture can give away an answer.</p>
+              @endif
+              @if ($canPicture)
+                <div class="pic-actions">
+                  <button type="button" class="btn small ghost" data-goto="picture">{{ $picUrl ? 'Change' : 'Add picture' }}</button>
+                  @if ($picUrl)
+                    <form method="POST" action="{{ route('teacher.activities.picture', $a) }}" data-busy="Removing">@csrf<input type="hidden" name="picture" value=""><button type="submit" class="btn small ghost">No picture</button></form>
+                  @endif
+                </div>
+              @endif
+            </div>
+          </div>
+        </div>
+      @elseif ($wordList)
+        <div class="block">
+          <span class="eyebrow">Pictures after reading</span>
+          <div class="pic-row">
+            @if ($a->word_pictures && $inText !== [])
+              <div class="pic-strip">@foreach (array_slice(array_keys($inText), 0, 8) as $word)<img src="{{ ActivityPictures::url($word) }}" alt="Picture of a {{ $word }}">@endforeach</div>
+            @else
+              <b>{{ $inText === [] ? 'No word here has a picture' : 'Off' }}</b>
+            @endif
+            @if ($canPicture && $inText !== [])
+              <form method="POST" action="{{ route('teacher.activities.picture', $a) }}" data-busy="Saving">@csrf<input type="hidden" name="word_pictures" value="{{ $a->word_pictures ? 0 : 1 }}"><button type="submit" class="btn small ghost">{{ $a->word_pictures ? 'Turn off' : 'Turn on' }}</button></form>
+            @endif
+          </div>
+        </div>
+      @endif
 
       @if ($a->status === 'Draft')
         <div class="field" style="max-width:280px">
@@ -74,13 +119,13 @@
         @if (! empty($a->generation_basis['lines']))
           <div class="block" style="margin:0 0 8px"><span class="eyebrow">Written for {{ $a->generation_basis['className'] ?? 'a class' }}</span>
             <ul class="basis-list">@foreach ($a->generation_basis['lines'] as $line)<li>{{ $line }}</li>@endforeach</ul>
-            <p class="note" style="margin:4px 0 0">These facts came from the class's own readings when this was written. The AI was asked to use them.</p>
+            <p class="note" style="margin:4px 0 0">From the class's own readings.</p>
           </div>
         @endif
         @if ($a->movedByTeacher())
-          <p class="note" style="margin:8px 0 0">The AI suggested <b>{{ $a->ai_difficulty_tier }}</b>. You placed it in <b>{{ $tier }}</b>. The AI is told about changes like this the next time you generate.</p>
+          <p class="note" style="margin:8px 0 0">AI suggested <b>{{ $a->ai_difficulty_tier }}</b>. You chose <b>{{ $tier }}</b>.</p>
         @endif
-        <p class="note" style="margin:8px 0 0">Levels come from how familiar the words are and how long the text is. They are this app's levels, not official DepEd scores. The AI cannot know what is hard for your learners, so you decide.</p>
+        <p class="note" style="margin:8px 0 0">App levels, not DepEd scores. You decide.</p>
       </div>
 
       @if ($a->status === 'Approved')
@@ -115,6 +160,38 @@
       @endif
     </footer>
   </section>
+
+  @if ($canPicture && $storyPicture)
+    {{-- ---------- the picture: the words of this text first, then the rest of the set ---------- --}}
+    <section class="win-view" data-view="picture" hidden>
+      <header class="win-head">
+        <div class="win-titles"><button type="button" class="back" data-goto="main">@include('learner._badge-icon', ['icon' => 'caret-left', 'class' => 'ico']) Back</button><h2>Choose a picture</h2></div>
+        <button type="button" class="x" data-close aria-label="Close">@include('learner._badge-icon', ['icon' => 'x', 'class' => 'ico'])</button>
+      </header>
+      <div class="win-body">
+        <div class="search" style="margin-bottom:12px">
+          @include('learner._badge-icon', ['icon' => 'magnifying-glass', 'class' => 'ico'])
+          <label class="sr" for="picq-{{ $id }}">Search pictures</label>
+          <input type="search" id="picq-{{ $id }}" placeholder="Type a word" autocomplete="off" data-filter="#pics-{{ $id }}">
+        </div>
+        <form id="pic-{{ $id }}" method="POST" action="{{ route('teacher.activities.picture', $a) }}" data-busy="Saving">
+          @csrf
+          @php $all = ActivityPictures::options(); $ordered = array_merge(array_intersect_key($all, $inText), $all); @endphp
+          <div class="pic-grid" id="pics-{{ $id }}">
+            @foreach ($ordered as $word => $url)
+              <label class="pic-opt" data-search="{{ $word }}"><input type="radio" name="picture" value="{{ $word }}" class="sr" required @checked($word === $a->picture)><img src="{{ $url }}" alt="" loading="lazy"><span>{{ $word }}</span></label>
+            @endforeach
+          </div>
+          <p class="note" data-empty hidden>No picture has that word.</p>
+        </form>
+        <p class="note" style="margin:12px 0 0">Pictures: Mulberry Symbols (CC BY-SA 4.0)</p>
+      </div>
+      <footer class="win-foot">
+        <button type="submit" form="pic-{{ $id }}" class="btn small">@include('learner._badge-icon', ['icon' => 'check', 'class' => 'ico']) Use this picture</button>
+        <button type="button" class="btn ghost small" data-goto="main">Cancel</button>
+      </footer>
+    </section>
+  @endif
 
   @if (! $locked && $a->status === 'Draft')
     {{-- ---------- edit (saving also approves it) ---------- --}}
@@ -164,7 +241,7 @@
       <div class="win-body">
         <form id="assign-{{ $id }}" method="POST" action="{{ route('teacher.activities.assign', $a) }}" data-busy="Assigning">
           @csrf
-          <div class="help" style="margin-bottom:12px">@include('learner._badge-icon', ['icon' => 'info', 'class' => 'ico'])<div><b>One grade only.</b> This is a {{ $a->grade_level }} activity, so it can only go to {{ $a->grade_level }} classes and learners, even if you handle more than one grade. Anything marked "Other grade" cannot be chosen.</div></div>
+          <div class="help" style="margin-bottom:12px">@include('learner._badge-icon', ['icon' => 'info', 'class' => 'ico'])<div><b>{{ $a->grade_level }} only.</b></div></div>
           <div class="chips" style="margin-bottom:14px" role="group" aria-label="Assign to">
             <button type="button" class="chip plain" data-assign-type="class" aria-pressed="true">A class</button>
             <button type="button" class="chip plain" data-assign-type="group" aria-pressed="false">A group</button>
@@ -187,7 +264,7 @@
                 @php $f = $fitGroup[$tag]; @endphp
                 <label class="opt-row" style="cursor:pointer"><input type="radio" name="assign_group_tag" value="{{ $tag }}" style="width:auto" disabled data-fit="{{ $f['verdict'] }}" data-fit-note="{{ $f['note'] }}"><span><b>{{ $tag }}@include('teacher._fit-pill', ['verdict' => $f['verdict'], 'reason' => $f['reason'] ?? null])</b><small>Every class that uses this tag</small></span></label>
               @empty
-                <p class="note">None of your classes has a group tag yet. Add one when you edit a class.</p>
+                <p class="note">No group tags yet. Add one in Edit class.</p>
               @endforelse
             </div>
           </div>
@@ -224,7 +301,7 @@
         <div class="win-body">
           <form id="share-{{ $id }}" method="POST" action="{{ route('teacher.activities.share', $a) }}" data-busy="Sharing">
             @csrf
-            <p class="note" style="margin:0 0 12px">Parents of other teachers' learners can unlock this. An activity can be shared once.</p>
+            <p class="note" style="margin:0 0 12px">Other parents can unlock it. Share once.</p>
             <div class="opt-list" role="radiogroup" aria-label="Price">
               <label class="opt-row" style="cursor:pointer"><input type="radio" name="price_type" value="Free" checked style="width:auto"><span><b>Free</b><small>Anyone can unlock it.</small></span></label>
               <label class="opt-row" style="cursor:pointer"><input type="radio" name="price_type" value="Paid" style="width:auto"><span><b>Paid</b><small>Set a price in pesos. Payment is simulated for now.</small></span></label>

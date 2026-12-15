@@ -34,6 +34,15 @@ class HowItWorksTest extends TestCase
         $this->assertStringNotContainsString('@example.com', $html);
     }
 
+    public function test_it_says_when_a_child_sees_a_picture(): void
+    {
+        $html = $this->get('/how-it-works')->assertOk()->getContent();
+
+        $this->assertStringContainsString('never on the reading that counts', $html);
+        $this->assertStringContainsString('The first reading check never has pictures', $html);
+        $this->assertStringContainsString('Mulberry Symbols', $html);
+    }
+
     public function test_the_numbers_come_from_the_rules_themselves(): void
     {
         $html = $this->get('/how-it-works')->assertOk()->getContent();

@@ -4,6 +4,7 @@ import * as api from './api';
 import { Animation, Btn, Busy, H1, Icon, Notice, P, Screen, Small } from './ui';
 import { colors, fonts, space } from './theme';
 import { s } from './scale';
+import { Speak } from './Cue';
 
 /**
  * What should I read? The stories the teacher gave, plus one the app picked from the child's own reading. A story that
@@ -42,7 +43,10 @@ export function ReadList({ onOpen }: { onOpen: (id: number) => void }) {
       ) : options.length === 0 ? (
         <View style={styles.empty}>
           <Animation name="head" px={s(130)} />
-          <P style={{ textAlign: 'center' }}>Your teacher has not given you a story yet. Ask your teacher or a grown up, then come back.</P>
+          <View style={styles.ask}>
+            <P>Ask your teacher</P>
+            <Speak text="Nothing to read yet. Ask your teacher, or check back soon! When your teacher gives you a story, it will show up here." />
+          </View>
           <Btn label="Look Again" tone="ghost" compact onPress={load} />
         </View>
       ) : (
@@ -59,7 +63,7 @@ export function ReadList({ onOpen }: { onOpen: (id: number) => void }) {
 function Story({ option, onPress }: { option: api.ActivityOption; onPress: () => void }) {
   const picked = option.isRecommended;
   const later = option.later;
-  const label = later ? 'A bigger one for later' : option.source;
+  const label = later ? 'For later' : option.source;
   const icon = picked ? 'star' : later ? 'lock-simple' : option.source === 'Extra Practice' ? 'sparkle' : 'book-open';
   const tone = picked ? colors.orange : later ? colors.slate : colors.blue;
   const meta = [option.wordCount ? `${option.wordCount} words` : null, option.practice].filter(Boolean).join('. ');
@@ -89,6 +93,7 @@ function Story({ option, onPress }: { option: api.ActivityOption; onPress: () =>
 }
 
 const styles = StyleSheet.create({
+  ask: { flexDirection: 'row', alignItems: 'center', gap: space[10] },
   empty: { alignItems: 'center', gap: space[12], marginTop: space[24] },
   card: { flexDirection: 'row', alignItems: 'center', gap: space[12], minHeight: s(84), backgroundColor: colors.white, borderWidth: 2, borderColor: colors.line, borderRadius: s(18), padding: space[12] },
   cardPicked: { borderColor: colors.orange, backgroundColor: colors.orangeSoft },

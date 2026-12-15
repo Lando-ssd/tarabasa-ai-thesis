@@ -78,6 +78,7 @@ class LearnerReadingController extends Controller
             'extraWordsSaid' => $outcome['extraWordsSaid'],
             'wordsToPractice' => $outcome['wordsToPractice'],
             'wordCounts' => $outcome['wordCounts'] ?? null,
+            'wordPictures' => \App\Support\ActivityPictures::forWordCards($outcome['activity'] ?? $activity, $outcome['wordBreakdown']),
             'comprehension' => $outcome['comprehension'],
             'newBadges' => $outcome['newBadges'],
             'progress' => $outcome['progress'] ?? null,

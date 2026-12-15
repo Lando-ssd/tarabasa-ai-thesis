@@ -32,7 +32,7 @@
   <div class="card empty-hero">
     <div class="empty-ico">@include('learner._badge-icon', ['icon' => 'books', 'class' => 'ico'])</div>
     <h2>{{ $filtering ? 'No activities match' : ($status === 'Rejected' ? 'Nothing rejected' : 'Nothing approved yet') }}</h2>
-    <p>{{ $filtering ? 'Try a different word, or clear the filters.' : ($status === 'Rejected' ? 'Rejected drafts would appear here, and can be restored.' : 'Place a draft in a level on the To review tab, and it appears here.') }}</p>
+    <p>{{ $filtering ? 'Try a different word, or clear the filters.' : ($status === 'Rejected' ? 'Rejected drafts show here.' : 'Placed drafts show here.') }}</p>
   </div>
 @else
   <div class="alist">

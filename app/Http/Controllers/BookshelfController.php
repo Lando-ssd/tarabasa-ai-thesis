@@ -85,6 +85,7 @@ class BookshelfController extends Controller
             'extraWordsSaid' => $outcome['extraWordsSaid'],
             'wordsToPractice' => $outcome['wordsToPractice'],
             'wordCounts' => $outcome['wordCounts'] ?? null,
+            'wordPictures' => \App\Support\ActivityPictures::forWordCards($activity, $outcome['wordBreakdown']),
         ]);
     }
 }

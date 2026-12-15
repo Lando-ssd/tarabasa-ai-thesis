@@ -248,8 +248,8 @@ class ClassLevelTest extends TestCase
         $this->assertStringContainsString('onerror="this.style.display=', $html, 'a missing file falls back to the picture or the initials');
         $this->assertStringContainsString("\u{1F98A}", $html, 'the picture the child chose');
         $this->assertMatchesRegularExpression('/class="av init c\d" aria-hidden="true">NO<\/span>/', $html, 'initials when there is neither a photo nor a picture');
-        $this->assertStringContainsString('This class is taught at the Instructional level', $html);
-        $this->assertStringContainsString('cannot be added to a class taught at a lower level', $html);
+        $this->assertStringContainsString('Class level: Instructional.', $html);
+        $this->assertStringContainsString('Non-readers and readers stay apart.', $html);
     }
 
     public function test_the_learner_page_teaches_the_step_and_shows_progress_toward_the_next_one(): void

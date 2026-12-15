@@ -59,6 +59,17 @@ export function instructionFor(step: number, parts: number, repeat: number, tapM
   return tapMode ? 'Read the sentence out loud. Then press the button.' : 'Tap the microphone. Read the sentence out loud.';
 }
 
+/** The few words written on the screen for a step; the whole instruction is spoken (instructionFor). */
+export function cueFor(step: number, tapMode: boolean): string {
+  if (step === 1) return 'Tap';
+  if (step === 2) return 'Clap';
+  if (step === 3) return 'Tap in order';
+  return tapMode ? 'Read, then tap' : 'Read';
+}
+
+/** Said by the speaker in the top bar; the website says the same. */
+const HOW = 'Tap the microphone and read the sentence out loud. Tara listens to you read the sentence. If she is not sure, she asks you to try once more. There is no wrong answer here.';
+
 /**
  * Three words for a round: the child's own missed words first, then the level's words, then easier levels' words for review. A word is
  * not given twice in one sitting while there are others; the lists are short at level 2, so when they run out they start again.
@@ -168,7 +179,7 @@ function SyllableGame({ data, firstName, onExit }: { data: api.SyllableLevels; f
     next[i] += 1;
     setDots(next);
     if (next[i] >= repeat) playSfx('correct', 0.4);
-    setNote(word.parts.every((_, k) => next[k] >= repeat) ? `Every part, ${repeat} times each.` : '');
+    setNote(word.parts.every((_, k) => next[k] >= repeat) ? 'Done!' : '');
   }
 
   // ----- step 2: one clap for each part. The word cuts apart where the parts are.
@@ -191,9 +202,8 @@ function SyllableGame({ data, firstName, onExit }: { data: api.SyllableLevels; f
     }
     if (gliding) return;
     if (i !== joinTaps) {
-      const msg = joinTaps === 0 ? 'Start with the first part.' : 'Now tap the next part.';
-      setNote(msg);
-      say(msg);
+      setNote(joinTaps === 0 ? 'First part' : 'Next part');
+      say(joinTaps === 0 ? 'Start with the first part.' : 'Now tap the next part.');
       return;
     }
     say(word.parts[i], 0.6);
@@ -242,7 +252,7 @@ function SyllableGame({ data, firstName, onExit }: { data: api.SyllableLevels; f
     if (firstTry) setHits(hitsNow);
     playSfx('correct', 0.55);
     setCaught(true);
-    const msg = firstTry ? 'Great reading!' : 'Good try! On we go.';
+    const msg = firstTry ? 'Great reading!' : 'Good try!';
     setNote(msg);
     say(msg);
     later(1500, () => nextWord(pos + 1, hitsNow));
@@ -274,11 +284,11 @@ function SyllableGame({ data, firstName, onExit }: { data: api.SyllableLevels; f
     const next = tries + 1;
     setTries(next);
     if (next >= MAX_TRIES) {
-      setNote('Good try! On we go.');
+      setNote('Good try!');
       setBusy(true);
       later(900, () => finishWord(false));
     } else {
-      setNote(some ? 'Tara heard some of it. Try once more!' : 'Tara is not sure. Try once more!');
+      setNote(some ? 'Almost! Again!' : 'Try again!');
     }
   }
 
@@ -362,7 +372,7 @@ function SyllableGame({ data, firstName, onExit }: { data: api.SyllableLevels; f
             <Busy text={note || 'Nice!'} />
           ) : (
             <>
-              <SayText key={`${attempt}-${pos}-${tries}`} text={tokens.map(clean).join(' ')} kind="sentence" idleLabel={tries > 0 ? 'Tap the mic and try again' : 'Tap the mic and read the sentence'} onResult={sayResult} />
+              <SayText key={`${attempt}-${pos}-${tries}`} text={tokens.map(clean).join(' ')} kind="sentence" idleLabel="Tap" onResult={sayResult} />
               <Text maxFontSizeMultiplier={1.2} style={[styles.note, tries > 0 && { color: colors.blueDark }]} accessibilityLiveRegion="polite">
                 {tries > 0 ? note : ''}
               </Text>
@@ -371,7 +381,7 @@ function SyllableGame({ data, firstName, onExit }: { data: api.SyllableLevels; f
         </View>
       }
     >
-      <GameHeader onBack={onExit} level={level} label={`Round ${attempt + 1} of ${MAX_ATTEMPTS}`} />
+      <GameHeader onBack={onExit} level={level} label={`Round ${attempt + 1} of ${MAX_ATTEMPTS}`} say={HOW} />
       <View style={{ marginTop: space[4], gap: space[4] }}>
         <Small style={{ textAlign: 'center' }}>
           Word {Math.min(pos + 1, WORDS)} of {WORDS}
@@ -388,7 +398,7 @@ function SyllableGame({ data, firstName, onExit }: { data: api.SyllableLevels; f
         <View style={styles.instr}>
           <IconBtn icon="speaker-high" label="Hear Tara say it again" onPress={() => say(instruction)} />
           <Text maxFontSizeMultiplier={1.2} style={styles.instrText} accessibilityLiveRegion="polite">
-            {instruction}
+            {cueFor(step, tapMode)}
           </Text>
         </View>
 
@@ -482,7 +492,7 @@ function SyllableGame({ data, firstName, onExit }: { data: api.SyllableLevels; f
                 );
               })}
             </View>
-            {joined ? <Btn label="Hear the word" icon="speaker-high" tone="ghost" compact onPress={() => say(word.word, 0.7)} /> : null}
+            {joined ? <Btn label="Hear" icon="speaker-high" tone="ghost" compact onPress={() => say(word.word, 0.7)} /> : null}
           </View>
         ) : null}
 
@@ -504,7 +514,7 @@ function SyllableGame({ data, firstName, onExit }: { data: api.SyllableLevels; f
               </View>
             </View>
             <View style={{ alignItems: 'center' }}>
-              <Btn label="Hear the sentence" icon="speaker-high" tone="ghost" compact onPress={() => say(word.sentence)} />
+              <Btn label="Hear" icon="speaker-high" tone="ghost" compact onPress={() => say(word.sentence)} />
             </View>
           </View>
         ) : null}

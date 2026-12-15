@@ -121,7 +121,7 @@ class TeacherAnalyticsAlertsTest extends TestCase
         $page->assertSee('Learners')->assertSee('across 1 class')
             ->assertSee('Readings this week')->assertSee('2 assigned · 1 started by parents')
             ->assertSee('Reading levels')->assertSee('1 Frustration')->assertSee('1 Independent')
-            ->assertSee('1 learner has not finished the first reading check')
+            ->assertSee('1 not checked yet.')
             ->assertSee('Words missed most this week')->assertSee('hen')
             ->assertSee('Assigned activities')->assertSee('Easy Animal Words')->assertSee('Kamunggay')->assertSee('2 of 3');
 

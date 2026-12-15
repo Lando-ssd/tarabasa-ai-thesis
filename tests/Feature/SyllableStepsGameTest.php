@@ -189,7 +189,7 @@ class SyllableStepsGameTest extends TestCase
         $page = $this->get(route('learner.games.syllable-steps'))->assertOk();
         $page->assertSee("var STEP_NAMES = ['Listen', 'Split', 'Join', 'Read'];", false)
             ->assertSee('Say it with Tara')->assertSee('Clap the parts')->assertSee('Join the parts')->assertSee('Read it in a sentence')
-            ->assertSee('Only this step listens')
+            ->assertDontSee('Only this step listens')
             // Only the whole sentence goes to the speech check, as every other game does: never a part of a word.
             ->assertSee("window.tarabasaListenForText(wordsOf(cur.sentence).join(' '), 'sentence'", false)
             ->assertSee('There is no wrong answer here.');
@@ -202,7 +202,7 @@ class SyllableStepsGameTest extends TestCase
         $page = $this->get(route('learner.games.syllable-steps'))->assertOk();
         // One finger taps: small children manage a tap far more reliably than a slide or a drag (see docs/HISTORY.md).
         $page->assertSee('data-act="jtap"', false)->assertSee('Tap the first part. Then tap the next part.')
-            ->assertSee('Start with the first part.')->assertSee('Now tap the next part.')
+            ->assertSee('Start with the first part.')->assertSee('Now tap the next part.')->assertSee("'First part' : 'Next part'", false)
             ->assertDontSee('type="range"', false)->assertDontSee('draggable', false);
     }
 

@@ -32,6 +32,7 @@
 
   h1{ font-family:'Baloo 2',sans-serif; font-size:34px; font-weight:800; color:var(--blue-600); margin:4px 0 10px; letter-spacing:-.01em; }
   .sub{ font-size:18px; color:var(--slate-600); font-weight:600; margin:0 0 30px; line-height:1.5; }
+  .sub .lg-key{ display:inline-block; margin:0 6px; padding:0 6px; border-radius:4px; font-size:26px; font-weight:800; color:var(--navy-900); vertical-align:middle; background:linear-gradient(transparent 54%, #ffe08a 54%); }
 
   /* A speaker that reads the line aloud in the browser's own voice (for children who cannot read it yet). */
   .speak-btn{ display:inline-flex; align-items:center; justify-content:center; width:42px; height:42px; margin-left:8px; vertical-align:middle; border:0; border-radius:50%; cursor:pointer; background:var(--blue-500); color:#fff; box-shadow:0 3px 0 var(--blue-700); }
@@ -112,7 +113,7 @@
   <div class="hero-lottie" id="heroLottie" role="img" aria-label="Children holding up letters, ready to read"></div>
 
   <h1>Hi there!</h1>
-  <p class="sub">Scan your card, then type your secret PIN.
+  <p class="sub"><span class="lg-key">Scan</span> <span class="lg-key">PIN</span>
     <button type="button" class="speak-btn" data-speak="Hi there! Scan your card, then type your secret PIN." aria-label="Hear this">
       <svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="{{ asset('icons/badges.svg') }}#ph-speaker-high"></use></svg>
     </button>
@@ -129,7 +130,7 @@
   <button type="button" class="scan-btn" data-card-scan-open>
     <svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="{{ asset('icons/badges.svg') }}#ph-qr-code"></use></svg>Scan my card
   </button>
-  <p class="scan-hint">Hold your card up to the camera.</p>
+  <p class="scan-hint">Show your card</p>
 
   <div class="or"><span>or type your code</span></div>
 
@@ -138,7 +139,7 @@
     <div class="field">
       <input type="text" name="learner_code" id="learner_code" placeholder="TB26-48293" maxlength="12" autocapitalize="characters" spellcheck="false"
              value="{{ old('learner_code') }}" autocomplete="off" required>
-      <p class="after-scan" id="afterScan" hidden>Card scanned. Now your secret PIN.</p>
+      <p class="after-scan" id="afterScan" hidden>Now your PIN</p>
     </div>
 
     <div class="field">
@@ -163,13 +164,12 @@
         <svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="{{ asset('icons/badges.svg') }}#ph-speaker-high"></use></svg>
       </button>
     </h2>
-    <p>Your grown-up can make you a new PIN. They:</p>
+    <p>Your grown up:</p>
     <ol>
-      <li>Open <b>TaraBasa</b> on the website or the app.</li>
+      <li>Open <b>TaraBasa</b>.</li>
       <li>Tap <b>Children</b>, then your name.</li>
       <li>Tap <b>New PIN</b>.</li>
     </ol>
-    <p>Then you can sign in with your new PIN.</p>
   </div>
 
   <a href="{{ route('landing') }}" class="back-link">Back to home</a>

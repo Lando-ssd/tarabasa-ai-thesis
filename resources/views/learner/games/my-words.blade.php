@@ -24,12 +24,11 @@
   @if ($tab === 'practise')
     @if ($toPractise->isEmpty())
       <div class="mw-empty">
-        <h2>No words to practise yet</h2>
-        <p>Read a story to find new words.</p>
-        <a class="clay-btn orange mw-go" href="{{ route('learner.activity.find') }}">Go to Reading</a>
+        <h2>No words yet</h2>
+        <a class="clay-btn orange mw-go" href="{{ route('learner.activity.find') }}">Read</a>
       </div>
     @else
-      <a class="clay-btn orange mw-go" href="{{ route('learner.my-words.practise') }}">Practise my words</a>
+      <a class="clay-btn orange mw-go" href="{{ route('learner.my-words.practise') }}">Practise</a>
       <ul class="mw-list">
         @foreach ($toPractise as $w)
           <li class="mw-card">
@@ -43,13 +42,12 @@
           </li>
         @endforeach
       </ul>
-      <p class="mw-foot">Get {{ $dotsToLearn }} dots to learn a word.</p>
+      <p class="mw-foot">{{ $dotsToLearn }} dots to learn</p>
     @endif
   @else
     @if ($learned->isEmpty())
       <div class="mw-empty">
-        <h2>No learned words yet</h2>
-        <p>Practise a word to earn dots.</p>
+        <h2>None yet</h2>
       </div>
     @else
       <ul class="mw-grid">

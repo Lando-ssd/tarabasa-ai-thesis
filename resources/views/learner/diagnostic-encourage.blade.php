@@ -10,7 +10,7 @@
     'mood' => 'happy',
     'pageTitle' => 'Great job | TaraBasa AI',
     'heading' => 'Great job!',
-    'message' => $message,
+    'say' => $message,
     'buttonLabel' => 'Keep Going',
     'buttonHref' => route('learner.diagnostic.passage'),
     'dotsDone' => $passagesDone,

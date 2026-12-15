@@ -233,11 +233,11 @@ function Ring({ progress }: { progress: Progress }) {
 function StartCard({ skill, progress, offset, onStart, onLayout }: { skill: string; progress?: Progress; offset: number; onStart: () => void; onLayout?: (e: LayoutChangeEvent) => void }) {
   const left = progress ? Math.max(0, progress.need - progress.have) : 0;
   const sub = !progress
-    ? 'Ready when you are.'
+    ? 'Ready?'
     : progress.atTop
-      ? 'You are a Story Reader. Keep reading to stay sharp.'
-      : `${progress.have} of ${progress.need} great readings so far`;
-  const hint = progress && !progress.atTop && left > 0 ? `Read ${left} more really well to grow.` : null;
+      ? 'Story Reader!'
+      : `Growing: ${progress.have} of ${progress.need}`;
+  const hint = progress && !progress.atTop && left > 0 ? `${left} more to grow` : null;
   return (
     <View style={styles.card} onLayout={onLayout}>
       <View style={[styles.pointer, { marginLeft: offset - 9 }]} />

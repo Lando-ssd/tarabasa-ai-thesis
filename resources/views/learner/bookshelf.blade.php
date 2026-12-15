@@ -20,15 +20,20 @@
     {{-- Stories to read for fun (config/library.php). The child's own finished books follow. --}}
     <div class="pg-head">
       <h1 class="pg-title">Books for you</h1>
+      @include('learner._cue-say', ['cueSay' => 'Open one and read it for fun. Tara can read it to you.'])
       <span class="pg-count">{{ count($library) }} {{ count($library) === 1 ? 'story' : 'stories' }}</span>
     </div>
-    <p class="pg-sub">Open one and read it for fun. Tara can read it to you.</p>
     <div class="bs-shelf">
       <div class="bs-books">
         @foreach ($library as $i => $story)
           <div class="bs-book {{ ['bs-green', 'bs-blue'][$i % 2] }}">
-            <div class="bs-cover"><span class="bs-emoji">@include('learner._badge-icon', ['icon' => 'book-open', 'class' => 'badge-svg'])</span><span class="bs-times">{{ $story['grade'] }}</span></div>
+            @if ($cover = \App\Support\Library::cover($story['slug']))
+              <div class="bs-cover bs-art"><img src="{{ $cover }}" alt=""></div>
+            @else
+              <div class="bs-cover"><span class="bs-emoji">@include('learner._badge-icon', ['icon' => 'book-open', 'class' => 'badge-svg'])</span><span class="bs-times">{{ $story['grade'] }}</span></div>
+            @endif
             <h3>{{ $story['title'] }}</h3>
+            @if ($cover)<div class="bs-last">{{ $story['grade'] }}</div>@endif
             <a class="clay-btn orange bs-btn" href="{{ route('learner.library.show', $story['slug']) }}">Open</a>
           </div>
         @endforeach
@@ -39,16 +44,18 @@
 
   <div class="pg-head">
     <h1 class="pg-title">My Bookshelf</h1>
+    @include('learner._cue-say', ['cueSay' => 'Read a book again to beat your best score. It is free practice! No points and no streak changes.'])
     <span class="pg-count">{{ $books->count() }} {{ $books->count() === 1 ? 'book' : 'books' }}</span>
   </div>
-  <p class="pg-sub">Read a book again to beat your best score. It is free practice!</p>
 
   <div class="bs-shelf">
     <div class="bs-books">
       @foreach ($books as $i => $book)
         @php [$tone, $coverIcon] = $covers[$i % 2]; @endphp
         <div class="bs-book {{ $tone }}">
-          <div class="bs-cover"><span class="bs-emoji">@include('learner._badge-icon', ['icon' => $coverIcon, 'class' => 'badge-svg'])</span><span class="bs-times">Read {{ $book['timesRead'] }} {{ $book['timesRead'] === 1 ? 'time' : 'times' }}</span></div>
+          {{-- A finished book wears its story's picture, when it has one. --}}
+          @php $picture = \App\Support\ActivityPictures::url($book['activity']->picture); @endphp
+          <div class="bs-cover">@if ($picture)<span class="bs-sticker"><img src="{{ $picture }}" alt=""></span>@else<span class="bs-emoji">@include('learner._badge-icon', ['icon' => $coverIcon, 'class' => 'badge-svg'])</span>@endif<span class="bs-times">Read {{ $book['timesRead'] }} {{ $book['timesRead'] === 1 ? 'time' : 'times' }}</span></div>
           <h3>{{ $book['activity']->title }}</h3>
           <div class="bs-best"><span>Best</span><div class="bs-tube"><i style="width:{{ min(100, (int) round($book['bestAccuracy'])) }}%"></i></div><b>{{ (int) round($book['bestAccuracy']) }}%</b></div>
           <div class="bs-last">Last read {{ \App\Support\LearnerClock::local($book['mostRecentDate'])->format('M j') }}</div>
@@ -60,16 +67,11 @@
         <div class="bs-book bs-empty">
           <div class="bs-cover"><span class="bs-plus">+</span></div>
           <h3>Your next book</h3>
-          <div class="bs-last">Finish a reading and it lands here</div>
+          <div class="bs-last">Read to add</div>
         </div>
       @endfor
     </div>
     <div class="bs-plank"></div>
-  </div>
-
-  <div class="bs-flow">
-    <div class="bs-flow-title">Free practice</div>
-    <p>No points and no streak changes. When you finish, you will see how this try compares to your best score for the book.</p>
   </div>
 </div>
 @endsection

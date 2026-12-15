@@ -25,6 +25,9 @@ const LEVEL_ICON: Record<number, string> = { 1: 'balloon', 2: 'balloon', 3: 'tro
 
 type Finished = { level: number; climbed: boolean; report: api.GameFinishBody };
 
+/** Said by the speaker in the top bar; the website says the same. */
+const HOW = 'Tap the microphone and say the word. Tara checks the word in a few seconds. If she is not sure, she asks you to try once more. There is no wrong answer here.';
+
 export function BalloonPop({ onExit }: { onExit: () => void }) {
   const { learner } = useSession();
   const [data, setData] = useState<api.WordLevels | null>(null);
@@ -81,7 +84,7 @@ function Play({ data, firstName, onExit }: { data: api.WordLevels; firstName: st
   const [tries, setTries] = useState(0);
   const [tapMode, setTapMode] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState('Tap the microphone and say the word.');
+  const [note, setNote] = useState('Tap');
   const [message, setMessage] = useState<string | null>(null);
   const [finished, setFinished] = useState<Finished | null>(null);
   const active = useRef(false);
@@ -122,7 +125,7 @@ function Play({ data, firstName, onExit }: { data: api.WordLevels; firstName: st
         setPos(nextPos);
         setTries(0);
         setBusy(false);
-        setNote(tapMode ? 'Tap the marked balloon to pop it.' : 'Tap the microphone and say the word.');
+        setNote(tapMode ? 'Tap the balloon' : 'Tap');
       }
     });
   }
@@ -132,18 +135,18 @@ function Play({ data, firstName, onExit }: { data: api.WordLevels; firstName: st
     if (result === 'unavailable') {
       // No microphone after all (blocked, missing, or the service cannot be reached): tap to pop.
       setTapMode(true);
-      setNote('Tap the marked balloon to pop it.');
+      setNote('Tap the balloon');
     } else if (result === 'heard') {
       pop(tries === 0);
     } else {
       const next = tries + 1;
       setTries(next);
       if (next >= MAX_TRIES) {
-        setNote('Good try! On we go.');
+        setNote('Good try!');
         setBusy(true);
         later(700, () => pop(false));
       } else {
-        setNote('Tara is not sure. Try once more!');
+        setNote('Try again!');
       }
     }
   }
@@ -187,7 +190,7 @@ function Play({ data, firstName, onExit }: { data: api.WordLevels; firstName: st
     setHits(0);
     setTries(0);
     setBusy(false);
-    setNote(tapMode ? 'Tap the marked balloon to pop it.' : 'Tap the microphone and say the word.');
+    setNote(tapMode ? 'Tap the balloon' : 'Tap');
   }
 
   function playAgain() {
@@ -200,7 +203,7 @@ function Play({ data, firstName, onExit }: { data: api.WordLevels; firstName: st
     setTopCleared(false);
     setPerfect(false);
     newRound(data.startLevel);
-    setNote('Tap the microphone and say the word.');
+    setNote('Tap');
   }
 
   if (finished) {
@@ -221,7 +224,7 @@ function Play({ data, firstName, onExit }: { data: api.WordLevels; firstName: st
             </>
           ) : (
             <>
-              <SayWord key={`${attempt}-${pos}-${tries}`} word={word} idleLabel={tries > 0 ? 'Tap the mic and try again' : 'Tap the mic and say the word'} onResult={sayResult} />
+              <SayWord key={`${attempt}-${pos}-${tries}`} word={word} idleLabel="Tap" onResult={sayResult} />
               {noteAbove ? null : (
                 <Text maxFontSizeMultiplier={1.2} style={[styles.note, tries > 0 && { color: colors.blueDark }]} accessibilityLiveRegion="polite">
                   {tries > 0 ? note : ''}
@@ -232,7 +235,7 @@ function Play({ data, firstName, onExit }: { data: api.WordLevels; firstName: st
         </View>
       }
     >
-      <GameHeader onBack={onExit} level={level} label={`Round ${attempt + 1} of ${MAX_ATTEMPTS}`} icons={LEVEL_ICON} />
+      <GameHeader onBack={onExit} level={level} label={`Round ${attempt + 1} of ${MAX_ATTEMPTS}`} icons={LEVEL_ICON} say={HOW} />
       <View style={{ marginTop: space[4], gap: space[4] }}>
         {short ? null : <Small style={{ textAlign: 'center' }}>Balloon {Math.min(pos + 1, TARGETS)} of {TARGETS}</Small>}
         <Dots done={pos} total={TARGETS} />
@@ -244,7 +247,7 @@ function Play({ data, firstName, onExit }: { data: api.WordLevels; firstName: st
           style={[styles.targetLabel, showNoteAbove && styles.targetNote]}
           accessibilityLiveRegion={showNoteAbove ? 'polite' : undefined}
         >
-          {showNoteAbove ? note : tapMode ? 'Pop this word' : 'Say this word'}
+          {showNoteAbove ? note : tapMode ? 'Pop' : 'Say'}
         </Text>
         {short ? (
           // A short phone (about 640dp tall): the word and the "hear it" button sit side by side, so the balloons keep their room.
@@ -263,7 +266,7 @@ function Play({ data, firstName, onExit }: { data: api.WordLevels; firstName: st
                 {word}
               </Text>
             </View>
-            <Btn label="Hear the word" icon="speaker-high" tone="ghost" compact onPress={() => { active.current = true; say(word); }} />
+            <Btn label="Hear" icon="speaker-high" tone="ghost" compact onPress={() => { active.current = true; say(word); }} />
           </>
         )}
       </View>

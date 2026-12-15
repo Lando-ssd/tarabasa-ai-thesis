@@ -82,7 +82,7 @@
       </div>
       <button type="button" class="big-btn" id="tapBtn" hidden>I read it!</button>
       <p class="say-note" id="sayNote"></p>
-      <p class="say-note small" id="footNote">Tara listens to you read. If she is not sure, she asks you to try once more. There is no wrong answer here.</p>
+      <div class="say-help" id="footNote">@include('learner._cue-say', ['cueSay' => 'Tap the microphone and read it out loud. Tara listens to you read. If she is not sure, she asks you to try once more. There is no wrong answer here.'])</div>
     </div>
 
     <div class="celebrate" id="celebrate">
@@ -214,13 +214,13 @@
         onListening: function (control) {
           listening = control;
           micBtn.classList.add('listening');
-          sayNote.textContent = 'Listening... press the microphone again when you finish.';
+          sayNote.textContent = 'Tap to stop';
         },
         onChecking: function () {
           listening = null;
           micBtn.classList.remove('listening');
           micBtn.disabled = true;
-          sayNote.textContent = 'Tara is checking...';
+          sayNote.textContent = 'Checking';
         },
         onDone: function (status, matched) {
           listening = null;
@@ -242,12 +242,12 @@
           if (some) G.markHeard(matched);
           tries++;
           if (tries >= MAX_TRIES) {
-            sayNote.textContent = 'Good try! On we go.';
+            sayNote.textContent = 'Good try!';
             setTimeout(function () { finishTarget(false); }, 900);
             return;
           }
           nudgeOwl();
-          sayNote.textContent = some ? 'Tara heard some of it. Try once more!' : 'Tara is not sure. Try once more!';
+          sayNote.textContent = some ? 'Almost! Again!' : 'Try again!';
           busy = false;
           micBtn.disabled = false;
         }
@@ -299,11 +299,11 @@
 
     function finishSession() {
       setLevelBadge();
-      attemptLabel.textContent = 'Complete!';
+      attemptLabel.textContent = 'Done!';
       playArea.style.display = 'none';
       window.tarabasaPlaySfx('levelComplete', 0.6);
       window.tarabasaAnimate($('doneStar'), 'star-happy');
-      roundCompleteSummary.textContent = 'You finished at Level ' + level + (leveledUpDuringSession ? '. Great climbing!' : '. Nice work!');
+      roundCompleteSummary.textContent = 'Level ' + level + '!';
       roundComplete.classList.add('show');
       backLink.style.display = 'none';
 

@@ -17,11 +17,11 @@ export function Results({ firstName, title, outcome, onDone }: { firstName: stri
   const p = outcome.progress;
   let level: string | null = null;
   if (p && p.moved === 'up') {
-    level = p.stepChanged ? `Level up! You are now a ${p.stepAfter}` : `You got stronger as a ${p.stepAfter}!`;
+    level = p.stepChanged ? `Level up! ${p.stepAfter}` : 'You got stronger!';
   } else if (p && p.moved === null && p.have > 0 && p.nextStep !== null) {
-    level = `Strong readings toward growing: ${p.have} of ${p.need}`;
+    level = `Growing: ${p.have} of ${p.need}`;
   } else if (!p && outcome.levelChanged) {
-    level = outcome.levelWentUp ? `Level up! You are now ${outcome.levelAfter}` : `Your level is now ${outcome.levelAfter}`;
+    level = outcome.levelWentUp ? `Level up! ${outcome.levelAfter}` : `${outcome.levelAfter}`;
   }
 
   const counts = outcome.wordCounts;
@@ -40,7 +40,7 @@ export function Results({ firstName, title, outcome, onDone }: { firstName: stri
     <Feedback
       mood="happy"
       heading={`Great reading, ${firstName}!`}
-      subline={`You read "${title}".`}
+      subline={title}
       level={level}
       stats={stats}
       badges={outcome.newBadges}
@@ -50,19 +50,19 @@ export function Results({ firstName, title, outcome, onDone }: { firstName: stri
         <View style={{ gap: space[12] }}>
           <Panel style={{ gap: space[8] }}>
             <Small>Your words</Small>
-            <WordReview words={outcome.wordBreakdown} extra={outcome.extraWordsSaid} />
+            <WordReview words={outcome.wordBreakdown} extra={outcome.extraWordsSaid} pictures={outcome.wordPictures} />
           </Panel>
           {quiz ? (
             <Panel style={{ gap: space[8] }}>
               <H2>
-                You got {quiz.correctCount} out of {quiz.totalCount} right!
+                {quiz.correctCount} of {quiz.totalCount} right
               </H2>
               {quiz.breakdown.map((q, i) => (
                 <View key={i} style={{ flexDirection: 'row', gap: space[8], alignItems: 'flex-start' }}>
                   <Icon name={q.isCorrect ? 'check-circle' : 'lightbulb'} size={s(22)} color={q.isCorrect ? colors.ok : colors.warn} />
                   <Small style={{ flex: 1, color: colors.ink }}>
                     {q.question}
-                    {q.isCorrect ? '' : ` The answer was: ${q.correctAnswer}`}
+                    {q.isCorrect ? '' : ` Answer: ${q.correctAnswer}`}
                   </Small>
                 </View>
               ))}

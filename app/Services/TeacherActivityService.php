@@ -10,6 +10,7 @@ use App\Models\OpenRepositoryListing;
 use App\Models\SchoolClass;
 use App\Models\Teacher;
 use App\Support\ActivityFit;
+use App\Support\ActivityPictures;
 use App\Support\GradeMatch;
 use App\Support\GenerationBasis;
 use App\Support\ReadingLevel;
@@ -113,7 +114,17 @@ class TeacherActivityService
     {
         abort_if($activity->status !== 'Draft', 403, 'Only a Draft can be edited.');
 
+        // A picture that was one of the text's words, and no longer is, would now show something the story does not say.
+        $picture = $activity->picture;
+        $changed = $picture !== null
+            && isset(ActivityPictures::wordsIn((string) $activity->passage_text)[$picture])
+            && ! isset(ActivityPictures::wordsIn($validated['passage_text'])[$picture]);
+        if ($changed) {
+            $picture = ActivityPictures::suggest($validated['passage_text'], $validated['title']);
+        }
+
         $activity->update([
+            'picture' => $picture,
             'title' => $validated['title'],
             'instructions' => $validated['instructions'],
             'passage_text' => $validated['passage_text'],
@@ -125,7 +136,45 @@ class TeacherActivityService
             'status' => 'Approved',
         ]);
 
-        return "\"{$activity->title}\" updated and approved in {$activity->difficulty_tier}.";
+        $note = ! $changed ? '' : ($picture === null
+            ? ' Its picture was removed, because that word is no longer in the text.'
+            : " Its picture is now \"{$picture}\", because the old word is no longer in the text.");
+
+        return "\"{$activity->title}\" updated and approved in {$activity->difficulty_tier}.".$note;
+    }
+
+    /**
+     * The teacher's choice of picture (App\Support\ActivityPictures): one picture or none for a story, and whether single words
+     * show their pictures after reading. It changes nothing about the text or how a reading is scored.
+     *
+     * @param  array{picture?: ?string, word_pictures?: mixed}  $validated  already checked with pictureRules()
+     */
+    public function setPicture(Activity $activity, array $validated): string
+    {
+        abort_if($activity->status === 'Rejected', 403, 'Restore a rejected activity before changing its picture.');
+
+        $change = [];
+        if (array_key_exists('picture', $validated)) {
+            $change['picture'] = ($validated['picture'] ?? '') === '' ? null : $validated['picture'];
+        }
+        if (array_key_exists('word_pictures', $validated)) {
+            $change['word_pictures'] = (bool) $validated['word_pictures'];
+        }
+        $activity->update($change);
+
+        if (array_key_exists('word_pictures', $change)) {
+            return $change['word_pictures'] ? 'Pictures after reading are on.' : 'Pictures after reading are off.';
+        }
+
+        return ($change['picture'] ?? null) === null ? 'Picture removed.' : 'Picture saved.';
+    }
+
+    public function pictureRules(): array
+    {
+        return [
+            'picture' => ['sometimes', 'nullable', 'string', Rule::in(array_keys(ActivityPictures::options()))],
+            'word_pictures' => ['sometimes', 'boolean'],
+        ];
     }
 
     /**

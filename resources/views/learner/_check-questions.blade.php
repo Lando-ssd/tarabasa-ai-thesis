@@ -53,7 +53,7 @@
 
 <div class="cq" id="checkQuestions" aria-live="polite">
   <div class="cq-head">
-    <span class="cq-count" id="cqCount">Question 1 of {{ count($questions) }}</span>
+    <span class="cq-count" id="cqCount">1 of {{ count($questions) }}</span>
     <span class="cq-dots" aria-hidden="true">@foreach ($questions as $i => $q)<i data-i="{{ $i }}"></i>@endforeach</span>
   </div>
   <div class="cq-card">
@@ -72,7 +72,7 @@
         <input type="hidden" name="looked_back[{{ $i }}]" value="0" form="recordForm" id="cqLook{{ $i }}">
       </div>
     @endforeach
-    <button type="button" class="cq-look" id="cqLookBtn" aria-expanded="false"><svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="{{ asset('icons/badges.svg') }}#ph-book-open"></use></svg><span>Look at the story again</span></button>
+    <button type="button" class="cq-look" id="cqLookBtn" aria-expanded="false"><svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="{{ asset('icons/badges.svg') }}#ph-book-open"></use></svg><span>Story</span></button>
     <div class="cq-story" id="cqStory" hidden>{{ $storyText }}</div>
   </div>
   <div class="cq-actions">
@@ -103,9 +103,9 @@
     now = i;
     items.forEach(function (el, n) { el.hidden = n !== i; });
     box.querySelectorAll('.cq-dots i').forEach(function (d, n) { d.className = n < i ? 'done' : (n === i ? 'now' : ''); });
-    document.getElementById('cqCount').textContent = 'Question ' + (i + 1) + ' of ' + total;
+    document.getElementById('cqCount').textContent = (i + 1) + ' of ' + total;
     next.disabled = !document.getElementById('cqAnswer' + i).value;
-    next.textContent = i === total - 1 ? "I'm done!" : 'Next';
+    next.textContent = i === total - 1 ? 'Done' : 'Next';
     story.hidden = true;
     lookBtn.setAttribute('aria-expanded', 'false');
     sayQuestion(i);

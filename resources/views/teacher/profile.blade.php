@@ -33,7 +33,7 @@
 <div class="profile-grid">
   <div class="card">
     <p class="card-title">Personal information</p>
-    <p class="card-sub">Your name and contact number. Your email is your login and can't be changed here.</p>
+    <p class="card-sub">Your email cannot be changed.</p>
 
     @if ($errors->hasAny(['first_name', 'last_name', 'middle_initial', 'contact_number']))
       <div class="form-error-banner">Please fix the highlighted fields below.</div>
@@ -81,7 +81,7 @@
     @endphp
     <div class="card" id="grades-card">
       <p class="card-title">Your classes</p>
-      <p class="card-sub">The grades you handle. Creating a class offers only these, and every class holds one grade only. Classes you already have are not changed.</p>
+      <p class="card-sub">Grades you handle. One grade per class.</p>
 
       <p style="margin:0 0 10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="note" style="margin-right:2px">Handled now:</span>
         @foreach ($current as $g)<span class="pill ok">{{ $g }}</span>@endforeach
@@ -105,7 +105,7 @@
         <div class="field" id="grade-note-box" hidden>
           <label for="grades_request_note">Who at your school can confirm this?</label>
           <textarea name="grades_request_note" id="grades_request_note" rows="2" maxlength="300" placeholder="For example: Mrs. Cruz, the school head, gave me Grade 2 this school year." class="@error('grades_request_note') error @enderror">{{ old('grades_request_note', $teacher->grades_request_note) }}</textarea>
-          <span class="fhint">Adding a grade is checked by the Admin with your school, because the school head assigns who teaches which grade. Taking a grade away takes effect at once.</span>
+          <span class="fhint">The Admin checks a new grade with your school.</span>
           @error('grades_request_note') <span class="field-error">{{ $message }}</span> @enderror
         </div>
 
@@ -140,7 +140,7 @@
     @endphp
     <div class="card">
       <p class="card-title" style="display:flex;justify-content:space-between;gap:8px;align-items:center">License <span class="pill {{ $licCls }}">{{ $licWord }}</span></p>
-      <p class="card-sub">Your PRC Professional ID. Only the Administrator sees the photos, and they are deleted {{ config('plans.license_photo_days') }} days after the decision.</p>
+      <p class="card-sub">Only the Admin sees the photos. Deleted {{ config('plans.license_photo_days') }} days after the decision.</p>
       <dl class="tb-kv">
         <dt>School</dt><dd>{{ $teacher->school_name }}</dd>
         @if ($teacher->license_no)
@@ -187,7 +187,6 @@
     {{-- Where to read what this account agreed to. The wording lives on the legal pages; this only links to them. --}}
     <div class="card">
       <p class="card-title">Privacy and terms</p>
-      <p class="card-sub">What TaraBasa AI keeps, what you agreed to, and how to ask for something to be removed.</p>
       <p style="margin:0">
         <a href="{{ route('privacy') }}">Privacy Policy</a> &nbsp;&middot;&nbsp;
         <a href="{{ route('terms') }}">Terms of Use</a> &nbsp;&middot;&nbsp;
@@ -206,7 +205,7 @@
 
     <div class="card">
       <p class="card-title">Password</p>
-      <p class="card-sub">Change it any time. You will need your current password.</p>
+      <p class="card-sub">Needs your current password.</p>
       <button type="button" class="btn ghost" data-open="pwdDlg">@include('learner._badge-icon', ['icon' => 'key', 'class' => 'ico']) Change password</button>
     </div>
   </div>

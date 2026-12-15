@@ -47,6 +47,9 @@ export type ReadGameConfig<T extends { text: string }> = {
 
 type Finished = { level: number; climbed: boolean; report: api.GameFinishBody };
 
+/** Said by the speaker in the top bar; the website says the same. */
+const HOW = 'Tap the microphone and read it out loud. Tara listens to you read. If she is not sure, she asks you to try once more. There is no wrong answer here.';
+
 export function ReadGame<T extends { text: string }>({
   config,
   firstName,
@@ -143,11 +146,11 @@ export function ReadGame<T extends { text: string }>({
     const next = tries + 1;
     setTries(next);
     if (next >= MAX_TRIES) {
-      setNote('Good try! On we go.');
+      setNote('Good try!');
       setBusy(true);
       later(900, () => finishTarget(false));
     } else {
-      setNote(some ? 'Tara heard some of it. Try once more!' : 'Tara is not sure. Try once more!');
+      setNote(some ? 'Almost! Again!' : 'Try again!');
     }
   }
 
@@ -218,14 +221,14 @@ export function ReadGame<T extends { text: string }>({
             <>
               <Btn label="I read it!" onPress={() => { active.current = true; if (!busy) finishTarget(tries === 0); }} disabled={busy} />
               <Text maxFontSizeMultiplier={1.2} style={styles.note} accessibilityLiveRegion="polite">
-                Read it out loud, then press the button.
+                Read, then tap
               </Text>
             </>
           ) : busy ? (
             <Busy text={note || 'Nice!'} />
           ) : (
             <>
-              <SayText key={`${attempt}-${pos}-${tries}`} text={target.text} kind={config.kind(level)} idleLabel={tries > 0 ? 'Tap the mic and try again' : config.micLabel} onResult={sayResult} />
+              <SayText key={`${attempt}-${pos}-${tries}`} text={target.text} kind={config.kind(level)} idleLabel={config.micLabel} onResult={sayResult} />
               <Text maxFontSizeMultiplier={1.2} style={[styles.note, tries > 0 && { color: colors.blueDark }]} accessibilityLiveRegion="polite">
                 {tries > 0 ? note : ''}
               </Text>
@@ -234,7 +237,7 @@ export function ReadGame<T extends { text: string }>({
         </View>
       }
     >
-      <GameHeader onBack={onExit} level={level} label={`Round ${attempt + 1} of ${MAX_ATTEMPTS}`} icons={config.levelIcons} />
+      <GameHeader onBack={onExit} level={level} label={`Round ${attempt + 1} of ${MAX_ATTEMPTS}`} icons={config.levelIcons} say={HOW} />
       <View style={{ marginTop: space[4], gap: space[4] }}>
         <Small style={{ textAlign: 'center' }}>
           {config.unit} {Math.min(pos + 1, TARGETS)} of {TARGETS}

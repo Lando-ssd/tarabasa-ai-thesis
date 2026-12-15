@@ -18,7 +18,7 @@
   <div class="card empty-hero">
     <div class="empty-ico">@include('learner._badge-icon', ['icon' => 'check-circle', 'class' => 'ico'])</div>
     <h2>{{ $filtered ? 'No drafts match' : 'Nothing waiting for review' }}</h2>
-    <p>{{ $filtered ? 'Try a different word, or clear the filters.' : 'New drafts from Generate activities wait here until you place them in a level.' }}</p>
+    <p>{{ $filtered ? 'Try a different word, or clear the filters.' : 'New drafts wait here.' }}</p>
   </div>
 @else
   <div class="rv">
@@ -28,6 +28,10 @@
         <div class="b-top">
           <span class="grip">@include('learner._badge-icon', ['icon' => 'dots-six-vertical', 'class' => 'ico'])</span>
           <button type="button" class="b-title" data-window-url="{{ route('teacher.activities.window', $a) }}">{{ $a->title }}</button>
+          {{-- The picture the child will see, so a draft is never approved from here without it being seen. --}}
+          @if ($picUrl = \App\Support\ActivityPictures::url($a->picture))
+            <img class="rv-pic" src="{{ $picUrl }}" alt="Picture of a {{ $a->picture }}">
+          @endif
         </div>
         <div class="b-meta">{{ $a->grade_level }} · {{ $a->word_count }} words · {{ $a->typeLabel() }}</div>
         <div class="why1">@include('learner._badge-icon', ['icon' => 'lightbulb', 'class' => 'ico'])<span>{{ $a->whyLevel() }}</span></div>

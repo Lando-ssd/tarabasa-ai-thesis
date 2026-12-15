@@ -127,7 +127,7 @@ class LearnerQrTest extends TestCase
 
         $page->assertSee('Scan my card')->assertSee('Scan your card, then type your secret PIN.')->assertSee('or type your code')
             ->assertSee('data-card-scan-open', false)->assertSee('id="csRoot"', false)->assertSee('data-target="#learner_code"', false)->assertSee('data-focus="#pinInput"', false)
-            ->assertSee('vendor/jsQR-1.4.0.js', false)->assertSee('name="learner_code"', false)->assertSee('Got it!')->assertSee('I cannot see your card');
+            ->assertSee('vendor/jsQR-1.4.0.js', false)->assertSee('name="learner_code"', false)->assertSee('Got it!')->assertSee('No camera')->assertSee('data-speak="The camera is turned off.', false);
         $this->assertStringNotContainsString('autofocus', $page->getContent(), 'the typing box no longer pops the keyboard up over the scan button');
     }
 

@@ -191,7 +191,7 @@ function screenFor(name: string) {
       return (
         <ReadingScene
           eyebrow="Letters"
-          direction="Say the name of each letter, one at a time."
+          cue={{ word: 'Say', say: 'Say the name of each letter, one at a time.' }}
           passage={{ kind: 'letters', letters: ['S', 'A', 'T', 'P', 'I', 'N'].map((c) => ({ upper: c, lower: c.toLowerCase() })) }}
           footer={<MicButton onRecorded={noop} />}
         />
@@ -228,8 +228,8 @@ function screenFor(name: string) {
       return (
         <ReadingScene
           eyebrow="Sounds at the Farm"
-          steps={{ labels: ['Listen', 'Your turn', 'Read for real'], active: 1 }}
-          direction="Your turn. Read it out loud. This is a free try and nothing is saved. 1 try left."
+          steps={{ labels: ['Listen', 'Try', 'Read'], active: 1 }}
+          cue={{ word: 'Read', icon: 'book-open', say: 'Read it out loud. This try is free and not saved. 1 try left.' }}
           passage={{ kind: 'text', text: 'cat dog pig hen cow bat rat fox' }}
           speakText="cat dog pig hen cow bat rat fox"
           below={

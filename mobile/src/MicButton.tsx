@@ -48,7 +48,7 @@ const SIZE_MID = s(82);
 export function MicButton({
   onRecorded,
   disabled,
-  idleLabel = 'Tap the mic and read the words',
+  idleLabel = 'Tap',
   maxSeconds = 60,
   checkSound = true,
   onMeter,
@@ -126,7 +126,7 @@ export function MicButton({
     try {
       const permission = await AudioModule.requestRecordingPermissionsAsync();
       if (!permission.granted) {
-        setProblem({ text: 'The microphone is blocked. Allow it for TaraBasa in the phone settings, then try again.', settings: !permission.canAskAgain });
+        setProblem({ text: 'Ask a grown up. Turn on the microphone.', settings: !permission.canAskAgain });
         return;
       }
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
@@ -136,7 +136,7 @@ export function MicButton({
       startedAt.current = Date.now();
       startMeter();
     } catch (e) {
-      setProblem({ text: e instanceof Error ? e.message : 'The microphone could not start. Please try again.', settings: false });
+      setProblem({ text: e instanceof Error ? e.message : 'Try again.', settings: false });
     } finally {
       setBusy(false);
     }
@@ -150,7 +150,7 @@ export function MicButton({
     try {
       await recorder.stop();
       const uri = recorder.uri;
-      if (!uri) throw new Error('No recording was saved. Please try again.');
+      if (!uri) throw new Error('Try again.');
       const seconds = (Date.now() - startedAt.current) / 1000;
       const judged = checkSound ? judgeRecording(seconds, peak.current) : 'ok';
       if (judged !== 'ok') {
@@ -161,7 +161,7 @@ export function MicButton({
       }
       onRecorded(uri, seconds, { peakDb: peak.current, voiceSamples: voice.current });
     } catch (e) {
-      setProblem({ text: e instanceof Error ? e.message : 'The recording could not be saved. Please try again.', settings: false });
+      setProblem({ text: e instanceof Error ? e.message : 'Try again.', settings: false });
     } finally {
       setBusy(false);
     }
@@ -214,7 +214,7 @@ export function MicButton({
       <Text style={styles.label} accessibilityLiveRegion="polite">
         {recording ? `Listening  ${clock}` : idleLabel}
       </Text>
-      {recording ? <Small>{autoStopAfterVoice ? 'Say it now' : stopOnPause ? 'Read it now. Pause when you finish.' : 'Tap the check mark when you finish'}</Small> : null}
+      {recording && !autoStopAfterVoice && !stopOnPause ? <Small>Done? Tap the check</Small> : null}
 
       {hint && !recording ? (
         <View style={styles.problem}>

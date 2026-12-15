@@ -66,7 +66,8 @@
     .sentence{ font-size:clamp(21px,3.6vh,32px); }
     .sentence.long{ font-size:clamp(19px,3vh,26px); }
   }
-  @media (max-height:999px){ #footNote{ display:none; } }
+  /* The how-to speaker stays reachable on short screens: it sits in the corner and takes no height. */
+  @media (max-height:999px){ #footNote{ position:fixed; right:12px; bottom:calc(12px + env(safe-area-inset-bottom, 0px)); margin:0; z-index:20; } }
   /* Tara stays unless the window really is too short for her */
   .owl-lottie{ display:block; }
   @media (max-height:680px){ .stepbar small{ display:none; } }

@@ -69,6 +69,8 @@ were translated from this file — future tables (classes, activities,
 open_repository_listings, etc.) should be translated the same way when
 those features get built.
 
+The ERD pictures are in `database-reference/erd/` and are DRAWN BY A TOOL from the real migrations (`tools/erd`, see its README), not by hand. They are the current ERD: 32 tables, 49 enforced keys on 2026-12-15. `schema.sql` above is the older design and does not show the later tables.
+
 ## design-reference-html/ — LOCKED design system, current
 
 Static HTML/CSS prototypes for every screen across the whole app —

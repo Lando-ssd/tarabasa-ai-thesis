@@ -40,7 +40,7 @@ export function Promotions({ active, onBack }: { active: boolean; onBack: () => 
 
   return (
     <Screen withTabBar>
-      <TopBar title="Promotions" sub="Move learners up to the next grade" onBack={onBack} />
+      <TopBar title="Promotions" sub="Next grade" onBack={onBack} />
 
       <View style={{ gap: space[12] }}>
         {!active ? <Banner tone="amber" icon="info" title="Promotions open once you are approved" text="You can look now." /> : null}
@@ -62,7 +62,7 @@ export function Promotions({ active, onBack }: { active: boolean; onBack: () => 
 
             {tab === 'release' ? (
               <>
-                <Small>Releasing takes a child out of your class. They stay an active learner until a teacher with a class of the next grade claims them.</Small>
+                <Small>Released learners wait for a next grade class to claim them.</Small>
                 {data.release.length === 0 ? (
                   <P style={{ textAlign: 'center', paddingVertical: space[16] }}>
                     {data.year && (data.year.state === 'upcoming' || data.year.state === 'running') ? `Release opens ${data.year.key_dates['Move-up opens']}.` : data.year ? 'Learners appear here when the school year is ending.' : 'You have no class this school year.'}
@@ -83,7 +83,7 @@ export function Promotions({ active, onBack }: { active: boolean; onBack: () => 
                           </Text>
                         </View>
                         {l.nextGrade === null ? (
-                          <Small>Final grade. There is no next grade to move to.</Small>
+                          <Small>Final grade.</Small>
                         ) : confirm === l.id ? (
                           <View style={{ gap: space[6] }}>
                             <P style={{ color: colors.ink }}>
@@ -104,7 +104,7 @@ export function Promotions({ active, onBack }: { active: boolean; onBack: () => 
               </>
             ) : (
               <>
-                <Small>Learners released by any teacher wait here. You can claim one into your class of the grade they move to.</Small>
+                <Small>Claim a released learner into your class.</Small>
                 {data.claim.length === 0 ? <P style={{ textAlign: 'center', paddingVertical: space[16] }}>Nobody is waiting to be claimed.</P> : null}
                 {data.claim.map((r) => {
                   const chosen = pickedClass[r.id] ?? (r.classes.length === 1 ? r.classes[0].id : null);
@@ -123,7 +123,7 @@ export function Promotions({ active, onBack }: { active: boolean; onBack: () => 
                         </View>
                       </View>
                       {r.classes.length === 0 ? (
-                        <Small>{r.note ?? `You have no ${r.nextGrade} class this school year, so you cannot claim this learner.`}</Small>
+                        <Small>{r.note ?? `No ${r.nextGrade} class this school year.`}</Small>
                       ) : (
                         <>
                           {r.classes.length > 1 ? (

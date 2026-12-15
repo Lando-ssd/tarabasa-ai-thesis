@@ -32,7 +32,7 @@
       @endif
     </b>
     <span class="d" data-gs-text>
-      @if ($kind === 'work')Asked for {{ $gs->summary() }}. This takes about {{ $minutes }} {{ $minutes === 1 ? 'minute' : 'minutes' }}, and longer if the AI service has been asleep. You can keep working. They appear in To review when they are ready.
+      @if ($kind === 'work'){{ $gs->summary() }}. About {{ $minutes }} {{ $minutes === 1 ? 'minute' : 'minutes' }}. You can keep working.
       @else{{ $gs->message }}
       @endif
     </span>

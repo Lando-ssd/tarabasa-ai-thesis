@@ -29,7 +29,7 @@ type Props = {
 
 /**
  * My profile, for a Teacher or a Parent: name and contact number, password, and (a Teacher) the grades they handle. The email and a
- * Teacher's school and employee ID are shown but not changed here, as on the website: the Admin checked them, so a change goes
+ * Teacher's school is shown but not changed here, as on the website: the Admin checked them, so a change goes
  * through the Admin.
  */
 export function MyProfile({ account, onBack, onAccount, withTabBar = true, extra, onArchive, onScreenSettings }: Props) {
@@ -49,7 +49,7 @@ export function MyProfile({ account, onBack, onAccount, withTabBar = true, extra
             <Panel style={{ gap: space[6] }}>
               <H2>School</H2>
               <P style={{ color: colors.ink, fontFamily: fonts.ui }}>{account.teacher?.schoolName}</P>
-              <Small>Your school and employee ID were checked by the Admin, so they cannot be changed here. If something is wrong, ask the Admin.</Small>
+              <Small>The Admin checked your school. Ask the Admin to change it.</Small>
             </Panel>
           ) : null}
           {onArchive ? (
@@ -260,7 +260,7 @@ function Grades({ account, onAccount }: { account: api.Account; onAccount: (a: a
         onChange={choose}
       />
       <Chips label="Grades you handle" options={GRADES} picked={grades} onToggle={toggle} />
-      {local || sv.errors.grades_handled ? <Small style={{ color: colors.bad }}>{local ?? sv.errors.grades_handled}</Small> : <Small>Every class holds one grade only. With more than one grade you make a separate class for each.</Small>}
+      {local || sv.errors.grades_handled ? <Small style={{ color: colors.bad }}>{local ?? sv.errors.grades_handled}</Small> : <Small>One grade per class.</Small>}
 
       {adding ? (
         <Field
@@ -271,10 +271,10 @@ function Grades({ account, onAccount }: { account: api.Account; onAccount: (a: a
           maxLength={300}
           placeholder="For example: Mrs. Cruz, the school head, gave me Grade 2 this school year."
           error={sv.errors.grades_request_note}
-          hint="Adding a grade is checked by the Admin with your school, because the school head assigns who teaches which grade."
+          hint="The Admin checks a new grade with your school."
         />
       ) : (
-        <Small>Taking a grade away applies at once. Adding a grade is checked by the Admin with your school.</Small>
+        <Small>Removing a grade applies at once.</Small>
       )}
 
       {sv.message ? <Notice tone="info" text={sv.message} /> : null}

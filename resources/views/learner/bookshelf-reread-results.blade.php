@@ -17,15 +17,17 @@
 @include('learner._feedback-scene', [
     'mood' => 'happy',
     'pageTitle' => 'Nice reading | TaraBasa AI',
-    'heading' => 'Nice re-reading practice!',
-    'subline' => 'You read "'.$activity->title.'" again.',
-    'pill' => 'Free practice. This does not change your level.',
+    'heading' => 'Nice reading!',
+    'subline' => $activity->title,
+    'say' => 'Nice re-reading practice! Free practice. This does not change your level.',
+    'pill' => 'Practice',
     'stats' => $stats,
-    'buttonLabel' => 'Back to My Dashboard',
+    'buttonLabel' => 'Home',
     'buttonHref' => route('learner.dashboard'),
     'details' => 'learner._reading-review',
     'detailsData' => [
         'wordBreakdown' => $wordBreakdown ?? [],
+        'wordPictures' => $wordPictures ?? [],
         'extraWordsSaid' => $extraWordsSaid ?? [],
     ],
 ])

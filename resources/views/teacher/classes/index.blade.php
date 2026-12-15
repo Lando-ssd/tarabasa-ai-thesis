@@ -37,7 +37,6 @@
 <div class="head">
   <div>
     <h1>Classes</h1>
-    <p class="sub">Open a class to see its learners and activities.</p>
   </div>
   <div class="head-actions">
     @if ($canCreate)
@@ -55,9 +54,9 @@
       <b>Class Management is locked</b>
       <span class="d">
         @if ($teacher->status === 'Pending')
-          Once your license is verified and you have a plan, you can create classes and add learners.
+          Needs a verified license and a plan.
         @else
-          Your teacher registration wasn't approved, so Class Management isn't available on this account. Contact your school's TaraBasa admin if you believe this is a mistake.
+          Your registration was not approved. Ask your school's TaraBasa admin.
         @endif
       </span>
     </div>
@@ -65,7 +64,7 @@
   <div class="card empty-hero">
     <div class="empty-ico">@include('learner._badge-icon', ['icon' => 'chalkboard-teacher', 'class' => 'ico'])</div>
     <h2>No classes yet</h2>
-    <p>Your classes appear here as soon as your account is approved.</p>
+    <p>Opens after approval.</p>
   </div>
 @else
   <div class="toolbar">

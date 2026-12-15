@@ -73,7 +73,7 @@ export function Analytics({ onBack }: { onBack: () => void }) {
               {o.bySource.teacher} {o.bySource.teacher === 1 ? 'reading' : 'readings'} from activities you gave. {o.bySource.parent} {o.bySource.parent === 1 ? 'reading' : 'readings'} started by parents.
             </Small>
 
-            {o.learners === 0 ? <P style={{ textAlign: 'center', paddingVertical: space[16] }}>No learners yet. Add learners to a class and their numbers will show here.</P> : null}
+            {o.learners === 0 ? <P style={{ textAlign: 'center', paddingVertical: space[16] }}>No learners yet.</P> : null}
 
             {o.learners > 0 ? (
               <View style={{ gap: space[8] }}>
@@ -133,7 +133,7 @@ export function Analytics({ onBack }: { onBack: () => void }) {
             {(o.outcomes ?? []).length > 0 ? (
               <View style={{ gap: space[8] }}>
                 <H2>Did the class activities help?</H2>
-                <Small>Activities you wrote with "For a class", against your general ones, for the same children. A signal to watch, not proof.</Small>
+                <Small>"For a class" against general ones. A signal, not proof.</Small>
                 {(o.outcomes ?? []).map((c) => (
                   <ListRow
                     key={c.classId}

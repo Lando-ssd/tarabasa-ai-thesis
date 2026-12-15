@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Cue } from './Cue';
+import { Pic } from './Pic';
 import { say as speak, stopSaying } from './speech';
 import { Animation, IconBtn, Panel, Pill, Screen, Small } from './ui';
 import { colors, fonts, READING_BASE, readingSteps, size, space } from './theme';
@@ -18,9 +20,13 @@ type Props = {
   steps?: { labels: string[]; active: number };
   /** Progress through the first reading check. */
   dots?: { done: number; total: number };
-  /** What to do, in plain words. */
-  direction: string;
+  /** What to do: one highlighted word, with the whole sentence behind its speaker. */
+  cue: { word: string; say: string; icon?: string };
   passage: Passage;
+  /** A picture for the story (the server gives it on the listening, practice and re-read screens, never on the counted reading). */
+  picture?: string | null;
+  /** True while the microphone and more take the bottom of the screen: most phones then put the picture beside the text size buttons. */
+  pictureBeside?: boolean;
   /** Shown under the passage: feedback after a practice try, a note, the quiz. */
   below?: ReactNode;
   /** The main action, pinned to the bottom of the screen where the thumb is. */
@@ -34,7 +40,7 @@ type Props = {
  * The screen a child reads on. Tara peeks over a blue panel that holds the direction, the text size control and the
  * passage in a large reading font. The microphone (the footer) is the biggest thing on the screen.
  */
-export function ReadingScene({ eyebrow, pill, steps, dots, direction, passage, below, footer, onBack, speakText }: Props) {
+export function ReadingScene({ eyebrow, pill, steps, dots, cue, passage, picture, pictureBeside, below, footer, onBack, speakText }: Props) {
   const { fontStep, setFontStep } = useSession();
   const [speaking, setSpeaking] = useState(false);
   const [gridW, setGridW] = useState(0);
@@ -55,6 +61,8 @@ export function ReadingScene({ eyebrow, pill, steps, dots, direction, passage, b
 
   const step = readingSteps[Math.min(Math.max(fontStep, 1), 5) - 1];
   const fontSize = Math.round(READING_BASE * step.scale);
+  const beside = !!picture && !!pictureBeside && COMPACT_HEIGHT;
+  const picSize = SHORT_HEIGHT ? s(64) : COMPACT_HEIGHT ? s(84) : s(108);
   // Until the panel has been measured, work out its width from the screen's (the column, less the side gutters and the panel's own padding),
   // so the first picture already has three letter tiles to a row instead of jumping from two to three once the measurement arrives.
   const { width: screenW } = useWindowDimensions();
@@ -103,22 +111,23 @@ export function ReadingScene({ eyebrow, pill, steps, dots, direction, passage, b
         </View>
       )}
       <Panel style={[styles.panel, (SHORT_HEIGHT || (COMPACT_HEIGHT && steps)) && styles.panelShort]}>
-        <Text maxFontSizeMultiplier={1.2} style={[styles.direction, COMPACT_HEIGHT && styles.directionCompact, SHORT_HEIGHT && styles.directionShort]}>
-          {direction}
-        </Text>
+        <Cue word={cue.word} say={cue.say} icon={cue.icon} />
 
         {passage.kind === 'text' ? (
           <>
             <View style={styles.sizer}>
+              {beside && picture ? <Pic uri={picture} width={s(40)} height={s(40)} label="Picture for the story" /> : null}
               <Small style={{ flex: 1 }}>Text size: {step.label}</Small>
               <IconBtn icon="minus" label="Smaller text" onPress={() => setFontStep(fontStep - 1)} disabled={fontStep <= 1} />
               <IconBtn icon="plus" label="Larger text" onPress={() => setFontStep(fontStep + 1)} disabled={fontStep >= 5} />
             </View>
             <View style={styles.passage}>
+              {picture && !beside ? <Pic uri={picture} width={picSize} height={picSize} label="Picture for the story" style={styles.picture} /> : null}
               <Text maxFontSizeMultiplier={1.1} style={[styles.passageText, { fontSize, lineHeight: Math.round(fontSize * 1.55) }]}>
                 {passage.text}
               </Text>
             </View>
+            {picture ? <Small style={styles.credit}>Pictures: Mulberry Symbols (CC BY-SA 4.0)</Small> : null}
           </>
         ) : (
           <View style={[styles.letters, { maxWidth: tile.rowW }]} onLayout={(e) => setGridW(e.nativeEvent.layout.width)}>
@@ -187,9 +196,8 @@ const styles = StyleSheet.create({
   owlCompact: { marginBottom: s(-24) },
   panel: { paddingTop: space[32], gap: space[12] },
   panelShort: { paddingTop: space[10], gap: space[8] },
-  direction: { fontFamily: fonts.uiBold, fontSize: s(20), lineHeight: s(26), color: colors.ink, textAlign: 'center' },
-  directionCompact: { fontSize: s(18), lineHeight: s(24) },
-  directionShort: { fontSize: s(17), lineHeight: s(22) },
+  picture: { alignItems: 'center', marginBottom: space[8] },
+  credit: { textAlign: 'right', fontSize: s(12), lineHeight: s(16) },
   sizer: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
   passage: { backgroundColor: colors.white, borderRadius: s(16), padding: SHORT_HEIGHT ? space[10] : space[14] },
   passageText: { fontFamily: fonts.read, color: colors.ink },

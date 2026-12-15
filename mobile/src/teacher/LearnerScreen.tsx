@@ -61,7 +61,7 @@ export function LearnerScreen({ classId, id, onBack, onMoved, onRemoved }: Props
               {p.progress ? (
                 <Line
                   label="Toward the next step"
-                  value={p.progress.atTop ? 'At the top step.' : `${p.progress.have} of ${p.progress.need} great readings counted toward ${p.progress.nextRungLabel ?? 'the next step'}.`}
+                  value={p.progress.atTop ? 'At the top step.' : `${p.progress.have} of ${p.progress.need} great readings toward ${p.progress.nextRungLabel ?? 'the next step'}.`}
                 />
               ) : null}
             </>
@@ -110,7 +110,7 @@ export function LearnerScreen({ classId, id, onBack, onMoved, onRemoved }: Props
         {p.pattern ? (
           <Section title="What the readings show">
             <P>
-              {first} {p.pattern.says}.{p.pattern.early ? ' This is early: it rests on only a few readings.' : ''}
+              {first} {p.pattern.says}.{p.pattern.early ? ' Early sign: only a few readings.' : ''}
             </P>
             {p.pattern.examples.length ? <Line label="For example" value={p.pattern.examples.join(', ')} /> : null}
             <Line label="One thing to try" value={p.pattern.tip} />
@@ -256,7 +256,7 @@ function Remove({ classId, className, learner, onRemoved }: { classId: number; c
   return (
     <View style={st.card}>
       <H2>{`Take ${learner.firstName} out of this class`}</H2>
-      <Small>{`${learner.firstName} is not deleted. Only the link to ${className} ends, and ${learner.firstName}'s readings stay.`}</Small>
+      <Small>The account and readings stay.</Small>
       <Btn label="Remove from class" tone="ghost" icon="user-minus" compact onPress={() => setOpen(true)} accessibilityHint="Opens a sheet that explains what changes. Nothing happens until you confirm." />
       <RemoveLearnerSheet
         visible={open}

@@ -18,12 +18,12 @@
     <label class="gr-opt {{ $mode === 'single' ? 'on' : '' }}">
       <input type="radio" name="grades_mode" value="single" @checked($mode === 'single') required>
       <span class="gr-rb" aria-hidden="true"></span>
-      <span>One grade<small>Choose Grade 1, Grade 2 or Grade 3. Every class you open is for that grade.</small></span>
+      <span>One grade<small>Grade 1, 2 or 3</small></span>
     </label>
     <label class="gr-opt {{ $mode === 'multi' ? 'on' : '' }}">
       <input type="radio" name="grades_mode" value="multi" @checked($mode === 'multi')>
       <span class="gr-rb" aria-hidden="true"></span>
-      <span>More than one grade<small>Pick the grades you handle. You open a separate class for each grade.</small></span>
+      <span>More than one grade<small>One class per grade</small></span>
     </label>
   </div>
   <div class="gr-chk" id="{{ $idp }}-chk" @if(! $mode) hidden @endif>
@@ -34,7 +34,7 @@
       </label>
     @endforeach
   </div>
-  <p class="gr-hint">Class creation will offer only these grades, and each class holds one grade only: a Grade 1 class is only for Grade 1 learners, Grade 2 for Grade 2, Grade 3 for Grade 3. @if (($context ?? 'profile') === 'signup')The Admin checks these grades with your school when approving your account. Adding a grade later is checked the same way.@else Taking a grade away applies at once. Adding a grade is checked by the Admin with your school.@endif</p>
+  <p class="gr-hint">@if (($context ?? 'profile') === 'signup')A Grade 1 class is only for Grade 1 learners, so each class holds one grade only. The Admin checks your grades with your school.@else Removing a grade applies at once. The Admin checks a new one.@endif</p>
   @error('grades_handled') <span class="field-error">{{ $message }}</span> @enderror
   @error('grades_mode') <span class="field-error">{{ $message }}</span> @enderror
 </div>
@@ -53,6 +53,10 @@
   .gr-c.on b{ background:#1c7ed6; border-color:#1c7ed6; box-shadow:inset 0 0 0 2px #fff; }
   .gr-hint{ margin:8px 0 0; font-size:12px; color:#5b6b7a; font-weight:500; line-height:1.4; }
   .gr-field [hidden]{ display:none !important; }
+  /* The page's own `.field label` style (a block, capitals) must not reach these: it squashed the round selector into a line. */
+  .gr-field .gr-opt, .gr-field .gr-c{ margin:0; text-transform:none; letter-spacing:normal; }
+  .gr-field .gr-opt{ display:flex; font:600 14px/1.35 'Inter',sans-serif; }
+  .gr-field .gr-c{ display:inline-flex; font:700 14px/1.2 'Inter',sans-serif; }
 </style>
 <script>
 (function () {

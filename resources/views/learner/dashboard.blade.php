@@ -22,7 +22,10 @@
         3 => 'Tara saw that you can read words, so she picked sentences. Next come stories!',
         4 => 'Tara saw that you read sentences well, so she picked stories. Keep reading and you will love them!',
     ];
-    $why = $stepNo ? ['text' => $whyLines[$stepNo], 'code' => $pathSteps[$stepNo]['codeText']] : null;
+    // What is written is three words at most; the speaker says the whole sentence.
+    $whyShort = [1 => 'Letters first', 2 => 'Sound it out', 3 => 'Read sentences', 4 => 'Read stories'];
+    $stepWord = [1 => 'Letters', 2 => 'Words', 3 => 'Sentences', 4 => 'Stories'];
+    $why = $stepNo ? ['text' => $whyLines[$stepNo], 'short' => $whyShort[$stepNo], 'code' => $pathSteps[$stepNo]['code']] : null;
     $goalLeft = max(0, $weeklyTarget - $weeklyCount);
     $animUrls = [
         'flame' => asset('animations/learner/flame-icon.json'),
@@ -43,8 +46,7 @@
     @if (! $hasJourneyData || empty($journeyRows))
       <div class="roadmap-banner locked">
         <div class="rb-text">
-          <b>Your path is getting ready</b>
-          <span class="rb-sub">It fills in as you read. Let's start!</span>
+          <b>Your path</b>
         </div>
       </div>
       <p style="margin:20px 0 0;"><a class="clay-btn orange" style="display:inline-block;text-decoration:none;" href="{{ route('learner.activity.find') }}">Start Reading</a></p>
@@ -91,12 +93,11 @@
           <div class="popover-inner">
             <div class="lv-body">
               <h4>Your Reading Path</h4>
-              <p class="lv-sub">Letters, then words, then sentences, then stories. The Philippine curriculum teaches reading in this order.</p>
               <div class="lv-rows">
                 @foreach ($pathSteps as $n => $info)
                   <div class="lv-row {{ $stepNo === $n ? 'current' : '' }}">
                     <span class="lv-ico lv-num">{{ $n }}</span>
-                    <span class="lv-name">{{ $info['name'] }}<small>{{ $info['blurb'] }}</small></span>
+                    <span class="lv-name">{{ $info['name'] }}<small>{{ $stepWord[$n] }}</small></span>
                     @if ($stepNo === $n)<span class="lv-you">That's you</span>@endif
                   </div>
                 @endforeach
@@ -112,10 +113,10 @@
               <div class="sp-copy">
                 @if ($dayStreak > 0)
                   <h4>{{ $dayStreak }} day streak</h4>
-                  <p>You've read on {{ $dayStreak }} {{ $dayStreak === 1 ? 'day' : 'days' }} in a row. Keep it going!</p>
+                  <p>{{ $dayStreak }} {{ $dayStreak === 1 ? 'day' : 'days' }} in a row!</p>
                 @else
                   <h4>Start a streak</h4>
-                  <p>Read today to start your streak. Read again tomorrow to keep it going!</p>
+                  <p>Read today!</p>
                 @endif
               </div>
               <div class="streak-burst-lottie" id="streakBurstLottie"></div>
@@ -137,7 +138,7 @@
                 <div class="sp-goal-ico">@include('learner._badge-icon', ['icon' => $dayStreak >= 7 ? 'medal' : 'lock-simple', 'class' => 'badge-svg'])</div>
                 <div class="sp-goal-text">
                   <b>7 Day Streak badge</b>
-                  <span>{{ $dayStreak >= 7 ? 'You earned it. Great reading habit!' : 'Read on 7 days in a row to earn it.' }}</span>
+                  <span>{{ $dayStreak >= 7 ? 'You did it!' : 'Read 7 days' }}</span>
                 </div>
               </div>
               <a class="clay-btn blue sp-btn" href="{{ route('learner.badges.index') }}">View Badges</a>
@@ -153,7 +154,7 @@
               {{-- The "Star rating" animation: five stars pop in one after another and settle lit. --}}
               <div class="pp-stars" id="pointsArtLottie" aria-hidden="true"></div>
               <p>You have {{ number_format($learner->points) }} {{ $learner->points === 1 ? 'point' : 'points' }}</p>
-              <span class="pp-note">You earn points every time you finish a reading.</span>
+              <span class="pp-note">Read to get points</span>
               <a class="pp-link" href="{{ route('learner.activity.find') }}">Start Reading</a>
             </div>
           </div>
@@ -171,7 +172,7 @@
 
       <div class="clay-card theme-mint">
         <h3>My Growth</h3>
-        <div class="growth-note">You've read <b>{{ $weeklyCount }}</b> {{ $weeklyCount === 1 ? 'story' : 'stories' }} this week</div>
+        <div class="growth-note"><b>{{ $weeklyCount }}</b> {{ $weeklyCount === 1 ? 'story' : 'stories' }} this week</div>
         <div class="week-bars">
           @foreach ($growthDays as $day)
             <div class="wb-col">

@@ -43,7 +43,7 @@ export function configFor(data: api.TrainLevels): ReadGameConfig<Train> {
     unit: 'Train',
     levelIcons: { 1: 'plant', 2: 'leaf', 3: 'tree' },
     kind: () => (letters ? 'letters' : 'row'),
-    micLabel: letters ? 'Tap the mic and say the letters' : 'Tap the mic and read the words',
+    micLabel: 'Tap',
     tapLabel: 'I read it!',
     hearLabel: letters ? 'Hear the letters' : 'Hear the words',
     // Three trains for a round, taken from one pool without repeating, so the child's own words are spread across them.

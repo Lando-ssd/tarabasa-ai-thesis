@@ -80,7 +80,7 @@ export function MyWordsPractise({ startId, onExit }: { startId?: number; onExit:
       const gained = result.dots > word.dots;
       if (gained) setEarned((n) => n + 1);
       setWords((all) => all && all.map((w) => (w.id === word.id ? { ...w, dots: result.dots } : w)));
-      setState({ at: 'heard', picture: result.picture, line: result.learned ? 'You learned this word!' : gained ? 'You got a dot!' : 'More dots tomorrow.' });
+      setState({ at: 'heard', picture: result.picture, line: result.learned ? 'Learned!' : gained ? 'You got a dot!' : 'More dots tomorrow.' });
       playSfx('correct', 0.55);
     } else if (result.status === 'again') {
       setState(result.judged ? { at: 'again', heard: result.heard, picture: result.picture } : { at: 'ready', quiet: true });
@@ -162,7 +162,7 @@ export function MyWordsPractise({ startId, onExit }: { startId?: number; onExit:
           ) : (
             <MicButton
               key={word.id}
-              idleLabel={state.at === 'again' || state.quiet ? 'Tap to try again' : 'Tap and say it'}
+              idleLabel="Tap"
               maxSeconds={3}
               silentHint="Tara did not hear you."
               onRecorded={(uri) => void send(uri)}
@@ -170,14 +170,9 @@ export function MyWordsPractise({ startId, onExit }: { startId?: number; onExit:
           )}
           {finished ? null : (
             <>
-              {word.hasPicture && !picture && !short ? (
-                <Text maxFontSizeMultiplier={1.1} numberOfLines={1} adjustsFontSizeToFit style={st.hint}>
-                  A picture shows after you try.
-                </Text>
-              ) : null}
               <Pressable accessibilityRole="button" onPress={next} style={({ pressed }) => [st.skip, pressed && { opacity: 0.6 }]}>
                 <Text maxFontSizeMultiplier={1.15} numberOfLines={1} style={st.skipText}>
-                  Skip for now
+                  Skip
                 </Text>
               </Pressable>
             </>
@@ -196,7 +191,7 @@ export function MyWordsPractise({ startId, onExit }: { startId?: number; onExit:
           accessibilityLiveRegion="polite"
           style={[st.lead, state.at === 'heard' && st.leadGood, state.at === 'again' && st.leadTry]}
         >
-          {state.at === 'heard' ? 'You read it!' : state.at === 'again' ? 'Good try!' : 'Read this word'}
+          {state.at === 'heard' ? 'You read it!' : state.at === 'again' ? 'Good try!' : 'Read'}
         </Text>
         <Text maxFontSizeMultiplier={1.1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[st.big, wordSize(word.word, short ? 46 : 56, short ? 38 : 42, short ? 28 : 30)]}>
           {word.word}
@@ -208,7 +203,7 @@ export function MyWordsPractise({ startId, onExit }: { startId?: number; onExit:
             : state.at === 'again'
               ? state.heard
                 ? `Tara heard “${state.heard}”.`
-                : 'Listen, then try again.'
+                : 'Try again'
               : state.at === 'off'
                 ? 'Tara can’t listen now.'
                 : state.at === 'ready' && state.quiet
@@ -258,7 +253,6 @@ const st = StyleSheet.create({
   sub: { alignSelf: 'stretch', textAlign: 'center', fontFamily: fonts.uiRegular, fontSize: s(18), lineHeight: s(24), color: colors.slate },
   hear: { flexDirection: 'row', alignItems: 'center', gap: space[8], minHeight: size.touch, paddingHorizontal: space[20], borderRadius: s(99), borderWidth: 2, borderColor: colors.sky2, backgroundColor: colors.white },
   hearText: { fontFamily: fonts.uiBold, fontSize: s(18), color: colors.blueDark },
-  hint: { textAlign: 'center', fontFamily: fonts.uiRegular, fontSize: s(14), color: colors.slate },
   skip: { alignSelf: 'center', minHeight: size.touch, paddingHorizontal: space[20], alignItems: 'center', justifyContent: 'center' },
   skipText: { fontFamily: fonts.uiBold, fontSize: s(16), color: colors.blueDark },
 });

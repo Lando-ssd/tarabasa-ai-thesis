@@ -14,7 +14,9 @@
   happy star as one who landed on Proficient.
 
   Expects: $mood ('happy' | 'sad'), $pageTitle, $heading, $buttonLabel, $buttonHref.
-  Optional: $subline (a line under the headline), $message, $dotsDone + $dotsTotal (progress dots), $level (the level
+  A child cannot read sentences, so the screen shows a short headline; what there is to say goes in $say, which the
+  speaker beside the headline reads aloud.
+  Optional: $subline (a line under the headline), $say, $dotsDone + $dotsTotal (progress dots), $level (the level
             pill), $pill (a small note such as "Free practice"), $newBadges
             (badges just earned: code, name, description; each is shown with its
             own icon, see _badge-icon), $stats (number tiles: value, label and
@@ -106,7 +108,7 @@
   .fb.has-details .fb-talk{ padding-top:calc(min(340px, 44vh, var(--col)) * .12); }
   .fb-details{ width:100%; display:flex; justify-content:center; }
 
-  .fb-msg{ font-family:var(--font-game); font-weight:500; font-size:clamp(21px, 2vw, 30px); line-height:1.38; color:#2f455b; max-width:540px; margin:0 0 30px; }
+  .fb-hear{ margin:-6px 0 24px; }
 
   .fb-btn{
     display:inline-block; text-align:center; text-decoration:none; cursor:pointer; color:#fff; border:none;
@@ -135,7 +137,6 @@
     /* Badges stack full width with their words left aligned (centring them would make two different length names look uneven). */
     .fb-badges{ flex-direction:column; align-items:stretch; width:100%; max-width:380px; margin-bottom:18px; }
     .fb-badge{ text-align:left; }
-    .fb-msg{ margin-left:auto; margin-right:auto; }
     .fb-btn{ width:100%; max-width:460px; padding:20px 24px 18px; }
   }
   @media (max-height:640px) and (min-width:861px){ .fb{ --starw:min(480px, 56vh, var(--col)); } }
@@ -161,6 +162,9 @@
 
     <div class="fb-talk">
       <h1 class="fb-title {{ mb_strlen($heading) > 26 ? 'long' : '' }}">{{ $heading }}</h1>
+      @if (! empty($say))
+        <div class="fb-hear">@include('learner._cue-say', ['cueSay' => $say])</div>
+      @endif
 
       @if (! empty($subline))
         <p class="fb-sub">{{ $subline }}</p>
@@ -202,10 +206,6 @@
         </div>
       @endif
 
-      @if (! empty($message))
-        <p class="fb-msg">{{ $message }}</p>
-      @endif
-
       <a href="{{ $buttonHref }}" class="fb-btn" id="fbBtn">{{ $buttonLabel }}</a>
       @if (! empty($secondLabel))
         <a href="{{ $secondHref }}" class="fb-second">{{ $secondLabel }}</a>
@@ -233,5 +233,6 @@
     } catch (e) { /* the screen works without the star */ }
   })();
 </script>
+@include('partials.speak')
 </body>
 </html>

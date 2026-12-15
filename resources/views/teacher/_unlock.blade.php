@@ -133,7 +133,7 @@
     <section class="win-view" data-view="sent" data-size="narrow" hidden>
       <header class="win-head"><div class="win-titles"><h2>Sent for checking</h2><p class="win-meta">We email you when the Administrator decides.</p></div>{!! $x !!}</header>
       {!! $steps() !!}
-      <div class="win-body"><div class="alert green" style="margin:0"><span class="alert-ico">{!! $ico('check') !!}</span><div><b>Your license is with the Administrator</b><span class="d">Usually within 2 school days. Keep looking around: locked buttons show where you are.</span></div></div></div>
+      <div class="win-body"><div class="alert green" style="margin:0"><span class="alert-ico">{!! $ico('check') !!}</span><div><b>Your license is with the Administrator</b><span class="d">About 2 school days.</span></div></div></div>
       <footer class="win-foot"><button type="button" class="btn" data-close>OK</button></footer>
     </section>
 
@@ -141,7 +141,7 @@
     <section class="win-view" data-view="waiting" data-size="wide" hidden>
       <header class="win-head"><div class="win-titles"><h2>Your license is being checked</h2><p class="win-meta">Sent {{ $tch->license_sent_at?->timezone('Asia/Manila')->format('F j') }}. We email you the result, usually within 2 school days.</p></div>{!! $x !!}</header>
       {!! $steps() !!}
-      <div class="win-body"><p class="note" style="margin:0 0 12px">The Administrator compares your photos with your details and checks PRC. You can already look at the plans; choosing opens after approval.</p><div class="tb-plans">{!! $planCards(false) !!}</div></div>
+      <div class="win-body"><p class="note" style="margin:0 0 12px">You can choose a plan after approval.</p><div class="tb-plans">{!! $planCards(false) !!}</div></div>
       <footer class="win-foot"><button type="button" class="btn" data-close>OK</button></footer>
     </section>
 
@@ -153,7 +153,7 @@
         <div class="tb-finder"><label>Learners you teach <b data-out="learn">60</b><input type="range" min="10" max="210" step="5" value="60" data-range="learn"></label><label>Classes you handle <b data-out="cls">2</b><input type="range" min="1" max="6" value="2" data-range="cls"></label></div>
         <div class="tb-plans" data-finder>{!! $planCards($ls === 'verified') !!}</div>
       </div>
-      <footer class="win-foot"><span class="note">Every plan includes the reading check, speech scoring, alerts, analytics, reports and repository sharing. Sample prices.</span></footer>
+      <footer class="win-foot"><span class="note">All plans: check, scoring, alerts, reports, sharing. Sample prices.</span></footer>
     </section>
 
     {{-- pay: the demo checkout --}}
@@ -172,7 +172,7 @@
             @foreach (config('plans.methods') as $m)
               <button type="button" class="tb-method" data-method="{{ $m }}" aria-pressed="false"><span class="item-ico">{!! $ico($m === 'Card' ? 'money' : 'phone') !!}</span>{{ $m }} (demo)</button>
             @endforeach
-            <div class="alert amber" style="margin:4px 0 0"><span class="alert-ico">{!! $ico('info') !!}</span><div><b>Pretend money</b><span class="d">Nothing is paid and there is nowhere to type a card or account number.</span></div></div>
+            <div class="alert amber" style="margin:4px 0 0"><span class="alert-ico">{!! $ico('info') !!}</span><div><b>Pretend money</b><span class="d">Nothing is paid.</span></div></div>
           </div>
           <div class="tb-receipt">
             @foreach ($plans as $key => $p)

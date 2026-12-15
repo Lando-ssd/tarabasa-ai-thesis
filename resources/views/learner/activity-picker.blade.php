@@ -10,59 +10,58 @@
 @section('page', 'reading')
 
 @php
-    $alignment = app(\App\Services\MatatagAlignmentResolver::class);
-    $labels = config('matatag_subdomains.labels');
     $difficultyWords = config('matatag_subdomains.difficulty_words');
 @endphp
 
 @section('content')
 <div class="subpage" id="page-reading">
-  <h1 class="pg-title">What Should I Read?</h1>
+  <div class="gm-titlerow">
+    <h1 class="pg-title">Read</h1>
+    @include('learner._cue-say', ['cueSay' => $options->isEmpty() ? 'Nothing to read yet. Ask your teacher, or check back soon! When your teacher gives you a story, it will show up here.' : 'What should I read? Pick one and read it out loud!'])
+  </div>
 
   @if ($options->isEmpty())
-    <p class="pg-sub">Nothing to read yet. Ask your teacher, or check back soon!</p>
+    <p class="pg-sub">Nothing yet</p>
     <div class="rd-grid">
       <div class="rd-card rd-extra">
         <div class="rd-main">
           <div class="rd-icon">@include('learner._badge-icon', ['icon' => 'books', 'class' => 'badge-svg'])</div>
-          <div class="rd-text"><h3>No activity yet</h3></div>
+          <div class="rd-text"><h3>Ask your teacher</h3></div>
         </div>
-        <p class="rd-line">When your teacher gives you a story, it will show up here.</p>
-        <a class="clay-btn blue" style="display:inline-block;text-decoration:none;" href="{{ route('learner.dashboard') }}">Back to Home</a>
+        <a class="clay-btn blue" style="display:inline-block;text-decoration:none;" href="{{ route('learner.dashboard') }}">Home</a>
       </div>
     </div>
   @else
-    <p class="pg-sub">Pick one and read it out loud!</p>
+    <p class="pg-sub">Pick one</p>
     <div class="rd-grid">
       @foreach ($options as $option)
         @php
             $activity = $option['activity'];
             $isPicked = str_contains($option['source'], 'Picked just for you');
             $isExtra = $option['source'] === 'Extra Practice';
-            $skill = $labels[$alignment->subdomainFor($activity)]['label'] ?? null;
             $difficulty = $difficultyWords[strtolower((string) $activity->difficulty_tier)] ?? null;
             $minutes = max(1, (int) round(str_word_count((string) $activity->passage_text) / 40));
         @endphp
         <div class="rd-card {{ $isPicked ? 'rd-featured' : 'rd-extra' }}">
           @if ($isPicked)
             <div class="rd-owl"></div>
-            <div class="rd-ribbon">@include('learner._badge-icon', ['icon' => 'target', 'class' => 'badge-svg']) Picked just for you</div>
+            <div class="rd-ribbon">@include('learner._badge-icon', ['icon' => 'target', 'class' => 'badge-svg']) For you</div>
           @endif
           <div class="rd-main">
             <div class="rd-icon">@include('learner._badge-icon', ['icon' => $isExtra ? 'star' : 'book', 'class' => 'badge-svg'])</div>
             <div class="rd-text">
               <h3>{{ $activity->title }}</h3>
               <div class="rd-tags">
-                <span class="rd-tag {{ $isExtra ? 'green' : 'blue' }}">{{ $isExtra ? 'Extra Practice' : 'Assigned by your Teacher' }}</span>
+                <span class="rd-tag {{ $isExtra ? 'green' : 'blue' }}">{{ $isExtra ? 'Extra' : 'From teacher' }}</span>
                 @if (! empty($option['practice']))<span class="rd-tag green">{{ $option['practice'] }}</span>@endif
                 @if ($difficulty)<span class="rd-tag">{{ $difficulty }}</span>@endif
-                @if (! empty($option['later']))<span class="rd-tag lilac">A bigger one for later</span>@endif
-                <span class="rd-tag lilac">About {{ $minutes }} {{ $minutes === 1 ? 'minute' : 'minutes' }}</span>
+                @if (! empty($option['later']))<span class="rd-tag lilac">Later</span>@endif
+                <span class="rd-tag lilac">{{ $minutes }} min</span>
               </div>
             </div>
           </div>
-          <p class="rd-line">{{ ! empty($option['later']) ? 'Read the shorter ones first. Tara will tell you when this one is ready for you!' : (($skill ? 'Practice: '.$skill.'. ' : '').'Tara is cheering for you!') }}</p>
-          <a class="clay-btn {{ $isPicked ? 'orange' : 'blue' }}" style="display:inline-block;text-decoration:none;" href="{{ route('learner.activity.show', $activity) }}">Start Reading</a>
+          @if (! empty($option['later']))<p class="rd-line">Short ones first</p>@endif
+          <a class="clay-btn {{ $isPicked ? 'orange' : 'blue' }}" style="display:inline-block;text-decoration:none;" href="{{ route('learner.activity.show', $activity) }}">Read</a>
         </div>
       @endforeach
     </div>

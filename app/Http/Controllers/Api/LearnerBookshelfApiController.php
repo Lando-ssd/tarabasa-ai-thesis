@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Activity;
 use App\Services\LearnerReadingService;
 use App\Services\ReadingAiClient;
+use App\Support\ActivityPictures;
 use App\Support\Library;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Mobile Learner API: My Shelf. The same three things the website's BookshelfController does: the list of stories a
@@ -30,9 +32,20 @@ class LearnerBookshelfApiController extends Controller
             'wordCount' => $book['activity']->word_count,
             'timesRead' => $book['timesRead'],
             'lastRead' => $book['mostRecentDate'] ? Carbon::parse($book['mostRecentDate'])->toIso8601String() : null,
+            'picture' => ActivityPictures::url($book['activity']->picture, true),
         ])->values();
 
-        return response()->json(['books' => $books, 'library' => Library::forLearner($request->user())]);
+        $library = array_map(fn (array $story) => $story + ['cover' => Library::cover($story['slug'], true)], Library::forLearner($request->user()));
+
+        return response()->json(['books' => $books, 'library' => $library]);
+    }
+
+    /** A story book's cover for the phone app. No sign in: the same public file the website shows. */
+    public function cover(string $slug): BinaryFileResponse
+    {
+        abort_unless(array_key_exists($slug, config('library.books')) && Library::cover($slug) !== null, 404);
+
+        return response()->file(public_path("images/covers/{$slug}.svg"), ['Content-Type' => 'image/svg+xml', 'Cache-Control' => 'public, max-age=86400']);
     }
 
     public function show(Request $request, Activity $activity): JsonResponse
@@ -45,6 +58,7 @@ class LearnerBookshelfApiController extends Controller
             'instructions' => $activity->instructions,
             'passageText' => $activity->passage_text,
             'wordCount' => $activity->word_count,
+            'picture' => ActivityPictures::url($activity->picture, true),
         ]);
     }
 
@@ -71,6 +85,7 @@ class LearnerBookshelfApiController extends Controller
             'extraWordsSaid' => $outcome['extraWordsSaid'],
             'wordsToPractice' => $outcome['wordsToPractice'],
             'wordCounts' => $outcome['wordCounts'] ?? null,
+            'wordPictures' => ActivityPictures::forWordCards($activity, $outcome['wordBreakdown'], true),
         ]);
     }
 }
