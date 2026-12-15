@@ -33,7 +33,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/learner/login', [LearnerApiController::class, 'login'])->name('api.learner.login');
 
-// Sound Hunt's pictures for the phone app. No sign in: they are the same public files the website shows.
+// The built-in pictures (Sound Hunt, reading screens, My words) for the phone app. No sign in: they are the same public files the website shows.
 Route::get('/pictures/sound-hunt/{word}', [LearnerGamesApiController::class, 'picture'])->where('word', '[a-z]+')->name('api.pictures.sound-hunt');
 Route::get('/pictures/covers/{slug}', [LearnerBookshelfApiController::class, 'cover'])->where('slug', '[a-z0-9-]+')->name('api.pictures.covers');
 

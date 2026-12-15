@@ -92,8 +92,8 @@ class PhonePictureApiTest extends TestCase
 
     public function test_the_single_words_show_their_pictures_after_the_reading(): void
     {
-        $words = $this->activity(['activity_type' => 'word_reading', 'word_pictures' => true, 'title' => 'Pet words', 'passage_text' => 'dog fish', 'reference_text' => 'dog fish', 'word_count' => 2]);
-        $this->fakeReading(['dog', 'fish']);
+        $words = $this->activity(['activity_type' => 'word_reading', 'word_pictures' => true, 'title' => 'Pet words', 'passage_text' => 'dog market', 'reference_text' => 'dog market', 'word_count' => 2]);
+        $this->fakeReading(['dog', 'market']);
 
         $this->withToken($this->token())->post("/api/learner/activities/{$words->id}/record", ['audio' => UploadedFile::fake()->create('a.webm', 20, 'audio/webm')], ['Accept' => 'application/json'])
             ->assertOk()->assertJsonPath('wordPictures.0', url('api/pictures/sound-hunt/dog'))->assertJsonMissingPath('wordPictures.1');

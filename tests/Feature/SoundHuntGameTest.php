@@ -114,7 +114,6 @@ class SoundHuntGameTest extends TestCase
             // A picture is drawing shapes only: nothing that runs or fetches.
             $this->assertDoesNotMatchRegularExpression('/<script|\son[a-z]+\s*=|<foreignObject|<!ENTITY|href\s*=\s*["\'](?!#|data:)/i', file_get_contents($path), $word);
         }
-        $this->assertCount(count($words), glob(public_path(config('sound_hunt.pictures.directory').'/*.svg')), 'a picture no word uses');
 
         $credits = file_get_contents(public_path(config('sound_hunt.pictures.directory').'/CREDITS.txt'));
         $this->assertStringContainsString('Steve Lee', $credits);
@@ -122,10 +121,11 @@ class SoundHuntGameTest extends TestCase
         $this->get('/how-it-works')->assertOk()->assertSee('Steve Lee')->assertSee('CC BY-SA 4.0');
     }
 
-    public function test_the_phone_gets_its_own_picture_addresses_and_only_game_words_are_served(): void
+    public function test_the_phone_gets_its_own_picture_addresses_and_only_words_of_the_set_are_served(): void
     {
         $this->get('/api/pictures/sound-hunt/cat')->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
-        $this->get('/api/pictures/sound-hunt/zebra')->assertNotFound();
+        $this->get('/api/pictures/sound-hunt/zebra')->assertOk();   // the set is bigger than the game now
+        $this->get('/api/pictures/sound-hunt/fly')->assertNotFound();
         $this->get('/api/pictures/sound-hunt/CREDITS')->assertNotFound();
 
         $kid = $this->child(0);

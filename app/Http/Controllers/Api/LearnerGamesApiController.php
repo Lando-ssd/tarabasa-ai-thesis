@@ -10,6 +10,7 @@ use App\Services\ReadingAiClient;
 use App\Support\LetterVoice;
 use App\Support\ReadingLevel;
 use App\Support\SoundHunt;
+use App\Support\WordPictures;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -63,10 +64,11 @@ class LearnerGamesApiController extends Controller
         ]));
     }
 
-    /** One Sound Hunt picture. Public like the website's own copy; only a word of the game can be asked for. */
+    /** One built-in picture. Public like the website's own copy; only a word of the set (the game's or any picture word) can be asked for. */
     public function picture(string $word): BinaryFileResponse
     {
-        abort_unless(in_array($word, SoundHunt::words(), true) && is_file(SoundHunt::picturePath($word)), 404);
+        // A Sound Hunt word (even "can", which is a tin can and is blocked elsewhere), or any word the built-in set has a picture for.
+        abort_unless(is_file(SoundHunt::picturePath($word)) && (in_array($word, SoundHunt::words(), true) || WordPictures::url($word) !== null), 404);
 
         return response()->file(SoundHunt::picturePath($word), ['Content-Type' => 'image/svg+xml', 'Cache-Control' => 'public, max-age=86400']);
     }

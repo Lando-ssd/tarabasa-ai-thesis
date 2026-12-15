@@ -51,12 +51,18 @@ export function PictureBlock({ picture, busy, onChoose, onSet }: { picture: api.
   );
 }
 
+const FIRST_TILES = 24;
+const MORE_TILES = 60;
+
 /** Every picture the story may use, the words of the text first. Tap one, then "Use this picture". */
 export function PictureChooser({ picture, busy, problem, onBack, onUse }: { picture: Extract<api.ActivityPicture, { kind: 'story' }>; busy: boolean; problem: string | null; onBack: () => void; onUse: (word: string) => void }) {
   const [typed, setTyped] = useState('');
   const [picked, setPicked] = useState<string | null>(picture.word);
   const wanted = typed.trim().toLowerCase();
-  const shown = picture.options.filter((o) => o.word.includes(wanted));
+  // About 500 pictures: only the first few show until the teacher types a word, so the phone is not asked for all of them at once.
+  const matches = picture.options.filter((o) => o.word.includes(wanted));
+  const shown = matches.slice(0, wanted ? MORE_TILES : FIRST_TILES);
+  const hidden = matches.length - shown.length;
 
   return (
     <Screen withTabBar header={<IconBtn icon="caret-left" label="Back" onPress={onBack} />} footer={<Btn label="Use this picture" disabled={!picked} loading={busy} onPress={() => picked && onUse(picked)} />}>
@@ -78,6 +84,7 @@ export function PictureChooser({ picture, busy, problem, onBack, onUse }: { pict
             );
           })}
         </View>
+        {hidden > 0 ? <Small style={{ textAlign: 'center' }}>{wanted ? 'Type more of the word to see fewer pictures.' : `${hidden} more pictures. Type a word to find one.`}</Small> : null}
         <Small style={{ textAlign: 'center' }}>Pictures: Mulberry Symbols (CC BY-SA 4.0)</Small>
       </View>
     </Screen>

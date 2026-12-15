@@ -20,8 +20,16 @@ class ActivityPictures
 
     public const WORD_TYPES = ['word_reading', 'sight_word_reading', 'phonics_reading'];
 
-    /** Colours and numbers say little about a story, so they are picked only when no other word has a picture. */
-    private const WEAK = ['red', 'six', 'ten'];
+    /**
+     * Colours, numbers and actions say little about a story, so they are picked only when no other word has a picture
+     * (config/picture_words.php).
+     *
+     * @return list<string>
+     */
+    public static function weak(): array
+    {
+        return array_merge(...array_values(config('picture_words.weak')));
+    }
 
     /** @return array<string, string> every picture a teacher can choose, word => address */
     public static function options(bool $forApp = false): array
@@ -43,18 +51,45 @@ class ActivityPictures
         return $word === null ? null : WordPictures::url($word, $forApp);
     }
 
-    /** The picture word for one written word ("Hens" is "hen"), or null. */
+    /** The picture word for one written word ("Hens" is "hen", "peaches" is "peach", "wolves" is "wolf"), or null. */
     public static function wordFor(string $written): ?string
     {
         $word = strtolower(trim(preg_replace('/[^A-Za-z]/', '', $written)));
 
-        if (WordPictures::url($word)) {
-            return $word;
+        foreach (self::singulars($word) as $stem) {
+            if (WordPictures::url($stem)) {
+                return $stem;
+            }
         }
 
-        $one = str_ends_with($word, 's') ? substr($word, 0, -1) : '';
+        return null;
+    }
 
-        return WordPictures::url($one) ? $one : null;
+    /**
+     * The word itself first, then what it would be if it were a plural. Only a stem that has a drawing counts, so a word that merely
+     * ends in s (does, was, his) finds nothing.
+     *
+     * @return list<string>
+     */
+    private static function singulars(string $word): array
+    {
+        $stems = [$word];
+
+        if (str_ends_with($word, 'ies')) {
+            $stems[] = substr($word, 0, -3).'y';
+        }
+        if (str_ends_with($word, 'ves')) {
+            $stems[] = substr($word, 0, -3).'f';
+            $stems[] = substr($word, 0, -3).'fe';
+        }
+        if (str_ends_with($word, 'es')) {
+            $stems[] = substr($word, 0, -2);
+        }
+        if (str_ends_with($word, 's')) {
+            $stems[] = substr($word, 0, -1);
+        }
+
+        return $stems;
     }
 
     /** @return array<string, int> the pictured words of a text, in order of first use, with how often each appears */
@@ -76,7 +111,7 @@ class ActivityPictures
     public static function suggest(string $text, string $title = ''): ?string
     {
         $words = self::wordsIn($text);
-        $strong = array_diff_key($words, array_flip(self::WEAK));
+        $strong = array_diff_key($words, array_flip(self::weak()));
         $words = $strong === [] ? $words : $strong;
 
         foreach (array_keys(self::wordsIn($title)) as $inTitle) {

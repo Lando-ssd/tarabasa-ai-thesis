@@ -186,11 +186,11 @@ class MyWordsTest extends TestCase
     {
         $kid = $this->child();
         $this->missed($kid, 'bed', 'bad', ['mastery_status' => 'Mastered', 'times_drilled' => 3]);
-        $this->missed($kid, 'basket', null, ['mastery_status' => 'Mastered', 'times_drilled' => 3]);
+        $this->missed($kid, 'market', null, ['mastery_status' => 'Mastered', 'times_drilled' => 3]);
 
         $this->actingAs($kid, 'learner')->get(route('learner.my-words.index', ['tab' => 'learned']))->assertOk()
-            ->assertSee('images/sound-hunt/bed.svg', false)->assertSee('basket')->assertSee('CC BY-SA 4.0')
-            ->assertDontSee('images/sound-hunt/basket.svg', false);
+            ->assertSee('images/sound-hunt/bed.svg', false)->assertSee('market')->assertSee('CC BY-SA 4.0')
+            ->assertDontSee('images/sound-hunt/market.svg', false);
     }
 
     public function test_no_words_yet_says_so_and_points_to_reading(): void
@@ -294,11 +294,11 @@ class MyWordsTest extends TestCase
     public function test_the_practice_page_knows_which_words_have_a_picture_without_sending_it(): void
     {
         $kid = $this->child();
-        $basket = $this->missed($kid, 'basket');
+        $market = $this->missed($kid, 'market');
         $this->missed($kid, 'cat', 'cap');
 
-        $this->actingAs($kid, 'learner')->get(route('learner.my-words.practise', ['word' => $basket->id]))->assertOk()
-            ->assertViewHas('words', fn ($words) => [$words[0]['word'], $words[0]['hasPicture'], $words[1]['word'], $words[1]['hasPicture']] === ['basket', false, 'cat', true])
+        $this->actingAs($kid, 'learner')->get(route('learner.my-words.practise', ['word' => $market->id]))->assertOk()
+            ->assertViewHas('words', fn ($words) => [$words[0]['word'], $words[0]['hasPicture'], $words[1]['word'], $words[1]['hasPicture']] === ['market', false, 'cat', true])
             ->assertDontSee('images/sound-hunt/cat.svg', false);
     }
 
@@ -398,7 +398,8 @@ class MyWordsTest extends TestCase
     public function test_pictures_are_only_given_for_words_that_have_the_right_one(): void
     {
         $this->assertSame(asset('images/sound-hunt/cat.svg'), WordPictures::url('cat'));
-        $this->assertNull(WordPictures::url('basket'));
+        $this->assertNull(WordPictures::url('market'));   // no symbol for it
+        $this->assertNotNull(WordPictures::url('basket'));
         $this->assertNull(WordPictures::url('can'));   // our picture is a tin can, not the word in "I can read"
         $this->assertNull(WordPictures::url('../secret'));
     }
@@ -429,7 +430,7 @@ class MyWordsTest extends TestCase
     {
         $kid = $this->child();
         $cat = $this->missed($kid, 'cat', 'cap');
-        $this->missed($kid, 'basket');
+        $this->missed($kid, 'market');
         $this->missed($kid, 'bed', 'bad', ['mastery_status' => 'Mastered', 'times_drilled' => 3]);
 
         $res = $this->api($kid)->getJson('/api/learner/words')->assertOk()
@@ -439,7 +440,7 @@ class MyWordsTest extends TestCase
         $words = collect($res->json('toPractise'))->keyBy('word');
 
         $this->assertSame(['id' => $cat->id, 'word' => 'cat', 'note' => 'Tara heard “cap”', 'dots' => 0, 'hasPicture' => true], $words['cat']);
-        $this->assertSame(['You skipped it', false], [$words['basket']['note'], $words['basket']['hasPicture']]);
+        $this->assertSame(['You skipped it', false], [$words['market']['note'], $words['market']['hasPicture']]);
         $this->assertStringNotContainsString('sound-hunt\/cat', $res->getContent());
 
         // The address the phone is given really serves a picture.

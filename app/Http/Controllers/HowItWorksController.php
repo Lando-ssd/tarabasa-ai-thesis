@@ -6,6 +6,7 @@ use App\Services\ClassActivityOutcomes;
 use App\Services\LearnerDiagnosticService;
 use App\Services\TeacherAlerts;
 use App\Services\WordBank;
+use App\Support\ActivityPictures;
 use App\Support\ClassLevel;
 use App\Support\ErrorPatterns;
 use App\Support\GenerationBasis;
@@ -118,6 +119,8 @@ class HowItWorksController extends Controller
                 'data' => $syllableConfig['data'],
             ],
             'sound' => $this->soundHunt(),
+            'pictureWords' => count(ActivityPictures::options()),
+            'weakPictureWords' => count(ActivityPictures::weak()),
         ]);
     }
 

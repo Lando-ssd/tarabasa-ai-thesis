@@ -214,6 +214,7 @@
     <p>It never hides an activity.</p>
     <span class="k">Pictures</span>
     <p>A story or sentences can carry one picture, matched by a word of the text (a written rule, not AI). The teacher sees it and can change or remove it. The child sees it while listening and practising, never on the reading that counts. Single words show pictures only after the reading. A comprehension activity gets a picture only if a teacher adds one, because a picture can give away an answer. The first reading check never has pictures. The pictures are Mulberry Symbols (CC BY-SA 4.0).</p>
+    <p>The built-in set has <span class="num">{{ $pictureWords }}</span> picture words: animals, food, parts of the body, things at home and school, clothes, ways to travel, nature and weather, colours, numbers, community helpers and some actions. The picture a story gets is a thing named in the text whenever there is one. A colour, a number or an action (<span class="num">{{ $weakPictureWords }}</span> words) is used only when nothing else in the text has a picture. A word with two meanings, such as "fly" or "watch", has no picture on purpose, and neither does a first name such as Rose.</p>
   </div>
 
   <h2 id="writing">9. Writing activities for a class</h2>
@@ -321,12 +322,12 @@
       @endif
       Letter names are given to a read-aloud voice as a spelling ("bee", "see"), because a bare letter would be read as a word. The letter A is not spelled "ay": a Philippine English voice reads that like the Tagalog word, which sounds like "eye", and A and I came out the same. The letter clips, when they exist, do not depend on a spelling.</p>
     <span class="k">The pictures</span>
-    <p><a href="{{ config('sound_hunt.pictures.source_url') }}" rel="noopener">{{ config('sound_hunt.pictures.credit') }}</a>. <a href="{{ config('sound_hunt.pictures.credit_url') }}" rel="noopener">Read the licence</a>. The files are shipped with TaraBasa and only renamed to the words of the game. The phone app shows them from its next build.</p>
+    <p><a href="{{ config('sound_hunt.pictures.source_url') }}" rel="noopener">{{ config('sound_hunt.pictures.credit') }}</a>. <a href="{{ config('sound_hunt.pictures.credit_url') }}" rel="noopener">Read the licence</a>. The files are shipped with TaraBasa and only renamed to the words the app uses. The phone app shows them from its next build.</p>
     <span class="k">Where Sound Hunt comes from</span>
     <p>The MATATAG Reading and Literacy guide for Grade 1 lists Phonological Awareness in the first quarter. The three levels use the codes in the table. They also follow how awareness is known to develop, from larger units (the ending of a word, as in a rhyme) towards single sounds, and a review of the research found that teaching children to hear the sounds in words helps their reading. Those studies are listed under Sources and were found by search, not read in full. The word lists and the order of the levels are the team's own choice.</p>
     <span class="k">Honest limits of Sound Hunt</span>
     <ul>
-      <li>The word lists were written by the team. A Grade 1 teacher should read them and look at the pictures: the picture set was made for adults who communicate with symbols, and no young child has been asked what each picture shows. The tests check the structure of the lists, not the teaching.</li>
+      <li>The word lists were written by the team. A Grade 1 teacher should read them and look at the pictures: the picture set was made for adults who communicate with symbols, and no young child has been asked what each picture shows. The words that were given a picture on 2026-12-15 were chosen by Claude, the team's coding assistant, from the stories and activities the app holds; no teacher has checked them yet. The tests check the structure of the lists, not the teaching.</li>
       <li>It works with whole words only. Pulling a word apart into every sound, blending sounds, and saying a word that rhymes (which needs the microphone) are not in this version, and single sounds would need sounds recorded by a person.</li>
       <li>With <span class="num">{{ $sound['choices'] }}</span> cards a child can be right by luck one time in <span class="num">{{ $sound['choices'] }}</span>. That is why there are two tries, why two right the first time are needed to climb, and why the game can never change the child's real level.</li>
       <li>It has been played in a browser with computer voices, not by a real child and not on a real phone. The phone app has it from version 0.6.3.</li>

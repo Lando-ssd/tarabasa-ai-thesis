@@ -41,6 +41,8 @@ class HowItWorksTest extends TestCase
         $this->assertStringContainsString('never on the reading that counts', $html);
         $this->assertStringContainsString('The first reading check never has pictures', $html);
         $this->assertStringContainsString('Mulberry Symbols', $html);
+        $this->assertStringContainsString('A word with two meanings, such as "fly" or "watch", has no picture on purpose', $html);
+        $this->assertStringContainsString((string) count(\App\Support\ActivityPictures::options()), $html);
     }
 
     public function test_the_numbers_come_from_the_rules_themselves(): void

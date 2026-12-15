@@ -195,7 +195,7 @@ class ReadingPictureTest extends TestCase
         [$other] = $this->teacher();
         $activity = $this->activity($teacher, $class, ['picture' => 'dog']);
 
-        $this->actingAs($user)->post(route('teacher.activities.picture', $activity), ['picture' => 'dinosaur'])->assertSessionHasErrors('picture');
+        $this->actingAs($user)->post(route('teacher.activities.picture', $activity), ['picture' => 'fly'])->assertSessionHasErrors('picture');   // no picture for it: it has two meanings
         $this->actingAs($user)->post(route('teacher.activities.picture', $activity), ['picture' => 'can'])->assertSessionHasErrors('picture');
         $this->actingAs($other)->post(route('teacher.activities.picture', $activity), ['picture' => 'cat'])->assertForbidden();
         $this->assertSame('dog', $activity->fresh()->picture);
