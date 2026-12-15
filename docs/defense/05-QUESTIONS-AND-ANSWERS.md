@@ -196,10 +196,10 @@ The expression and rhythm of reading. The reading service gives a heuristic scor
 The Philippine Informal Reading Inventory, DepEd's tool to find a learner's reading level: the teacher listens to the learner read graded passages aloud, counts errors, and asks comprehension questions. Policy: DepEd Order No. 14, s. 2018 [CONFIRM the title on deped.gov.ph].
 
 **E2. What are Independent, Instructional and Frustration?**
-For word reading in one passage: Independent 97 percent or more (reads alone comfortably), Instructional 90 to 96 (learns with a teacher's guidance), Frustration under 90 (too hard even with help). A Non-reader cannot yet recognize and sound out letters and simple words.
+For word reading in one passage: Independent 97 percent or more (reads alone comfortably), Instructional 90 to 96 (learns with a teacher's guidance), Frustration under 90 (too hard even with help). For comprehension: Independent 80 or more, Instructional 59 to 79, Frustration 58 and below. In the first reading check a story gets the lower of the two. A Non-reader cannot yet recognize and sound out letters and simple words.
 
 **E3. Where does "frustration level" come from?**
-From the informal reading inventory tradition; an older Phil-IRI document says it was adapted from Johnson, Kress and Pikulski (1987) [unverified; confirm in the document before naming them].
+From the informal reading inventory tradition; the Phil-IRI Manual 2018 table credits Johnson, Kress and Pikulski (1987) [confirm in the manual before naming them]. In our app the Frustration line is not our own: the first check uses the manual's Table 7 (word reading under 90, comprehension 58 and below, the lower of the two decides), and practice starts below it. How a child moves after the first check is our own rule and is in `config/progression.php`. The full answer is in 03, "What the Frustration level rests on".
 
 **E4. Do you show children those words?**
 No. Children see four friendly steps. Parents see the same four steps, with a plain sentence about what that step means. Only teachers see the Phil-IRI words, with the evidence.

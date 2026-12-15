@@ -37,21 +37,33 @@ Quick map: 1 problem | 2 oral reading | 3 Phil-IRI and level names | 4 four step
 The **Philippine Informal Reading Inventory** is DepEd's tool for finding out how a learner reads. A teacher gives the learner graded passages, listens to the learner read aloud, counts the word reading errors, then asks comprehension questions. The results place the learner at a reading level. DepEd uses it as a pretest and posttest of the school year. The current policy is **DepEd Order No. 14, s. 2018**. [CURRICULUM, order number from search; DepEd's site did not open for us, so copy the exact title from deped.gov.ph]
 
 ### What do the three levels mean?
-| Level | Meaning in plain words | Word reading (one passage) | Comprehension (2018-era dashboards) |
+| Level | Meaning in plain words | Word reading (one passage) | Comprehension (one passage) |
 |---|---|---|---|
 | **Independent** | The child reads this level comfortably alone. | 97 percent or more | 80 to 100 percent |
-| **Instructional** | The child learns at this level **with a teacher's guidance**. | 90 to 96 percent | 60 to 79 percent |
-| **Frustration** | Too hard: too many errors, little understanding, even with help. | below 90 percent | below 60 percent |
+| **Instructional** | The child learns at this level **with a teacher's guidance**. | 90 to 96 percent | 59 to 79 percent |
+| **Frustration** | Too hard: too many errors, little understanding, even with help. | below 90 percent | 58 percent and below |
+
+These are the numbers in the code (`config/diagnostic.php`, `check`, "Phil-IRI Table 7"). **Correction, 16 Dec 2026:** an earlier version of this page said comprehension "below 60" and that the app used only the word reading bands. Both were wrong. The first reading check uses BOTH tables (see "What the Frustration level rests on" below).
 
 A **Non-reader** is a learner who cannot yet recognize and sound out letters and simple words.
 
 ### Where does the "Frustration level" idea come from?
 It comes from the **Informal Reading Inventory** tradition in reading education: a teacher finds the level where a child reads easily alone (independent), learns best with help (instructional), and gives up or guesses (frustration).
 The Philippine version was adapted from that tradition; an older Phil-IRI document says its criteria were adapted from **Johnson, Kress and Pikulski (1987)**. [RESEARCH: found by search, not read; I could not confirm the origin anywhere else, so say "adapted from the informal reading inventory tradition" and name Johnson, Kress and Pikulski only if you open the document]
-**Caution on numbers:** an older Phil-IRI document gives slightly different comprehension cut-offs (instructional 59 to 79, frustration 58 and below) from the 2018-era dashboards (60 and below 60). **Our app uses only the word reading bands (97 and 90).** It does not map its quiz to the comprehension bands.
+**Caution on numbers:** some dashboards and older notes say the comprehension lines are 60 and "below 60". The manual's own table gives instructional 59 to 79 and frustration 58 and below, and that is what the app uses. With five questions per story the possible scores are 0, 20, 40, 60, 80 and 100, so the difference between 59 and 60 never changes a child's result.
+
+### What the Frustration level rests on in our app (the panel asked for the basis)
+**One sentence to say:** "We did not invent a frustration line. The first reading check follows DepEd's Phil-IRI Manual 2018, Table 7: a story is at the Frustration level when word reading is under 90 percent or comprehension is 58 percent or below, and the lower of the two decides. Everything after the first check, how a child moves up or down, is our own rule and we say so."
+
+1. **The source.** Phil-IRI Manual 2018 (DepEd), Table 7 on p. 21 (the levels) and Table 8 on p. 21 to 22 (the lower of the two). The team read the manual; the public page `/how-it-works`, section 1, lists the page numbers. [CHECK the page numbers against the manual before the defense]
+2. **What Frustration means there.** Too hard even with help. So the app does not leave a child to practise at that level: **practice starts on the hardest story that was not Frustration** (Story Reader), or on short sentences (Sentence Reader) when even the Grade 1 story was Frustration. A child who stops on Frustration before the story of their own grade is shown as Frustration; a child who did not get past the letters or words is a Non-reader.
+3. **The check ends on Frustration.** The stories go lowest first (Grade 1, 2, 3). Independent or Instructional goes on to the next story; Frustration, or the Grade 3 story, ends the check. This follows the manual's idea of starting below the child's grade and going up a passage at a time (p. 10 to 11, p. 15).
+4. **After the first check (our own rule, not Phil-IRI).** One reading never moves a level. A reading counts toward moving up at 90 percent or more (`up_accuracy`), a move up needs three strong readings of at least two activities, and a move down needs two weak readings in a row under 70 percent (`down_accuracy`). These numbers are in `config/progression.php` so the adviser can change them. They are the team's choice.
+5. **Honest limits.** (a) One source says the 2018 manual is written for Grades 3 to 6, so using its bands on Grade 1 and 2 children is our own extension. (b) The manual asks 5 to 8 questions per passage; we ask 5, the lowest end. (c) The first check was only tried with computer voices; no real child has used it. (d) The story texts were written by the team and a Grade 1 and a Grade 2 teacher still need to read them. (e) Johnson, Kress and Pikulski (1987) is named only because the manual credits it; do not claim more than that.
 
 ### What does TaraBasa do with the three levels?
-- **For one reading**, the name is given by accuracy: 97 or more Independent, 90 to 96 Instructional, under 90 Frustration. [CURRICULUM for the numbers]
+- **For the first reading check**, each story gets a name from BOTH scores, and the lower of the two decides (Phil-IRI Table 8): word reading 97 and 90, comprehension 80 and 59. [CURRICULUM for the numbers]
+- **For an ordinary reading later** (no quiz), the name is given by word accuracy alone: 97 or more Independent, 90 to 96 Instructional, under 90 Frustration. [CURRICULUM for the numbers]
 - **For a child's standing**, the child's reading step is mapped to a band: Letters is Non-reader, Words and Short sentences are Frustration, Sentences and Short stories are Instructional, Stories and Longer stories are Independent.
   **That mapping is the team's own choice**, not DepEd's. [TEAM CHOICE]
 - **Who sees which words.** **Teachers** see the Phil-IRI words (Non-reader, Frustration, Instructional, Independent). **Children and parents** both see the four friendly steps (next section): Letter Explorer, Word Builder, Sentence Reader, Story Reader. A parent also gets a plain sentence ("Mia is learning to sound out and read words") and a home tip. No one outside the teacher's screens sees the Phil-IRI words, and the system's own stored level (Beginning, Developing, Proficient) is shown to nobody. Why: "frustration level" sounds harsh to a parent, and a parent who sees the same step names as their child can talk about it together.

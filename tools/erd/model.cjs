@@ -21,6 +21,7 @@ const GROUP_OF = {
   learners: 'learner', learner_photos: 'learner', learner_pin_changes: 'learner', parent_learners: 'learner', learner_badges: 'learner', game_plays: 'learner', notifications: 'learner',
   reading_checks: 'reading', reading_sessions: 'reading', personal_word_bank: 'reading', scoring_jobs: 'reading',
   activities: 'activity', activity_assignments: 'activity', activity_generations: 'activity',
+  practice_topics: 'activity', practice_items: 'activity', practice_item_hides: 'activity',
   open_repository_listings: 'repo', repository_unlocks: 'repo', repository_ratings: 'repo', payments: 'repo',
   admin_actions: 'system', data_erasures: 'system', service_failures: 'system',
 };
@@ -31,6 +32,7 @@ const LOGICAL = [
   { table: 'consent_records', col: 'learner_id', to: 'learners', note: 'The child the consent was about, when there is one. Not enforced.' },
   { table: 'activity_generations', col: 'class_id', to: 'classes', note: 'The class a "write it for a class" request was based on. Not enforced.' },
   { table: 'scoring_jobs', col: 'activity_id', to: 'activities', note: 'The activity being read. Not enforced.' },
+  { table: 'practice_items', col: 'topic_key', to: 'practice_topics', note: 'The topic\'s key (a short word such as animals), not its number. Not enforced, so a topic can be renamed without touching the words.' },
 ];
 
 const DESC = {
@@ -40,6 +42,9 @@ const DESC = {
   user_photos: 'A Teacher or Parent\'s own photo, kept in the database and shown only to that person.',
   consent_records: 'One row per consent box ticked or withdrawn: who, for which child, which version of the legal pages, and when.',
   classes: 'A teacher\'s class. One grade only. The section is the class name. An archived class keeps its history and returns empty.',
+  practice_topics: 'The topic list for practice words (animals, food, and so on). Each topic is the team\'s draft until the Admin records the expert it was chosen with: name, role and date.',
+  practice_items: 'A practice word or sentence the games use. No teacher means the starter set the Admin keeps; a teacher means that teacher\'s own, for their class only.',
+  practice_item_hides: 'A starter word or sentence a teacher hid for their own class. Bringing it back removes the row.',
   school_years: 'The first and last day of a teacher\'s school year, typed by the teacher. Drives what a class may do and when children can move up.',
   promotion_records: 'A child released to the next grade by one teacher and claimed by the next.',
   teacher_alert_actions: 'Which alert a teacher has handled for which learner, so it stays hidden until there is new evidence.',
@@ -85,6 +90,11 @@ const NOTE = {
   'activities.word_pictures': 'On means single words show their pictures after reading.',
   'activities.generation_id': 'A batch id shared by the activities written together. It is not a link to another table.',
   'activities.status': 'Draft, Approved or Rejected.',
+  'practice_topics.status': 'draft (the team\'s draft), waiting or confirmed. Confirmed means an expert is recorded.',
+  'practice_topics.chosen_by': 'The expert the topic was chosen with. Typed by the Admin.',
+  'practice_items.kind': 'word or sentence.',
+  'practice_items.level': 'Worked out from the length: a word by its letters, a sentence by its words.',
+  'practice_items.teacher_id': 'Empty for the starter set. A teacher\'s own item reaches only that teacher\'s class.',
   'personal_word_bank.times_drilled': 'The dots. Three dots learns the word.',
   'personal_word_bank.practised_on': 'The day of the last dot. One dot a day.',
   'personal_word_bank.removed_at': 'A teacher or parent removed the word. It stays removed.',

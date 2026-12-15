@@ -17,6 +17,8 @@ claim says how far it was checked.
 | 7 | `07-GLOSSARY-AND-NUMBERS.md` | What Phil-IRI, DepEd, MATATAG and every technical word means, and the one-page list of numbers. | Keep open while you study. |
 | 8 | `08-TEAM-SCRIPTS.md` | Who speaks when in a four person defense: a card for each speaker, who answers which questions, what to do if someone is missing, and a rehearsal plan. | When you split the parts. |
 
+**New on 16 December 2026, for the re-demo:** `changes-guide/TaraBasa-Changes-Study-Guide.html` (double click it). It explains the screens the panel asked about (the plan window, New class, Edit dates, the learner window), the new level word Emerging, how a level and a score are worked out (with examples), what the child, the parent and the teacher see, crow's foot table diagrams beside each flow, and the commit and merge plan. Every change carries a NEW sign and a LIVE or LOCAL ONLY sign. Rebuild it with `python -I changes-guide/build_guide.py`.
+
 The easiest way to study is the web page `TaraBasa-Defense-Study-Kit.html` (in this same folder). Double click it to open it in a browser. It has **one tab for each file above**
 (tab 0 to tab 8), a menu on the left of every tab, drawn diagrams (the sign-up sequence, the network, the reading ladder, the business canvas, the break-even chart),
 and a search box in the Questions and Words tabs. It also works on a phone. For paper: Ctrl + P, then Save as PDF (every tab prints in order).

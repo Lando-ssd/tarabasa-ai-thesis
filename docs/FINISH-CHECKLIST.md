@@ -60,7 +60,7 @@ Anything that might need a code fix has to be found today.
 
 - [ ] **Teachers review.** One Grade 1 and one Grade 2 teacher read the first check texts
       (`config/diagnostic_bank.php`, the letter sets in `config/diagnostic.php`), the game sentences
-      (`config/practice_sentences.php`) and the syllable words (`config/syllable_method.php`). The team agrees on the
+      (the starter set kept in the Admin's Practice page, `practice_items`) and the syllable words (`config/syllable_method.php`). The team agrees on the
       numbers on the public page `/how-it-works` (when a child moves up, alert thresholds, how long is too long).
       I chose these numbers; the adviser should accept them or change them in the config files.
 - [ ] **Real children.** If at all possible, have a few real children read with a real microphone, ideally two or
