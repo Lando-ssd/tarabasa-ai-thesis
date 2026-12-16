@@ -33,13 +33,23 @@ class ForgotPasswordController extends Controller
 
         $throttleKey = 'forgot-password|'.strtolower($request->email).'|'.$request->ip();
 
-        if (RateLimiter::tooManyAttempts($throttleKey, 3)) {
-            $seconds = RateLimiter::availableIn($throttleKey);
+        // The same email from ANY address: the address in the key above can be made up (config/sign_in.php).
+        $anyKey = 'forgot-password-any|'.strtolower($request->email);
+        $any = config('sign_in.reset_email');
+
+        $lockedKey = match (true) {
+            RateLimiter::tooManyAttempts($anyKey, $any['tries']) => $anyKey,
+            RateLimiter::tooManyAttempts($throttleKey, 3) => $throttleKey,
+            default => null,
+        };
+        if ($lockedKey !== null) {
+            $seconds = RateLimiter::availableIn($lockedKey);
             throw ValidationException::withMessages([
-                'email' => "Too many requests. Please try again in {$seconds} seconds.",
+                'email' => 'Too many requests. Please try again in '.\App\Support\WaitTime::words($seconds).'.',
             ]);
         }
         RateLimiter::hit($throttleKey, 300);
+        RateLimiter::hit($anyKey, $any['seconds']);
 
         Password::sendResetLink($request->only('email'));
 

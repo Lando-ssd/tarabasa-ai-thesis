@@ -222,17 +222,27 @@ class AccountAuthService
     {
         $email = (string) $this->normalizeEmail($email);
         $throttleKey = $email.'|'.$ip;
+        // The same account from ANY address: the address in the key above can be made up (config/sign_in.php).
+        $accountKey = 'login-any:'.$email;
+        $any = config('sign_in.adult');
 
-        if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_ATTEMPTS)) {
-            $seconds = RateLimiter::availableIn($throttleKey);
+        $lockedKey = match (true) {
+            RateLimiter::tooManyAttempts($accountKey, $any['tries']) => $accountKey,
+            RateLimiter::tooManyAttempts($throttleKey, self::MAX_ATTEMPTS) => $throttleKey,
+            default => null,
+        };
 
-            throw new AccountLoginRefused("Too many login attempts. Please try again in {$seconds} seconds.", 'too_many_attempts');
+        if ($lockedKey !== null) {
+            $seconds = RateLimiter::availableIn($lockedKey);
+
+            throw new AccountLoginRefused('Too many login attempts. Please try again in '.\App\Support\WaitTime::words($seconds).'.', 'too_many_attempts');
         }
 
         $user = User::where('email', $email)->first();
 
         if (! $user || ! Hash::check($password, $user->password)) {
             RateLimiter::hit($throttleKey, 60);
+            RateLimiter::hit($accountKey, $any['seconds']);
 
             throw new AccountLoginRefused('Invalid email or password.', 'invalid_credentials');
         }
@@ -247,6 +257,7 @@ class AccountAuthService
         }
 
         RateLimiter::clear($throttleKey);
+        RateLimiter::clear($accountKey);
 
         return $user;
     }

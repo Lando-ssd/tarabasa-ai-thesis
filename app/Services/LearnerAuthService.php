@@ -49,10 +49,20 @@ class LearnerAuthService
     {
         $code = \App\Support\LearnerCode::normalize($rawCode);
         $learner = Learner::where('learner_code', $code)->first();
-        $throttleKey = 'learner-login:'.$code.'|'.$ip.'|'.substr(sha1((string) $learner?->pin), 0, 8);
+        $pinStamp = substr(sha1((string) $learner?->pin), 0, 8);
+        $throttleKey = 'learner-login:'.$code.'|'.$ip.'|'.$pinStamp;
+        // The same child from ANY address: the address in the key above can be made up (config/sign_in.php).
+        $accountKey = 'learner-login-any:'.$code.'|'.$pinStamp;
+        $any = config('sign_in.child');
 
-        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
-            $minutes = (int) ceil(RateLimiter::availableIn($throttleKey) / 60);
+        $lockedKey = match (true) {
+            RateLimiter::tooManyAttempts($accountKey, $any['tries']) => $accountKey,
+            RateLimiter::tooManyAttempts($throttleKey, 5) => $throttleKey,
+            default => null,
+        };
+
+        if ($lockedKey !== null) {
+            $minutes = (int) ceil(RateLimiter::availableIn($lockedKey) / 60);
 
             throw ValidationException::withMessages([
                 'pin' => "Too many attempts. Ask your grown-up for a new PIN, or try again in {$minutes} minute".($minutes === 1 ? '' : 's').'.',
@@ -64,9 +74,12 @@ class LearnerAuthService
 
         if (! $learner || ! $matches) {
             RateLimiter::hit($throttleKey, 900);
+            RateLimiter::hit($accountKey, $any['seconds']);
 
-            if ($learner && RateLimiter::tooManyAttempts($throttleKey, 5)) {
-                $this->tellGuardiansAboutTheLock($learner);
+            if ($learner && RateLimiter::tooManyAttempts($accountKey, $any['tries'])) {
+                $this->tellGuardiansAboutTheLock($learner, "Many wrong PINs were typed for {$learner->first_name}, so sign in is locked for 15 minutes. If this was not {$learner->first_name}, or the PIN is forgotten, you can make a new one: Children, then New PIN.");
+            } elseif ($learner && RateLimiter::tooManyAttempts($throttleKey, 5)) {
+                $this->tellGuardiansAboutTheLock($learner, "{$learner->first_name} tried the wrong PIN 5 times and is locked out for 15 minutes. If {$learner->first_name} forgot it, you can make a new one: Children, then New PIN.");
             }
 
             throw ValidationException::withMessages([
@@ -75,6 +88,7 @@ class LearnerAuthService
         }
 
         RateLimiter::clear($throttleKey);
+        RateLimiter::clear($accountKey);
 
         // Said only after the code and PIN were right, so it tells a stranger nothing. The family restores the profile (ArchiveService).
         if ($learner->isArchived()) {
@@ -85,18 +99,13 @@ class LearnerAuthService
     }
 
     /** Once per lock: a locked child may just have forgotten the PIN, and the guardian is the only one who can fix that. */
-    private function tellGuardiansAboutTheLock(Learner $learner): void
+    private function tellGuardiansAboutTheLock(Learner $learner, string $message): void
     {
         if (! Cache::add('pin-lock-notified:'.$learner->id, 1, 900)) {
             return;
         }
 
-        Notification::notifyForLearner(
-            $learner,
-            Notification::TYPE_PIN_LOCKED,
-            "{$learner->first_name} tried the wrong PIN 5 times and is locked out for 15 minutes. If {$learner->first_name} forgot it, you can make a new one: Children, then New PIN.",
-            includeTeacher: false,
-        );
+        Notification::notifyForLearner($learner, Notification::TYPE_PIN_LOCKED, $message, includeTeacher: false);
     }
 
     /**
