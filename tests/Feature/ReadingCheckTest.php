@@ -11,6 +11,7 @@ use App\Models\SchoolClass;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Services\LearnerDiagnosticService;
+use App\Support\CheckRecord;
 use App\Support\DiagnosticPlacement;
 use App\Support\LearnerCode;
 use App\Support\ReadingLevel;
@@ -501,6 +502,20 @@ class ReadingCheckTest extends TestCase
         foreach ($said as $line) {
             $this->assertStringContainsString(e($line), $web);
         }
+    }
+
+    public function test_the_record_gives_the_starting_step_only_the_reason_that_fits_the_child(): void
+    {
+        $kid = $this->learner('Grade 1');
+        $after = fn (int $rung, string $band) => CheckRecord::forTeacher(new ReadingCheck(['grade_level' => 'Grade 1', 'band' => $band, 'start_rung' => $rung]), $kid)['practice']['after'];
+        $low = ReadingLevel::name('frustration');
+
+        // A child who stopped at the letters or the words never reached a story, so no story is mentioned.
+        $this->assertSame(' (letters).', $after(0, 'non'));
+        $this->assertSame(' (words).', $after(1, 'non'));
+        $this->assertSame(" (short sentences), because the Grade 1 story was at the {$low} level.", $after(2, 'frustration'));
+        $this->assertSame(" (short stories): the hardest story that was not at the {$low} level.", $after(4, 'instructional'));
+        $this->assertSame(" (longer stories): the hardest story that was not at the {$low} level.", $after(6, 'independent'));
     }
 
     // ------------------------------------------------------------- when the recording cannot be used

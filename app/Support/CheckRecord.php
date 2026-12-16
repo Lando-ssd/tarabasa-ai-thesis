@@ -36,7 +36,7 @@ class CheckRecord
             'practice' => [
                 'before' => 'Practice starts on ',
                 'step' => ReadingLevel::stepNameForRung($rung),
-                'after' => ' ('.strtolower(ReadingLevel::RUNG_LABELS[$check->start_rung] ?? '').'): the hardest story that was not at the '.ReadingLevel::name('frustration').' level, or short sentences when even the Grade 1 story was.',
+                'after' => self::startReason($rung),
             ],
             'partsTitle' => 'Parts 1 and 2: letters and words (7 of 10 goes on)',
             'parts' => collect(['letters' => 'Letters', 'words' => 'Words'])
@@ -51,6 +51,19 @@ class CheckRecord
                 .'This is not the Phil-IRI test: the stories and questions are the team\'s own and Phil-IRI is made for Grades 3 to 6. '
                 .'Checked '.($when?->format('M j, Y g:i A') ?? '').($check->channel === 'phone' ? ', on the phone app' : '').'.',
         ];
+    }
+
+    /** What follows the step in "Practice starts on". A child who stopped at the letters or the words never reached a story. */
+    private static function startReason(int $rung): string
+    {
+        $what = ' ('.strtolower(ReadingLevel::RUNG_LABELS[$rung] ?? '').')';
+        $low = ReadingLevel::name('frustration');
+
+        return match (true) {
+            $rung <= 1 => $what.'.',
+            $rung <= 3 => "{$what}, because the Grade 1 story was at the {$low} level.",
+            default => "{$what}: the hardest story that was not at the {$low} level.",
+        };
     }
 
     /**

@@ -397,7 +397,7 @@
           @endif
           <div class="facts">
             <div class="fact"><b>{{ $practice->count() }}</b><span>Sessions</span></div>
-            <div class="fact"><b>{{ $avg === null ? '0%' : round($avg).'%' }}</b><span>Avg score</span></div>
+            <div class="fact"><b>{{ $avg === null ? 'Not yet' : round($avg).'%' }}</b><span>Avg score</span></div>
             <div class="fact"><b>{{ $l->readingDayStreak() }}</b><span>Days in a row</span></div>
           </div>
           @php $pf = \App\Support\LearnerProfile::forTeacher($l); @endphp
@@ -431,7 +431,7 @@
                 <b>@if ($pg['atTop']) {{ $l->first_name }} is on the top step @else Toward {{ $pg['nextRungLabel'] }} @endif</b>
                 @unless ($pg['atTop'])
                   <div class="track" aria-hidden="true">@for ($i = 1; $i <= $pg['need']; $i++)<span class="seg {{ $i <= $pg['have'] ? 'on' : '' }}"></span>@endfor</div>
-                  <span>{{ $pg['have'] }} of {{ $pg['need'] }} strong readings so far at {{ $pg['rungLabel'] }}. {{ $l->first_name }} moves up one step only after {{ $pg['need'] }} strong readings of different activities, so one good reading never moves a child.</span>
+                  <span>{{ $pg['have'] }} of {{ $pg['need'] }} strong readings so far at {{ $pg['rungLabel'] }}. They must come from at least {{ config('progression.up_distinct_activities') }} different activities.</span>
                 @endunless
               </div>
             @endif

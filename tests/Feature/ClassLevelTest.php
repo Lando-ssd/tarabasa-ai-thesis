@@ -272,7 +272,20 @@ class ClassLevelTest extends TestCase
         $this->assertStringContainsString('How to teach this step', $html);
         $this->assertStringContainsString('Toward Short sentences', $html);
         $this->assertStringContainsString('1 of 3 strong readings so far at Words', $html);
+        $this->assertStringContainsString('They must come from at least 2 different activities.', $html, 'the rule needs 2 different activities, not 3');
         $this->assertStringContainsString('National Reading Panel', $html);
+    }
+
+    public function test_a_learner_with_no_readings_has_no_average_instead_of_a_zero(): void
+    {
+        [$user, $t] = $this->teacher();
+        $class = $this->klass($t, 'Grade 1', 'Sampaguita');
+        $this->kid($class, 1, ['first_name' => 'Pia']);
+
+        $html = $this->actingAs($user)->get(route('teacher.classes.index'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('<b>Not yet</b><span>Avg score</span>', $html);
+        $this->assertStringNotContainsString('<b>0%</b><span>Avg score</span>', $html);
     }
 
     public function test_the_learner_page_names_the_pattern_in_the_mistakes_only_when_there_is_enough_evidence(): void
