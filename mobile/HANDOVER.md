@@ -4,6 +4,14 @@ React Native with Expo, Learner side only (Teacher, Parent and Admin stay on the
 The phone app talks to the same Laravel server and database as the website through a small JSON API
 (`routes/api.php`, Sanctum bearer tokens). It holds no secret keys: only a sign in token after login.
 
+## 0.7.3 (versionCode 33), 16 December 2026
+
+- **Name suffix** (Jr., Sr., II, III, IV) on sign up, Add child and My profile. Optional. The server keeps it at the end of the last name.
+- **Less text on screens:** explanation paragraphs removed from the parent and teacher screens. Consent, payment, warnings and PIN rules stay.
+- **Also changes with no new build:** the teacher's first reading check record takes its words from the server, so the corrected starting-step line shows in 0.7.2 too.
+- No new package and no new permission. Built on the compiled native folder of 0.7.1 (only the version and the app code changed).
+- Checked by type check. **Not yet tried on a real phone.**
+
 ## 0.7.2 (versionCode 32), 16 December 2026
 
 - **Child:** "My words" (the words missed in readings, practised one at a time, three days to learn a word). Pictures on the story while listening and practising, on word cards after reading, and on the shelf. Child screens say one word or a few, with a speaker for the whole sentence.
