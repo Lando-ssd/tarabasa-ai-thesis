@@ -10,6 +10,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -39,7 +40,7 @@ class GenerateActivitiesJob implements ShouldQueue
     private const AI_WAIT_SECONDS = 800;
 
     /** A new try is only started this soon after the first, so a retry can never outlast the job. */
-    private const RETRY_WITHIN_SECONDS = 240;
+    private const RETRY_WITHIN_SECONDS = 300;
 
     public function __construct(public int $generationId) {}
 
@@ -159,8 +160,9 @@ class GenerateActivitiesJob implements ShouldQueue
 
     /**
      * Asks the activity writer, and asks again when it fails on its own side. Its 502 answers ("Gemini could not produce a valid
-     * level", "Gemini API request failed") come and go: the same request often works a moment later. Nothing is charged until
-     * activities are saved, so trying again costs the Teacher only the wait.
+     * level", "Google's model is very busy") come and go: the same request often works a few minutes later, so each pause is
+     * longer than the one before. A used up limit (429) is not asked again, since asking only uses it up further. Nothing is
+     * charged until activities are saved, so trying again costs the Teacher only the wait.
      *
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
@@ -169,17 +171,19 @@ class GenerateActivitiesJob implements ShouldQueue
     {
         $started = time();
         $tries = max(1, (int) config('activity_levels.write_tries', 3));
+        $pause = max(0, (int) config('activity_levels.write_retry_pause', 5));
+        $longest = max($pause, (int) config('activity_levels.write_retry_pause_max', 60));
 
         for ($try = 1; ; $try++) {
             try {
                 return $activityAi->generateBundle($payload, self::AI_WAIT_SECONDS - (time() - $started));
             } catch (\RuntimeException $e) {
-                if ($try >= $tries || ! str_contains($e->getMessage(), '(error 502)') || time() - $started >= self::RETRY_WITHIN_SECONDS) {
+                if ($try >= $tries || $e->getCode() === 429 || ! str_contains($e->getMessage(), '(error 502)') || time() - $started >= self::RETRY_WITHIN_SECONDS) {
                     throw $e;
                 }
 
                 Log::warning('The activity writer failed, asking again', ['generation' => $this->generationId, 'try' => $try, 'error' => $e->getMessage()]);
-                sleep((int) config('activity_levels.write_retry_pause', 3));
+                Sleep::for(min($pause * 2 ** ($try - 1), $longest))->seconds();
             }
         }
     }

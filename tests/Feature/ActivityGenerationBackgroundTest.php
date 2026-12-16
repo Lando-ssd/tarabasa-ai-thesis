@@ -11,6 +11,7 @@ use App\Services\ActivityAiClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Sleep;
 use Tests\TestCase;
 
 /**
@@ -212,7 +213,76 @@ class ActivityGenerationBackgroundTest extends TestCase
         $this->assertSame(1, $teacher->fresh()->free_generation_credits_remaining);
     }
 
-    public function test_a_writer_that_keeps_failing_is_asked_three_times_and_nothing_is_charged(): void
+    /** The writer's own answer when Google's model refuses: its real reason is in gemini_code. */
+    private function modelRefused(int $geminiCode): array
+    {
+        return ['detail' => [
+            'message' => 'Gemini API request failed while generating a bundle level.',
+            'failed_level' => 'easy', 'attempt' => 1, 'gemini_code' => $geminiCode,
+        ]];
+    }
+
+    public function test_a_busy_ai_model_is_waited_for_with_longer_and_longer_pauses(): void
+    {
+        config(['services.activity_ai.url' => 'https://gen.test', 'services.activity_ai.key' => 'k', 'services.activity_ai.ready_wait' => 0, 'services.retry_pause' => 0]);
+        Sleep::fake();
+        $calls = 0;
+        Http::fake(['gen.test/*' => function ($request) use (&$calls) {
+            if (! str_ends_with($request->url(), '/generate-bundle')) {
+                return Http::response(['status' => 'ok']);
+            }
+
+            // Busy five times in a row, about the three minutes seen on 17 December, then fine.
+            return ++$calls < 6 ? Http::response($this->modelRefused(503), 502) : Http::response($this->bundle());
+        }]);
+        [, $teacher] = $this->teacher();
+        $generation = $this->request($teacher);
+
+        (new GenerateActivitiesJob($generation->id))->handle(app(ActivityAiClient::class));
+
+        $this->assertSame(ActivityGeneration::DONE, $generation->fresh()->status);
+        $this->assertSame(6, $this->generateCalls());
+        $this->assertSame(1, $teacher->fresh()->free_generation_credits_remaining);
+        Sleep::assertSequence([
+            Sleep::for(5)->seconds(), Sleep::for(10)->seconds(), Sleep::for(20)->seconds(),
+            Sleep::for(40)->seconds(), Sleep::for(60)->seconds(),
+        ]);
+    }
+
+    public function test_a_model_that_stays_busy_is_explained_in_plain_words(): void
+    {
+        config(['services.activity_ai.url' => 'https://gen.test', 'services.activity_ai.key' => 'k', 'services.activity_ai.ready_wait' => 0, 'services.retry_pause' => 0, 'activity_levels.write_retry_pause' => 0]);
+        Http::fake(['gen.test/*' => Http::response($this->modelRefused(503), 502)]);
+        [, $teacher] = $this->teacher();
+        $generation = $this->request($teacher);
+
+        (new GenerateActivitiesJob($generation->id))->handle(app(ActivityAiClient::class));
+
+        $this->assertSame(
+            'The AI that writes activities is very busy right now. Please try again in a few minutes. (error 502) Nothing was charged.',
+            $generation->fresh()->message
+        );
+        $this->assertSame(2, $teacher->fresh()->free_generation_credits_remaining);
+    }
+
+    public function test_a_model_that_is_out_of_its_limit_is_not_asked_again(): void
+    {
+        config(['services.activity_ai.url' => 'https://gen.test', 'services.activity_ai.key' => 'k', 'services.activity_ai.ready_wait' => 0, 'services.retry_pause' => 0, 'activity_levels.write_retry_pause' => 0]);
+        Http::fake(['gen.test/*' => Http::response($this->modelRefused(429), 502)]);
+        [, $teacher] = $this->teacher();
+        $generation = $this->request($teacher);
+
+        (new GenerateActivitiesJob($generation->id))->handle(app(ActivityAiClient::class));
+
+        $this->assertSame(
+            'The AI that writes activities has reached its usage limit for now. Please try again later. (error 502) Nothing was charged.',
+            $generation->fresh()->message
+        );
+        // Asking again and again would only use the limit up further.
+        $this->assertSame(1, $this->generateCalls());
+    }
+
+    public function test_a_writer_that_keeps_failing_is_asked_up_to_the_limit_and_nothing_is_charged(): void
     {
         config(['services.activity_ai.url' => 'https://gen.test', 'services.activity_ai.key' => 'k', 'services.activity_ai.ready_wait' => 0, 'services.retry_pause' => 0, 'activity_levels.write_retry_pause' => 0]);
         Http::fake(['gen.test/*' => Http::response(['detail' => 'Gemini API request failed while generating a bundle level.'], 502)]);
@@ -225,7 +295,7 @@ class ActivityGenerationBackgroundTest extends TestCase
         $this->assertSame(ActivityGeneration::FAILED, $generation->status);
         $this->assertStringContainsString('(error 502)', $generation->message);
         $this->assertStringEndsWith('Nothing was charged.', $generation->message);
-        $this->assertSame(3, $this->generateCalls());
+        $this->assertSame((int) config('activity_levels.write_tries'), $this->generateCalls());
         $this->assertSame(2, $teacher->fresh()->free_generation_credits_remaining);
     }
 

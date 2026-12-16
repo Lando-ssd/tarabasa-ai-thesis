@@ -29,9 +29,12 @@ $timed = [
 
 return [
 
-    // The writer sometimes fails on its own side (error 502) and works a moment later: how many times to ask, and the pause between.
-    'write_tries' => 3,
-    'write_retry_pause' => 3,
+    // The writer sometimes fails on its own side (error 502). Most often Google's model is "very busy" for a few minutes (seen
+    // on 17 Dec 2026, about three minutes), and the writer does not wait for it. So this app does: how many times to ask, the
+    // first pause in seconds, and the longest pause. Each pause is twice the one before (5, 10, 20, 40, 60, 60).
+    'write_tries' => 7,
+    'write_retry_pause' => 5,
+    'write_retry_pause_max' => 60,
 
     'tiers' => ['Easy', 'Medium', 'Hard'],
 

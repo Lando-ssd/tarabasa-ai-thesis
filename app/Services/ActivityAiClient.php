@@ -128,7 +128,8 @@ class ActivityAiClient
             $shown = $this->friendlyApiError($response);
             ServiceFailure::record('generator', $response, $shown, $trail);
 
-            throw new \RuntimeException($shown);
+            // The code is Google's own reason, when the writer passed one on; the caller decides from it whether to ask again.
+            throw new \RuntimeException($shown, (int) $response->json('detail.gemini_code'));
         }
 
         $json = $response->json();
@@ -298,6 +299,17 @@ class ActivityAiClient
      */
     private function friendlyApiError(Response $response): string
     {
+        // Two of Google's reasons mean nothing is wrong with the request or with TaraBasa: say that in plain words. The status
+        // stays in brackets because GenerateActivitiesJob reads "(error 502)" to decide whether to ask again.
+        $plain = [
+            503 => 'The AI that writes activities is very busy right now. Please try again in a few minutes.',
+            429 => 'The AI that writes activities has reached its usage limit for now. Please try again later.',
+        ][(int) $response->json('detail.gemini_code')] ?? null;
+
+        if ($plain !== null) {
+            return $plain.' (error '.$response->status().')';
+        }
+
         return ServiceReply::message($response, 'Activity generation', 'The activity generator is waking up or busy right now');
     }
 }
