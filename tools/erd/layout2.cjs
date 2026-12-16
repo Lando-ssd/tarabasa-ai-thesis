@@ -7,7 +7,7 @@ const COLUMNS = [
   ['users', 'user_photos', 'consent_records'],
   ['teachers', 'gap:80', 'admin_actions', 'gap:40', 'data_erasures', 'service_failures', 'gap:40', 'practice_topics', 'practice_items', 'practice_item_hides'],
   ['license_documents', 'plan_payments', 'school_years', 'teacher_alert_actions', 'promotion_records', 'classes', 'notifications', 'learner_pin_changes'],
-  ['activity_generations', 'activities', 'activity_assignments', 'learners', 'parent_learners', 'parents'],
+  ['activity_generations', 'activities', 'activity_photos', 'activity_assignments', 'learners', 'parent_learners', 'parents'],
   ['open_repository_listings', 'reading_sessions', 'scoring_jobs', 'reading_checks', 'game_plays', 'learner_badges', 'learner_photos', 'payments'],
   ['repository_unlocks', 'repository_ratings', 'personal_word_bank'],
 ];

@@ -22,8 +22,8 @@ def img(name):
         return f'data:{mime};base64,' + base64.b64encode(f.read()).decode('ascii')
 
 
-def fig(name, caption, tag=''):
-    return (f'<figure class="shot"><img src="{img(name)}" alt="{caption}"><figcaption>{tag} {caption}</figcaption></figure>')
+def fig(name, caption, tag='', cls=''):
+    return (f'<figure class="shot {cls}"><img src="{img(name)}" alt="{caption}"><figcaption>{tag} {caption}</figcaption></figure>')
 
 
 NEW = '<span class="tag new">NEW</span>'
@@ -101,6 +101,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 figure.shot{margin:14px 0;background:#fbfaf7;border:1px solid var(--line);border-radius:12px;padding:10px}
 figure.shot img{display:block;max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);margin:0 auto}
 figure.shot figcaption{font-size:13px;color:var(--mute);margin-top:8px}
+figure.shot.phone img{max-width:min(280px,100%)}
+.phones{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}.phones figure{flex:1 1 220px;margin:0;min-width:0}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
@@ -132,11 +134,22 @@ details summary{cursor:pointer;font-weight:600;color:var(--navy)}
 .bar span{display:grid;place-items:center;white-space:nowrap}
 footer{color:var(--mute);font-size:13px;margin-top:24px}
 @media (max-width:1000px){
-  .page{grid-template-columns:1fr}
+  .page{grid-template-columns:minmax(0,1fr)}
   nav.toc{position:static;max-height:none}
-  .beside,.two,.three{grid-template-columns:1fr}
+  .beside,.two,.three{grid-template-columns:minmax(0,1fr)}
+  .beside>*,.two>*,.three>*,section{min-width:0}
   .erdfig{position:static}
   .kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:560px){
+  .page{padding:12px 10px 60px;gap:14px}
+  section{padding:18px 14px}
+  header.top{padding:20px 18px}
+  header.top h1{font-size:23px}
+  h2{font-size:21px}
+  .kpi{grid-template-columns:minmax(0,1fr)}
+  th,td{padding:6px 7px}
+  code{overflow-wrap:anywhere}
 }
 @media print{
   body{background:#fff;font-size:13px}
@@ -187,7 +200,7 @@ team's own choice (and we say so). Nothing was trained. There is no dataset of c
 <li>Every later <b>reading</b> is scored. Only repeated strong readings move a child, one step at a time.</li>
 <li>The <b>child</b>, the <b>parent</b> and the <b>teacher</b> each see the result in words that fit them.</li>
 </ol>
-""", lead='Written 16 December 2026 for the re-demo on Thursday 17 December. Everything here was checked against the code that day.', toc='How to read this guide'))
+""", lead='Written 16 December 2026 for the re-demo of 17 or 18 December. Everything here was checked against the code that day.', toc='How to read this guide'))
 
 parts.append(sec('changes', 'What changed since the first defense', f"""
 <div class="tw"><table>
@@ -204,11 +217,11 @@ parts.append(sec('changes', 'What changed since the first defense', f"""
 <tr><td>Practice words and the topic list in the database</td><td>The starter words and sentences, and the five topics, moved out of the code so a teacher and the Admin can change them. The Admin records which expert chose each topic.</td><td>{NEW} {LOCAL}</td></tr>
 <tr><td>"Frustration" becomes "Emerging"</td><td>The panel found the manual's word harsh beside a child's name. Only the word changed. No number changed.</td><td>{NEW} {LOCAL}</td></tr>
 <tr><td>"Reading level over time" line fixed</td><td>It used to say "Started at Proficient, now Developing" next to a chip that said "Instructional". It now uses the same words and the same rule as the chip.</td><td>{NEW} {LOCAL}</td></tr>
-<tr><td>Study kit and ERD</td><td>Frustration basis corrected in the kit. ERD redrawn from the migrations: 35 tables, 52 keys.</td><td>{NEW} {LOCAL}</td></tr>
+<tr><td>Study kit and ERD</td><td>Frustration basis corrected in the kit. ERD redrawn from the migrations: 36 tables, 53 keys.</td><td>{NEW} {LOCAL}</td></tr>
 </table></div>
 <div class="note">Commit hashes from the project notes: license and plans <code>0c49771</code>; school year, check, archive, parent language <code>b118567</code> (live 8 Dec);
 My words <code>6469fd6</code>; pictures <code>fadde1b</code> and 502 symbols <code>f904ef9</code> (live 15 Dec). The live branch and <code>mobile-app</code> were both at <code>6cce195</code> at the start of today.
-<b>Nothing from today is committed.</b> No phone build (APK) carries My words, the pictures, the 502 symbols or the practice work.</div>
+The commits made on 16 December (code <code>fccca34</code> and <code>c43b52b</code>, each followed by its documents) are on this computer only. <b>Nothing is pushed.</b> A phone build, 0.7.2, was made with all the phone code. It has not been sent or tried on a real phone.</div>
 """, lead='Green means the panel can click it on the live site today. Blue means it is on this computer only.'))
 
 parts.append(sec('erd', 'Reading a table diagram in three minutes', f"""
@@ -231,7 +244,7 @@ The little marks at the end of a line are called a <b>crow's foot</b> because "m
 <li><b>1:N</b> is used everywhere else: a teacher has many classes, a class has many learners, a learner has many readings.</li>
 <li><b>M:N</b> is used once: <code>parent_learners</code> joins parents and learners. Its unique pair (<code>parent_id</code> + <code>learner_id</code>) stops the same parent being linked to the same child twice. It also carries facts about the link itself: the relationship and who created it.</li>
 </ul>
-<div class="note">The full diagram (35 tables, 52 keys) is in <code>docs/database-reference/erd</code>, redrawn from the migrations by <code>tools/erd</code>. The diagrams in this guide show only what each screen needs.</div>
+<div class="note">The full diagram (36 tables, 53 keys) is in <code>docs/database-reference/erd</code>, redrawn from the migrations by <code>tools/erd</code>. The diagrams in this guide show only what each screen needs.</div>
 """, toc='ERD in three minutes'))
 
 # ------------------------------------------------------------------------------------------------------ Screen 1: plan
@@ -396,12 +409,7 @@ parts.append(sec('dates', f'Screen 3. Edit dates, "Estimated" and "167 days left
 <div class="warn"><h4 style="margin-top:0">A weak point we found, and should say before the panel does</h4>
 <p>The app's own estimate is <b>364 days</b>. The app's own check warns when a year is longer than <b>330</b> days. So when a teacher opens Edit dates on an estimated class, the app warns about <b>its own guess</b>: "364 days is long for a school year. Check the dates." That is what the live picture shows.</p>
 <p>If the panel's note "School Year hard-coded" or "No default" meant this estimate, this is the honest answer: it is a fallback for old classes only, it is clearly marked Estimated, and a typed year replaces it. But the warning on it is a small mistake.</p>
-<p><b>Three ways to fix it (proposal, nothing built):</b></p>
-<ol>
-<li><b>Do not warn on the app's own estimate.</b> Smallest change. The "Estimated" label already tells the teacher. (Recommended.)</li>
-<li>Change the estimate to a shorter span that fits the usual range (240 to 330 days). It would still be the team's own choice, not DepEd's.</li>
-<li>Remove the estimate. Ask every teacher to type the dates the first time they open Classes.</li>
-</ol>
+<p><b>Fixed on this computer on 16 December, not yet live.</b> On the app's own estimate the line now says: "SY 2026-2027. These are estimated dates. Type your school's first and last day if you know them." A year you type yourself that is unusually long or short still gets the gentle warning.</p>
 {OPEN}</div>
 
 {beside('<h4>How the dates are stored</h4><p>The two dates are saved on one row of <code>school_years</code> that belongs to one teacher. A teacher can have several rows (one per school year), but the same label may not be typed twice, and two years of the same teacher may not overlap.</p><p>The state (upcoming, current, move-up, ended, read-only) is <b>never stored</b>. It is worked out from today every time. That is why nothing needs to be run on 1 June, and why a wrong date can simply be edited.</p>',
@@ -583,9 +591,9 @@ parts.append(sec('levels', f'How a child\'s level is decided {NEW} {LIVE}', f"""
 <tr><td>A story of a <b>lower</b> grade</td><td>Emerging</td></tr>
 </table></div>
 
-<div class="warn"><h4 style="margin-top:0">Found while writing this guide: two level rules still live side by side</h4>
-<p>The chip in the learner window, and the line "Reading level over time", follow the rule above, with the child's grade. But three other places use a simpler rule that ignores the grade (steps 0 to 2 by position: step 3 and 4 are "Instructional", 5 and 6 "Independent"): the "moved up a level" alerts, the test of whether a class would mix non-readers with readers, and the words "now at the Instructional level" in a reading summary. For a Grade 1 child on step 3 the chip says Emerging while the summary can say Instructional.</p>
-<p>This was there before today. It is <b>not fixed</b>, because it changes alerts and the class mix rule, and it should be the owner's call and have its own preview. The proposal: make all of them ask the same function the chip asks. {OPEN} {IDEA}</p></div>
+<div class="warn"><h4 style="margin-top:0">Two level rules: mostly joined, one left</h4>
+<p><b>Fixed on this computer on 16 December:</b> the chip, the line "Reading level over time", the "moved up" alert and the message after a reading now use one rule, the one above with the child's grade.</p>
+<p><b>Left on purpose:</b> the test that stops a class from mixing non-readers with readers still goes by the step alone. Changing it changes who can join a class, so it is the owner's call. {OPEN}</p></div>
 
 <h3>The basis, in one place</h3>
 <ul>
@@ -702,47 +710,101 @@ QA = [
  ('Can a teacher change a child\'s level by hand?', 'The level comes from the check and the readings. A teacher can move a child to another class and can remove a practice word. A hand-set level is not built.'),
 ]
 qa_html = '<dl class="qa">' + ''.join(f'<dt>{q}</dt><dd>{a}</dd>' for q, a in QA) + '</dl>'
+parts.append(sec('ownpicture', f'A teacher\'s own photo on a story {NEW} {LOCAL}', f"""
+<p><b>Short story.</b> Teacher Ana writes a story about the school garden. The built-in symbols have a flower, but not <i>their</i> garden. Teacher Ana adds a photo of it. Ben, in Grade 1, sees that photo while he listens and practises. When he reads for real, the photo is gone, so it cannot help him guess.</p>
+<h3>Steps</h3>
+{flow(['Open the story, then <b>Change</b> under "Picture for the child".', 'Choose <b>My own picture</b>, then a photo from the computer or phone.', 'Move and zoom it inside the square. The three sizes a child sees are shown.', 'Tick: the picture is mine or I may use it, and it shows no child\'s face and no name.', '<b>Use this picture</b>. Only that class and their parents can open it.'])}
+{fig('new-own-frame.jpg', 'Local app, demo data. Framing the picture, with the three sizes a child sees and the box to tick.', LOCAL)}
+{fig('new-own-window.jpg', 'Local app. The story window afterwards: "My own picture. Only your class sees it."', LOCAL)}
+{fig('new-own-child-laptop.jpg', 'Local app, the child on a laptop, step 1 Listen. The picture is gone on step 3, the reading that counts.', LOCAL)}
+<div class="phones">
+{fig('new-own-child-phone.jpg', 'The same on a phone browser.', LOCAL, 'phone')}
+{fig('new-own-bookshelf.jpg', 'My Bookshelf: the finished story wears the picture.', LOCAL, 'phone')}
+</div>
+{fig('new-own-share.jpg', 'Local app. Sharing is stopped while the story has the teacher\'s own picture.', LOCAL)}
+<div class="phones">
+{fig('new-app-chooser.jpg', 'Phone app, shown in a browser. Choosing a photo. On a real phone the phone\'s own cropper opens first; it cannot be shown here.', LOCAL, 'phone')}
+{fig('new-app-child.jpg', 'Phone app, shown in a browser. The child\'s story.', LOCAL, 'phone')}
+</div>
+<h3>The rules, and why</h3>
+<div class="tw"><table>
+<tr><th>Rule</th><th>Why</th></tr>
+<tr><td>A story only, never the first reading check</td><td>The check must measure reading, not guessing from a picture.</td></tr>
+<tr><td>Never on the reading that counts</td><td>Same reason. It is the rule the built-in pictures already follow.</td></tr>
+<tr><td>Never on a shared activity</td><td>A shared activity is the same activity for every family that unlocks it, so a school photo would travel to strangers.</td></tr>
+<tr><td>No child\'s face and no name</td><td>Data Privacy Act: a child\'s photo needs the parent\'s consent, and this screen does not ask parents.</td></tr>
+<tr><td>Saved again, small (long side 640 pixels)</td><td>The database is free and small, and saving again drops hidden details such as where the photo was taken.</td></tr>
+<tr><td>At most 50 per teacher</td><td>So one account cannot fill the database. The team chose the number; it is in the settings.</td></tr>
+</table></div>
+<h3>The table behind it</h3>
+<p><code>activity_photos</code> holds one picture per activity (the picture itself, as text). <code>activities.photo_version</code> is a marker: empty means no own picture, and it changes whenever the picture changes.</p>
+<p><b>Honest limit.</b> Nothing looks at the picture. The tick box is the only safeguard, and there is no screen for the Admin to see or remove pictures yet.</p>
+""", lead='The panel asked for pictures that feel alive. Built 16 December on this computer; not on the live site until the owner says so.', toc='A teacher\'s own picture'))
+
+parts.append(sec('round16', f'Small fixes of 16 December {NEW} {LOCAL}', f"""
+<div class="tw"><table>
+<tr><th>What was wrong</th><th>Now</th></tr>
+<tr><td>A summary after a reading could say a child was "now at the Instructional level" while the teacher\'s chip said Emerging.</td><td>The chip, the "moved up" alert, the message and the level over time line use one rule (the child\'s own grade). The rule that keeps non-readers and readers in separate classes still goes by the step, unchanged.</td></tr>
+<tr><td>The reading check record still showed the manual\'s word "Frustration" in a note.</td><td>It says Emerging. The How it works page still names the manual\'s word once.</td></tr>
+<tr><td>A school year left on the app\'s default dates (1 June to 31 May) was warned about as if the teacher had typed a wrong date.</td><td>It says the dates are estimates and asks for the real ones, and names the school year.</td></tr>
+<tr><td>On a small laptop screen, a story with a picture pushed the microphone below the screen. This was already true on the live site with built-in pictures.</td><td>Tara and the picture get smaller on short screens, so the button stays in view.</td></tr>
+<tr><td>Phone app</td><td>Version 0.7.2 is built for testing. It has not been tried on a real phone.</td></tr>
+</table></div>
+{fig('new-short-before.jpg', 'Before: on a 1366 by 660 screen the microphone is cut off under "Skip".', LOCAL)}
+{fig('new-short-after.jpg', 'After: the same screen, with the microphone on it.', LOCAL)}
+{fig('new-estimate-note.jpg', 'School year dates left on the app\'s estimate now say so.', LOCAL)}
+""", toc='Small fixes of 16 December'))
+
 parts.append(sec('qa', 'Questions the panel may ask, with short answers', qa_html, lead='Short, honest answers in plain words. Where the answer is "we do not know yet", say that.', toc='Questions and answers'))
 
 # ------------------------------------------------------------------------------------------------------ Commit and merge
 parts.append(sec('commit', f'The commit and merge plan {OPEN}', f"""
-<div class="warn"><b>The work of 16 December is committed on this computer. Nothing is pushed or merged, so the live site is unchanged.</b> Under the project rules, nothing is committed, pushed or merged without the owner's explicit word. The owner's decision of 16 December: nothing goes live before the re-demo of Thursday 17 December.</div>
+<div class="warn"><b>All of the work of 16 December is committed on this computer. Nothing is pushed or merged, so the live site is unchanged.</b> Under the project rules, nothing is committed, pushed or merged without the owner's explicit word. The first plan of 16 December was that nothing goes live before the re-demo.</div>
 
 <h3>Where things stand</h3>
 <div class="tw"><table>
 <tr><th>Branch</th><th>At</th><th>Meaning</th></tr>
-<tr><td><code>mobile-app</code> (daily work)</td><td><code>fccca34</code> (code and tests), then the commit with the documents</td><td>Where the work is. Only on this computer: GitHub still has <code>6cce195</code>.</td></tr>
+<tr><td><code>mobile-app</code> (daily work)</td><td><code>c43b52b</code> (latest code and tests), then the commit with its documents</td><td>Where the work is. Only on this computer: GitHub still has <code>6cce195</code>.</td></tr>
 <tr><td><code>claude/admin-dashboard-approvals-62dcd0</code> (the live branch)</td><td><code>6cce195</code></td><td>The only branch Render deploys. Every push rebuilds the live site.</td></tr>
 </table></div>
 
-<h3>What was committed, on this computer only</h3>
+<h3>The second round, committed later on 16 December</h3>
+<ul>
+<li>A teacher's own photo on a story (website, phone code, migration <code>2026_12_16_000200</code>, the legal pages, version 2026-12-16).</li>
+<li>The small fixes of 16 December and the phone version 0.7.2.</li>
+<li>This guide's new pages and pictures, and the diagram with 36 tables (in the documents commit).</li>
+</ul>
+<p>The full test suite on this code: <b>1233 passed, 0 failed</b>.</p>
+
+<h3>The first round</h3>
 <ol>
 <li><b>Practice material and the topic list in the database.</b> Migration <code>2026_12_16_000100</code> (also seeds), <code>PracticeMaterial</code> and its rules, the teacher and Admin pages, the phone API, the game changes (website and phone code), the new tests.</li>
 <li><b>The level word Emerging.</b> <code>config/reading_levels.php</code>, the rule and view changes, the phone constant, the corrected "Reading level over time" line, the tests (<code>ReadingLevelNamesTest</code>).</li>
-<li><b>Documents.</b> The study kit correction, the ERD redrawn (35 tables, 52 keys), CLAUDE.md, this guide.</li>
+<li><b>Documents.</b> The study kit correction, the ERD redrawn (36 tables, 53 keys), CLAUDE.md, this guide.</li>
 </ol>
-<p>Because CLAUDE.md, the How it works page and the study kit were edited for both code changes, there is <b>one commit for the code and tests, and one commit for the documents</b>, each with a message that lists the changes. Splitting them further would need hand-picking lines inside shared files, which is easy to get wrong.</p>
+<p>Because CLAUDE.md, the How it works page and the study kit were edited for both code changes, each round has <b>one commit for the code and tests, and one commit for the documents</b>, each with a message that lists the changes. Splitting them further would need hand-picking lines inside shared files, which is easy to get wrong.</p>
 
 <h3>The steps, in order, each needing the owner's word</h3>
 {flow([
   '<b>Done: the owner said "commit".</b> Two commits on <code>mobile-app</code>. Nothing is pushed.',
-  '<b>Done: the full test suite ran on that code.</b> 1216 passed, 0 failed.',
+  '<b>Done: the owner said "commit" again</b> for the picture work and the fixes. Still nothing pushed.',
+  '<b>Done: the full test suite ran on all of it.</b> 1233 passed, 0 failed.',
   '<b>Owner says "merge to live".</b> Fast forward the live branch to <code>mobile-app</code>. Tests must pass on the merged code first.',
-  '<b>Push.</b> Render rebuilds. The site sleeps and wakes in about a minute. The start command runs <code>migrate --force</code>, so the new migration runs on the real database then.',
+  '<b>Push.</b> Render rebuilds. The site sleeps and wakes in about a minute. The start command runs <code>migrate --force</code>, so the two new migrations run on the real database then.',
   '<b>Check from outside:</b> the home page, the sign in pages, <code>/how-it-works</code> says Emerging, and the Render deploy log shows no "Unable to respect the PHP_CLI_SERVER_WORKERS" and no "Instance failed". The owner signs in and looks (no accounts are created on the live site).',
   '<b>Phone:</b> a new APK only when the owner asks, and first say what it contains. Do not send or install anything for the owner.'])}
 
 <div class="warn"><h4 style="margin-top:0">The one real risk of going live</h4>
-<p>The new migration has only been run on a local SQLite file and on tests. It has <b>never</b> been run on TiDB Cloud, the live database. If it fails there, the start command stops, and the site may not come back. This is the reason to push when there is time to watch the deploy and, if needed, put things back, <b>and not minutes before a demo</b>.</p></div>
+<p>The two new migrations have only been run on a local SQLite file and on tests. They have <b>never</b> been run on TiDB Cloud, the live database. If it fails there, the start command stops, and the site may not come back. This is the reason to push when there is time to watch the deploy and, if needed, put things back, <b>and not minutes before a demo</b>.</p></div>
 
 <div class="note">The GitHub repository is <b>public</b>. A push also publishes this guide, with its screenshots (demo and made-up data) and its questions and answers, where anyone can read it, the panel included.</div>
 
-<h3>Decision for the owner: how to show Thursday's re-demo {OPEN}</h3>
+<h3>Decision for the owner: how to show the re-demo {OPEN}</h3>
 <div class="tw"><table>
 <tr><th>Option</th><th>What the panel sees</th><th>Risk</th></tr>
 <tr><td><b>A. Live site only</b>, nothing pushed</td><td>Everything marked LIVE. The learner window still shows the old words ("Instructional level" with "Started at Proficient, now Developing"). The new word and the practice pages are not visible.</td><td>Lowest. But the panel's own comments about the word would not be seen as done.</td></tr>
-<tr><td><b>B. Live site, plus the new screens from this computer</b></td><td>The live site for everything marked LIVE, and a second window from this computer for Emerging and Practice words, clearly said to be "after your comments, not yet live".</td><td>Low. Needs the local server and demo data ready, and a good internet connection for the live site.</td></tr>
-<tr><td><b>C. Push before Thursday</b></td><td>Everything on the live site.</td><td>Higher: the TiDB migration risk above, and little time to put things back.</td></tr>
+<tr><td><b>B. Live site, plus the new screens from this computer</b></td><td>The live site for everything marked LIVE, and a second window from this computer for Emerging, Practice words and a teacher\'s own photo, clearly said to be "after your comments, not yet live".</td><td>Low. Needs the local server and demo data ready, and a good internet connection for the live site.</td></tr>
+<tr><td><b>C. Push before the re-demo</b></td><td>Everything on the live site.</td><td>Higher: the TiDB migration risk above, and little time to put things back.</td></tr>
 </table></div>
 <p><b>Our recommendation: option B</b>, because it shows the panel their comments were acted on without risking the live site the night before.</p>
 """, lead='This is a plan to discuss, not an action. Nothing is done until the owner says so.', toc='Commit and merge plan'))
@@ -755,21 +817,26 @@ parts.append(sec('lists', 'The three lists', f"""
 <li>The "Reading level over time" line follows the same words and rule as the chip (test added, it failed first).</li>
 <li>Practice material and the topic list are in the database, with a teacher page, an Admin page, the phone API and tests.</li>
 <li>The study kit's Frustration basis is corrected.</li>
-<li>The ERD is redrawn: 35 tables, 52 keys.</li>
+<li>The ERD is redrawn: 36 tables, 53 keys.</li>
+<li>A teacher\'s own photo on a story, on the website and in the phone code (not live).</li>
+<li>One level rule for the chip, the alert, the message and the line over time (not live).</li>
+<li>The app\'s own school year estimate is now called an estimate (not live).</li>
+<li>On a small laptop screen the microphone stays in view on a story with a picture (not live).</li>
+<li>Phone build 0.7.2 made and checked, not sent.</li>
 <li>This guide.</li></ul></div>
 <div class="card"><h4>Still open</h4><ul>
 <li>A reading expert must choose the practice topics.</li>
-<li>Two level rules still live side by side (the chip against the alerts, the class mix test and the summary wording).</li>
-<li>The 364 day warning on the app's own estimate.</li>
+<li>The class mix rule still names a level by the step alone.</li>
+<li>No Admin screen to see or remove a teacher\'s own picture.</li>
 <li>The Terms of Use still names the old word (legal wording, the owner's call).</li>
-<li>No phone Teacher screen for practice words. No APK carries My words, the pictures, the 502 symbols or the practice work.</li>
+<li>No phone Teacher screen for practice words. Phone build 0.7.2 carries the phone code but has not been sent or installed; its new picture features need the server push.</li>
 <li>How to show the re-demo, and the word to push and merge, are the owner's.</li>
 <li>A teacher's reading of the word lists and stories; the Filipino and Cebuano wording by native speakers.</li></ul></div>
 <div class="card"><h4>Only a real test shows</h4><ul>
 <li>Whether a real child's voice is scored fairly. The "not sure" line, the 90 and 70 lines and the minimum words were set with computer voices.</li>
 <li>Whether the check takes a sensible time for a 6 year old.</li>
 <li>Whether the phone app behaves on a real phone (nothing here was tried on one).</li>
-<li>Whether the TiDB migration runs cleanly on the live database.</li>
+<li>Whether the two TiDB migrations run cleanly on the live database.</li>
 <li>Whether teachers find the plan window, the two dates and the word Emerging clear.</li>
 <li>Whether the PHP 149, 299 and 499 samples make sense to a teacher.</li></ul></div>
 </div>
@@ -780,6 +847,7 @@ toc_links = ''.join(f'<a href="#{i}" class="{"sub" if s else ""}">{t}</a>' for i
 html = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TaraBasa AI Changes Study Guide</title>
+<meta name="claude:search" content="A step by step study guide to changes in a reading app, with screenshots, plain explanations, table diagrams, common questions and short answers. A long scrolling page with a section list.">
 <style>{CSS}</style></head>
 <body>
 <div class="page">
