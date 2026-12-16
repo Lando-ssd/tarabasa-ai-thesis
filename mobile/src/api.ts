@@ -144,12 +144,12 @@ export type ReadingOutcome =
 
 /** A story on the shelf: one the child really read. Times read and the last day, never a percentage. */
 /** `picture` is the story's one picture, worn as a sticker on the shelf. */
-export type Book = { id: number; title: string; wordCount: number | null; timesRead: number; lastRead: string | null; picture?: string | null };
+export type Book = { id: number; title: string; wordCount: number | null; timesRead: number; lastRead: string | null; picture?: string | null; photo?: string | null };
 
 /** A story of "Books for you": read for fun, nothing saved. */
 export type LibraryBook = { slug: string; grade: string; title: string; lines: string[]; cover?: string | null };
 
-export type BookDetail = { id: number; title: string; instructions: string | null; passageText: string; wordCount: number | null; picture?: string | null };
+export type BookDetail = { id: number; title: string; instructions: string | null; passageText: string; wordCount: number | null; picture?: string | null; photo?: string | null };
 
 /** The server sends a list when every word has a picture and an object when only some do. Both read the same way. */
 export type WordPictureList = Record<number, string> | string[];
@@ -294,6 +294,8 @@ export type ActivityDetail = {
   quizQuestions: { question: string; choices: string[] }[];
   /** The story's one picture, or null. Shown while listening and practising, never on the counted reading. */
   picture?: string | null;
+  /** The teacher's own picture, which takes its place: a path on this server, opened with the sign in token. */
+  photo?: string | null;
   practice: { triesLeft: number; startAt: 'listen' | 'try' | 'real' };
 };
 
@@ -899,9 +901,12 @@ export type ActivityList = {
 /** `reason` is 'grade' when it is blocked because it is another grade (a class only gets activities of its own grade), otherwise it is about length. */
 export type Fit = { verdict: 'ok' | 'caution' | 'blocked' | 'unknown'; note: string | null; reason?: string | null };
 
+/** The teacher's own photo or drawing on a story. Missing on a server older than this app, and then the choice is not offered. */
+export type OwnPictureInfo = { allowed: boolean; note: string | null; photo: string | null; used: number; max: number };
+
 /** The picture part of one activity (teacher): a story's one picture, or whether single words show pictures after reading. */
 export type ActivityPicture =
-  | { kind: 'story'; word: string | null; url: string | null; note: string | null; options: { word: string; url: string }[]; canChange: boolean }
+  | { kind: 'story'; word: string | null; url: string | null; note: string | null; options: { word: string; url: string }[]; canChange: boolean; own?: OwnPictureInfo }
   | { kind: 'words'; on: boolean; hasPictures: boolean; strip: string[]; canChange: boolean };
 
 export type ActivityPage = ActivityRow & {
@@ -1414,6 +1419,23 @@ export function uploadProfilePhoto(bytes: Uint8Array) {
   });
 }
 
+/** Sends the teacher's own picture for a story: an already shrunk JPEG, with the tick that says they may use it. */
+export function uploadActivityPhoto(id: number, bytes: Uint8Array) {
+  const boundary = newBoundary();
+  const body = buildMultipart(
+    [
+      { name: 'confirm', value: '1' },
+      { name: 'photo', filename: 'picture.jpg', type: 'image/jpeg', bytes },
+    ],
+    boundary,
+  );
+  return request<{ message: string }>(`/api/teacher/activities/${id}/photo`, {
+    method: 'POST',
+    headers: { 'Content-Type': `multipart/form-data; boundary=${boundary}` },
+    body: body as unknown as BodyInit,
+  });
+}
+
 export const removeProfilePhoto = () => request<{ message: string; account: Account }>('/api/auth/profile/photo', { method: 'DELETE' });
 
 /**
@@ -1422,10 +1444,21 @@ export const removeProfilePhoto = () => request<{ message: string; account: Acco
  * different public address); it asks this server's own API for its own photo.
  */
 export async function fetchPhotoDataUri(photoUrl: string): Promise<string | null> {
-  const token = await getToken();
   // The app asks for its own photo at its own API address (no id in it); the ?v= number only makes a new photo a new address.
   const version = /[?&]v=(\d+)/.exec(photoUrl)?.[1];
-  const path = `/api/auth/profile/photo${version ? `?v=${version}` : ''}`;
+  return privateDataUri(`/api/auth/profile/photo${version ? `?v=${version}` : ''}`);
+}
+
+/**
+ * A teacher's own story picture, the same way. Only the path the server gives for such a picture is asked for, so the sign in
+ * token can never be sent anywhere else.
+ */
+export async function fetchStoryPhoto(path: string): Promise<string | null> {
+  return /^\/api\/photos\/activity\/\d+(\?v=\d+)?$/.test(path) ? privateDataUri(path) : null;
+}
+
+async function privateDataUri(path: string): Promise<string | null> {
+  const token = await getToken();
   const headers: Record<string, string> = { Accept: 'image/*' };
   if (token) headers.Authorization = `Bearer ${token}`;
   const controller = new AbortController();

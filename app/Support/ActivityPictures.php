@@ -46,6 +46,31 @@ class ActivityPictures
         return $options;
     }
 
+    /** Whether this kind of activity has one picture (a story or sentences, and reading comprehension when the teacher adds one). */
+    public static function takesStoryPicture(Activity $activity): bool
+    {
+        return in_array($activity->activity_type, self::STORY_TYPES, true) || $activity->activity_type === 'reading_comprehension';
+    }
+
+    /**
+     * The website address of the teacher's own picture for a child's screen (App\Services\ActivityPhotos), or null. A shared
+     * activity never shows one, even if a row said otherwise.
+     */
+    public static function ownPhotoUrl(Activity $activity): ?string
+    {
+        if ($activity->photo_version === null || $activity->shared_to_repository) {
+            return null;
+        }
+
+        return route('photos.activity', ['activity' => $activity->id, 'v' => $activity->photo_version]);
+    }
+
+    /** The same picture for the phone app: a path, so the app asks the server it already talks to (with its sign in token). */
+    public static function ownPhotoPath(Activity $activity): ?string
+    {
+        return self::ownPhotoUrl($activity) === null ? null : "/api/photos/activity/{$activity->id}?v={$activity->photo_version}";
+    }
+
     public static function url(?string $word, bool $forApp = false): ?string
     {
         return $word === null ? null : WordPictures::url($word, $forApp);

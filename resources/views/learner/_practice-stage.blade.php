@@ -30,8 +30,8 @@
     <div class="panel-head">
       @include('learner._cue', ['cueWord' => 'Listen', 'cueSay' => 'Listen to Tara read it first. Tap the big button to hear the words.'])
     </div>
-    <div class="passage-card {{ ! empty($picture) ? 'has-pic' : '' }}" id="listenText" aria-label="The words Tara will read">@if (! empty($picture))<img class="act-pic" data-act-pic="listen" src="{{ $picture }}" alt="Picture for this story">@endif<div class="pc-words">@foreach ($words as $w)<span class="lw" data-w>{{ $w }}</span> @endforeach</div></div>
-    @if (! empty($picture))<p class="pic-credit">Pictures: Mulberry Symbols (CC BY-SA 4.0)</p>@endif
+    <div class="passage-card {{ ! empty($picture) ? 'has-pic' : '' }}" id="listenText" aria-label="The words Tara will read">@if (! empty($picture))<img class="act-pic {{ empty($ownPicture) ? '' : 'own' }}" data-act-pic="listen" src="{{ $picture }}" alt="Picture for this story" onerror="this.remove()">@endif<div class="pc-words">@foreach ($words as $w)<span class="lw" data-w>{{ $w }}</span> @endforeach</div></div>
+    @if (! empty($picture) && empty($ownPicture))<p class="pic-credit">Pictures: Mulberry Symbols (CC BY-SA 4.0)</p>@endif
   </div>
   <div class="listen-controls">
     <button type="button" class="speak-btn big" id="listenPlay" aria-label="Hear Tara read it"><svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="{{ asset('icons/badges.svg') }}#ph-speaker-high"></use></svg></button>

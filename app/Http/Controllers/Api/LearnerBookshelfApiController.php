@@ -33,6 +33,7 @@ class LearnerBookshelfApiController extends Controller
             'timesRead' => $book['timesRead'],
             'lastRead' => $book['mostRecentDate'] ? Carbon::parse($book['mostRecentDate'])->toIso8601String() : null,
             'picture' => ActivityPictures::url($book['activity']->picture, true),
+            'photo' => ActivityPictures::ownPhotoPath($book['activity']),
         ])->values();
 
         $library = array_map(fn (array $story) => $story + ['cover' => Library::cover($story['slug'], true)], Library::forLearner($request->user()));
@@ -59,6 +60,7 @@ class LearnerBookshelfApiController extends Controller
             'passageText' => $activity->passage_text,
             'wordCount' => $activity->word_count,
             'picture' => ActivityPictures::url($activity->picture, true),
+            'photo' => ActivityPictures::ownPhotoPath($activity),
         ]);
     }
 

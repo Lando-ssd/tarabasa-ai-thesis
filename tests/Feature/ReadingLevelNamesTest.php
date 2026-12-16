@@ -163,10 +163,11 @@ class ReadingLevelNamesTest extends TestCase
 
         $this->assertSame('Started at Non-reader, now Instructional.', $kid->fresh()->proficiencyTrajectorySummary());
 
-        // Words are still Non-reader (the first check says so too); the step after them, short sentences, is Emerging.
+        // A child checked before the current first check is named by the ladder step, as the chip beside their name is: on the
+        // words step that chip already reads Emerging, so the line says so too.
         $other = $this->kid(null, 2);
         $this->reading($other, $teacher, 1, 2, 5);
-        $this->assertSame('Started at Non-reader, now Emerging.', $other->fresh()->proficiencyTrajectorySummary());
+        $this->assertSame('Started at Emerging, now Emerging.', $other->fresh()->proficiencyTrajectorySummary());
     }
 
     public function test_the_level_over_time_line_agrees_with_the_level_chip_for_a_child_the_new_check_placed(): void

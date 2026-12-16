@@ -215,6 +215,7 @@
     <p>It never hides an activity.</p>
     <span class="k">Pictures</span>
     <p>A story or sentences can carry one picture, matched by a word of the text (a written rule, not AI). The teacher sees it and can change or remove it. The child sees it while listening and practising, never on the reading that counts. Single words show pictures only after the reading. A comprehension activity gets a picture only if a teacher adds one, because a picture can give away an answer. The first reading check never has pictures. The pictures are Mulberry Symbols (CC BY-SA 4.0).</p>
+    <p>A teacher can use a photo or drawing of their own instead, on a story. That teacher's class and their parents see it, it never goes with a shared activity, and it follows the same rule: while listening and practising, never on the reading that counts.</p>
     <p>The built-in set has <span class="num">{{ $pictureWords }}</span> picture words: animals, food, parts of the body, things at home and school, clothes, ways to travel, nature and weather, colours, numbers, community helpers and some actions. The picture a story gets is a thing named in the text whenever there is one. A colour, a number or an action (<span class="num">{{ $weakPictureWords }}</span> words) is used only when nothing else in the text has a picture. A word with two meanings, such as "fly" or "watch", has no picture on purpose, and neither does a first name such as Rose.</p>
   </div>
 

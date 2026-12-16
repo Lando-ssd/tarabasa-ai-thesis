@@ -125,6 +125,7 @@ export function Reread({ id, onExit }: { id: number; onExit: () => void }) {
       cue={{ word: 'Read', icon: 'book-open', say: 'Read it out loud again. This one is just for fun. Nothing is saved.' }}
       passage={{ kind: 'text', text: book.passageText }}
       picture={book.picture}
+      photo={book.photo}
       speakText={book.passageText}
       footer={<MicButton idleLabel="Tap" onRecorded={(uri) => send(uri)} />}
       onBack={onExit}

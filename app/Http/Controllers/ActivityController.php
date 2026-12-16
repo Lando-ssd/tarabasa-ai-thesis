@@ -7,6 +7,7 @@ use App\Support\ActivityFit;
 use App\Support\GradeMatch;
 use App\Support\GenerationBasis;
 use App\Models\Activity;
+use App\Services\ActivityPhotos;
 use App\Models\ActivityAssignment;
 use App\Models\ActivityGeneration;
 use App\Models\Learner;
@@ -288,6 +289,17 @@ class ActivityController extends Controller
         $this->authorizeOwnership($request, $activity);
 
         $message = $this->activities->setPicture($activity, $request->validate($this->activities->pictureRules()));
+
+        return back()->with('status', $message)->with('open_window', route('teacher.activities.window', $activity));
+    }
+
+    /** The teacher's own photo or drawing on a story (App\Services\ActivityPhotos). The page sends a small copy. */
+    public function photo(Request $request, Activity $activity, ActivityPhotos $photos): RedirectResponse
+    {
+        $this->authorizeOwnership($request, $activity);
+        $request->validate($photos->rules(), $photos->messages());
+
+        $message = $photos->save($request->user(), $activity, $request->file('photo'), 'web');
 
         return back()->with('status', $message)->with('open_window', route('teacher.activities.window', $activity));
     }

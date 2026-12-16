@@ -86,6 +86,7 @@
     <li>Use what you see about a child only to teach that child, keep it confidential, and follow your school's rules and the Department of Education's child protection rules.</li>
     <li><b>Read and approve what the AI writes.</b> Activities written by the AI activity writer are drafts. You decide whether a child sees them. Check them for mistakes and for anything unsuitable for a child.</li>
     <li>Do not type a child's name or other personal details in the topic or notes boxes of the activity writer.</li>
+    <li><b>Pictures you add.</b> Add to a story only a photo or drawing that you made or may use in class. It must show no child's face and no name, and nothing unsuitable for a child.</li>
     <li>A class holds one grade only. If you teach more than one grade, make one class for each. Adding a grade to your account is checked by the administrator.</li>
     <li>Do not share a child's learner code or your login with anyone else.</li>
   </ul>
@@ -166,7 +167,8 @@
   <div class="lg-scroll"><table class="lg-table">
     <thead><tr><th>Version</th><th>What changed</th></tr></thead>
     <tbody>
-      <tr><td>{{ config('legal.version') }}</td><td>Archiving replaces deleting: you can archive a child, a class or your account and bring it back, and the administrator erases for good on a written request. The Privacy Policy and the Parent and Guardian Consent say the same.</td></tr>
+      <tr><td>{{ config('legal.version') }}</td><td>The Teachers section says what a teacher's own picture on a story may show. The Privacy Policy says who sees it and how long it is kept.</td></tr>
+      <tr><td>2026-12-07.2</td><td>Archiving replaces deleting: you can archive a child, a class or your account and bring it back, and the administrator erases for good on a written request. The Privacy Policy and the Parent and Guardian Consent say the same.</td></tr>
       <tr><td>2026-12-07</td><td>No change to these terms. The Privacy Policy and the Parent and Guardian Consent changed: a parent no longer describes how the child reads, and the child's level comes only from the child's first reading check, whose record we keep.</td></tr>
       <tr><td>2026-12-05</td><td>No change to these terms. The Refund Policy changed: it now speaks of teacher generations instead of credits, to match the plans. Each plan gives a number of generations a week, and sharing an activity adds none.</td></tr>
       <tr><td>2026-12-03</td><td>The Teachers section adds the license check and the plans. The Payments section says teacher plans use the demo checkout, and that a parent's payment for a shared activity is meant for the teacher who shared it once real payments begin. The Privacy Policy changed to match.</td></tr>

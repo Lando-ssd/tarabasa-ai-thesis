@@ -154,8 +154,11 @@ class TeacherActivityService
         abort_if($activity->status === 'Rejected', 403, 'Restore a rejected activity before changing its picture.');
 
         $change = [];
+        $hadOwn = $activity->photo_version !== null;
         if (array_key_exists('picture', $validated)) {
             $change['picture'] = ($validated['picture'] ?? '') === '' ? null : $validated['picture'];
+            // Choosing a built-in picture, or none, takes the teacher's own picture away for good.
+            app(ActivityPhotos::class)->remove($activity);
         }
         if (array_key_exists('word_pictures', $validated)) {
             $change['word_pictures'] = (bool) $validated['word_pictures'];
@@ -166,7 +169,11 @@ class TeacherActivityService
             return $change['word_pictures'] ? 'Pictures after reading are on.' : 'Pictures after reading are off.';
         }
 
-        return ($change['picture'] ?? null) === null ? 'Picture removed.' : 'Picture saved.';
+        if (($change['picture'] ?? null) === null) {
+            return 'Picture removed.';
+        }
+
+        return $hadOwn ? 'Picture saved. Your own picture was removed from this activity.' : 'Picture saved.';
     }
 
     public function pictureRules(): array
@@ -315,6 +322,10 @@ class TeacherActivityService
     {
         abort_if($activity->status !== 'Approved', 403, 'Only an Approved activity can be shared.');
         abort_if($activity->shared_to_repository, 403, 'This activity has already been shared.');
+        // A Repository listing is this same activity, so a picture of the teacher's own would go to every family that unlocks it.
+        if ($activity->photo_version !== null) {
+            throw ValidationException::withMessages(['share' => 'This activity has your own picture. Choose a built-in picture or no picture first, then share.']);
+        }
 
         $shared = DB::transaction(function () use ($activity, $teacher, $validated) {
             $fresh = Activity::whereKey($activity->id)->lockForUpdate()->first();

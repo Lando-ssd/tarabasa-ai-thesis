@@ -37,6 +37,7 @@ class Activity extends Model
         'shared_to_repository',
         'picture',
         'word_pictures',
+        'photo_version',
     ];
 
     protected function casts(): array

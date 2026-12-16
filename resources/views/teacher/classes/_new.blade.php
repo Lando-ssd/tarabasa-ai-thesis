@@ -34,7 +34,7 @@
               </select>
               @if ($reopen) @error('school_year')<span class="field-error">{{ $message }}</span>@enderror @endif
             @else
-              <span class="fhint" style="margin-top:0">Type the first and last day.</span>
+              <span class="fhint" style="margin-top:0" data-year-name="Type the first and last day.">Type the first and last day.</span>
             @endif
           </div>
         </div>

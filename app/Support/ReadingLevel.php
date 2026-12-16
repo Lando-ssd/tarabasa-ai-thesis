@@ -140,11 +140,7 @@ class ReadingLevel
         if ($learner->reading_band !== null && isset(self::BAND_ORDER[$learner->reading_band])) {
             $rung = self::rung($learner);
 
-            if ($rung === null || $learner->reading_band_rung === null || $rung === (int) $learner->reading_band_rung) {
-                return $learner->reading_band;
-            }
-
-            return self::bandForGrade($rung, (string) $learner->grade_level);
+            return $rung === null ? $learner->reading_band : self::bandAt($learner, $rung);
         }
 
         return match ($learner->mastery_level) {
@@ -180,6 +176,25 @@ class ReadingLevel
             $storyGrade === $grade => 'instructional',
             default => 'frustration',
         };
+    }
+
+    /**
+     * The level this child's chip shows, or showed, on $rung. ONE rule for the chip, the "moved up" alert, the message after a
+     * reading and the "level over time" line, so they cannot disagree. A child the first check placed (reading_band) is named by
+     * their OWN grade: the check's level on the step it put them on, bandForGrade() anywhere else. A child checked before that
+     * is named by the ladder step (bandForRung(), the same groups as the stored mastery levels in TIER_RUNGS).
+     */
+    public static function bandAt(Learner $learner, int $rung): string
+    {
+        if ($learner->reading_band === null || ! isset(self::BAND_ORDER[$learner->reading_band])) {
+            return self::bandForRung($rung);
+        }
+
+        if ($learner->reading_band_rung === null || $rung === (int) $learner->reading_band_rung) {
+            return $learner->reading_band;
+        }
+
+        return self::bandForGrade($rung, (string) $learner->grade_level);
     }
 
     /** The Phil-IRI band a ladder step belongs to: 0 Non-reader, 1 and 2 'frustration' (shown as Emerging), 3 and 4 Instructional, 5 and 6 Independent. */

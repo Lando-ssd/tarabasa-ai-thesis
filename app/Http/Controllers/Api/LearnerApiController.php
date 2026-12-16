@@ -167,9 +167,12 @@ class LearnerApiController extends Controller
 
         // The story's picture is for listening and practising. A child who has moved on to the counted reading does not get it at
         // all, as on the website; the app also takes it away when they move on without asking again.
-        $picture = $practice['startAt'] === 'real' ? null : ActivityPictures::url($activity->picture, true);
+        $counted = $practice['startAt'] === 'real';
+        $picture = $counted ? null : ActivityPictures::url($activity->picture, true);
+        // A teacher's own picture comes in its own field: it is private, so the app asks for it with its sign in token.
+        $photo = $counted ? null : ActivityPictures::ownPhotoPath($activity);
 
-        return response()->json($this->activityDetailPayload($activity) + ['practice' => $practice, 'picture' => $picture]);
+        return response()->json($this->activityDetailPayload($activity) + ['practice' => $practice, 'picture' => $picture, 'photo' => $photo]);
     }
 
     public function updateReadingFontStep(Request $request): JsonResponse

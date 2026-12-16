@@ -34,7 +34,7 @@ class LevelMoves
             ->filter(fn ($s) => $s->session_type === 'Practice'
                 && $s->rung_before !== null && $s->rung_after !== null
                 && (int) $s->rung_after > (int) $s->rung_before
-                && ReadingLevel::bandForRung((int) $s->rung_after) !== ReadingLevel::bandForRung((int) $s->rung_before)
+                && ReadingLevel::BAND_ORDER[ReadingLevel::bandAt($learner, (int) $s->rung_after)] > ReadingLevel::BAND_ORDER[ReadingLevel::bandAt($learner, (int) $s->rung_before)]
                 && Carbon::parse($s->timestamp)->gte(now()->subDays($days)))
             ->sortByDesc(fn ($s) => Carbon::parse($s->timestamp)->timestamp)
             ->first();
@@ -43,12 +43,12 @@ class LevelMoves
             return null;
         }
 
-        $from = ReadingLevel::bandForRung((int) $move->rung_before);
-        $to = ReadingLevel::bandForRung((int) $move->rung_after);
+        $from = ReadingLevel::bandAt($learner, (int) $move->rung_before);
+        $to = ReadingLevel::bandAt($learner, (int) $move->rung_after);
 
         // Still true? Compare with where the child is now.
         $now = ReadingLevel::readiness($learner);
-        if ($now !== null && ReadingLevel::BAND_ORDER[ReadingLevel::bandForRung($now['rung'])] < ReadingLevel::BAND_ORDER[$to]) {
+        if ($now !== null && ReadingLevel::BAND_ORDER[ReadingLevel::bandAt($learner, $now['rung'])] < ReadingLevel::BAND_ORDER[$to]) {
             return null;
         }
 

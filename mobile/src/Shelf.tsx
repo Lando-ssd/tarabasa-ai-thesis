@@ -4,6 +4,7 @@ import * as api from './api';
 import { Animation, Btn, Busy, H1, Icon, Notice, P, Screen, Small } from './ui';
 import { Speak } from './Cue';
 import { Pic } from './Pic';
+import { OwnPhoto } from './OwnPhoto';
 import { colors, fonts, space } from './theme';
 import { s } from './scale';
 
@@ -126,7 +127,10 @@ function Book({ book, cover, onPress }: { book: api.Book; cover: (typeof COVERS)
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && { transform: [{ translateY: 2 }] }]}
     >
-      {book.picture ? (
+      {book.photo ? (
+        // The teacher's own picture, on the same spot.
+        <OwnPhoto path={book.photo} size={s(52)} fallback={<Cover icon="book" cover={cover} />} />
+      ) : book.picture ? (
         // A finished book wears its story's picture.
         <Pic uri={book.picture} width={s(44)} height={s(44)} style={[styles.cover, { backgroundColor: cover.bg }]} fallback={<Cover icon="book" cover={cover} />} />
       ) : (

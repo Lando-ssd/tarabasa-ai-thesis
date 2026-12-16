@@ -54,8 +54,11 @@
         @php [$tone, $coverIcon] = $covers[$i % 2]; @endphp
         <div class="bs-book {{ $tone }}">
           {{-- A finished book wears its story's picture, when it has one. --}}
-          @php $picture = \App\Support\ActivityPictures::url($book['activity']->picture); @endphp
-          <div class="bs-cover">@if ($picture)<span class="bs-sticker"><img src="{{ $picture }}" alt=""></span>@else<span class="bs-emoji">@include('learner._badge-icon', ['icon' => $coverIcon, 'class' => 'badge-svg'])</span>@endif<span class="bs-times">Read {{ $book['timesRead'] }} {{ $book['timesRead'] === 1 ? 'time' : 'times' }}</span></div>
+          @php
+            $own = \App\Support\ActivityPictures::ownPhotoUrl($book['activity']);
+            $picture = $own ?? \App\Support\ActivityPictures::url($book['activity']->picture);
+          @endphp
+          <div class="bs-cover">@if ($picture)<span class="bs-sticker {{ $own ? 'own' : '' }}"><img src="{{ $picture }}" alt="" onerror="this.parentNode.hidden = true"></span>@else<span class="bs-emoji">@include('learner._badge-icon', ['icon' => $coverIcon, 'class' => 'badge-svg'])</span>@endif<span class="bs-times">Read {{ $book['timesRead'] }} {{ $book['timesRead'] === 1 ? 'time' : 'times' }}</span></div>
           <h3>{{ $book['activity']->title }}</h3>
           <div class="bs-best"><span>Best</span><div class="bs-tube"><i style="width:{{ min(100, (int) round($book['bestAccuracy'])) }}%"></i></div><b>{{ (int) round($book['bestAccuracy']) }}%</b></div>
           <div class="bs-last">Last read {{ \App\Support\LearnerClock::local($book['mostRecentDate'])->format('M j') }}</div>

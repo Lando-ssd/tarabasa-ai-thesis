@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Activity;
+use App\Services\ActivityPhotos;
 use App\Models\ActivityGeneration;
 use App\Models\Learner;
 use App\Models\SchoolClass;
@@ -145,6 +146,17 @@ class TeacherActivityApiController extends Controller
         $this->mine($request, $activity);
 
         $message = $this->activities->setPicture($activity, $request->validate($this->activities->pictureRules()));
+
+        return response()->json(['message' => $message, 'picture' => $this->pictureBlock($request, $activity->refresh())]);
+    }
+
+    /** The teacher's own photo or drawing on a story, sent as a small copy by the app (App\Services\ActivityPhotos). */
+    public function photo(Request $request, Activity $activity, ActivityPhotos $photos): JsonResponse
+    {
+        $this->mine($request, $activity);
+        $request->validate($photos->rules(), $photos->messages());
+
+        $message = $photos->save($request->user(), $activity, $request->file('photo'), 'app');
 
         return response()->json(['message' => $message, 'picture' => $this->pictureBlock($request, $activity->refresh())]);
     }
@@ -295,6 +307,14 @@ class TeacherActivityApiController extends Controller
             'note' => $a->picture === null && $a->activity_type === 'reading_comprehension' ? 'A picture can give away an answer.' : null,
             'options' => collect($ordered)->map(fn ($url, $word) => ['word' => $word, 'url' => $url])->values()->all(),
             'canChange' => $canChange,
+            // The teacher's own picture. An older app ignores this; a newer app shows the choice only when the server sends it.
+            'own' => [
+                'allowed' => $canChange && ! $a->shared_to_repository,
+                'note' => $a->shared_to_repository ? 'A shared activity keeps built-in pictures only.' : null,
+                'photo' => $a->photo_version === null ? null : "/api/photos/activity/{$a->id}?v={$a->photo_version}",
+                'used' => app(ActivityPhotos::class)->used($request->user()->teacher),
+                'max' => (int) config('activity_photos.per_teacher'),
+            ],
         ];
     }
 

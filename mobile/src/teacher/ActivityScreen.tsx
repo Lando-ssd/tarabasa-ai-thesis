@@ -27,6 +27,8 @@ type Props = {
 export function ActivityScreen({ id, onBack, onChanged, locked }: Props) {
   const { data, error, reload } = useLoad(() => api.teacherActivity(id), [id]);
   const [view, setView] = useState<SubView>('main');
+  // Which side the picture chooser opens on: the share screen sends a teacher straight to the built-in pictures.
+  const [symbolsFirst, setSymbolsFirst] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -59,9 +61,33 @@ export function ActivityScreen({ id, onBack, onChanged, locked }: Props) {
 
   if (view === 'edit') return <EditView a={data} busy={busy} problem={problem} onBack={() => setView('main')} onSave={(body) => run(() => api.editActivity(id, body))} />;
   if (view === 'assign') return <AssignView a={data} busy={busy} problem={problem} onBack={() => setView('main')} onGive={(t) => run(() => api.assignActivity(id, t))} />;
-  if (view === 'share') return <ShareView a={data} busy={busy} problem={problem} onBack={() => setView('main')} onShare={(b) => run(() => api.shareActivity(id, b))} />;
+  if (view === 'share')
+    return (
+      <ShareView
+        a={data}
+        busy={busy}
+        problem={problem}
+        onBack={() => setView('main')}
+        onShare={(b) => run(() => api.shareActivity(id, b))}
+        onChoosePicture={() => {
+          setSymbolsFirst(true);
+          setView('picture');
+        }}
+      />
+    );
 
-  if (view === 'picture' && data.picture?.kind === 'story') return <PictureChooser picture={data.picture} busy={busy} problem={problem} onBack={() => setView('main')} onUse={(picture) => run(() => api.setActivityPicture(id, { picture }))} />;
+  if (view === 'picture' && data.picture?.kind === 'story')
+    return (
+      <PictureChooser
+        picture={data.picture}
+        symbolsFirst={symbolsFirst}
+        busy={busy}
+        problem={problem}
+        onBack={() => setView('main')}
+        onUse={(picture) => run(() => api.setActivityPicture(id, { picture }))}
+        onUsePhoto={(bytes) => run(() => api.uploadActivityPhoto(id, bytes))}
+      />
+    );
 
   const a = data;
   return (
@@ -87,7 +113,10 @@ export function ActivityScreen({ id, onBack, onChanged, locked }: Props) {
           <Small>{a.instructions}</Small>
         </Panel>
 
-        {a.picture ? <PictureBlock picture={a.picture} busy={busy} onChoose={() => setView('picture')} onSet={(body) => run(() => api.setActivityPicture(id, body))} /> : null}
+        {a.picture ? <PictureBlock picture={a.picture} busy={busy} onChoose={() => {
+              setSymbolsFirst(false);
+              setView('picture');
+            }} onSet={(body) => run(() => api.setActivityPicture(id, body))} /> : null}
 
         {a.basis ? (
           <Panel style={{ gap: space[6] }}>
@@ -308,7 +337,7 @@ function AssignView({ a, busy, problem, onBack, onGive }: { a: api.ActivityPage;
 
 // ------------------------------------------------------------------ share
 
-function ShareView({ a, busy, problem, onBack, onShare }: { a: api.ActivityPage; busy: boolean; problem: string | null; onBack: () => void; onShare: (b: { price_type: 'Free' | 'Paid'; price?: number }) => void }) {
+function ShareView({ a, busy, problem, onBack, onShare, onChoosePicture }: { a: api.ActivityPage; busy: boolean; problem: string | null; onBack: () => void; onShare: (b: { price_type: 'Free' | 'Paid'; price?: number }) => void; onChoosePicture: () => void }) {
   const [type, setType] = useState<'Free' | 'Paid'>('Free');
   const [price, setPrice] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -324,6 +353,20 @@ function ShareView({ a, busy, problem, onBack, onShare }: { a: api.ActivityPage;
     } else {
       onShare({ price_type: 'Free' });
     }
+  }
+
+  // A shared activity is the same activity for every family that unlocks it, so a picture of one's own cannot go with it.
+  if (a.picture?.kind === 'story' && a.picture.own?.photo) {
+    return (
+      <Screen withTabBar header={<IconBtn icon="caret-left" label="Back" onPress={onBack} />} footer={<Btn label="Choose a built-in picture" onPress={onChoosePicture} />}>
+        <View style={{ gap: space[12], paddingVertical: space[8] }}>
+          <TopBar title="Share to the Repository" sub={a.title} />
+          <Notice tone="info" text="This activity has your own picture." />
+          <P>A shared activity is the same activity for every family that unlocks it, so your own picture would go to them too.</P>
+          <Small>Choosing a built-in picture removes your own picture from this activity. You can then share it.</Small>
+        </View>
+      </Screen>
+    );
   }
 
   return (

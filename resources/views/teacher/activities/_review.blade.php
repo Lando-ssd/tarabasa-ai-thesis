@@ -29,7 +29,9 @@
           <span class="grip">@include('learner._badge-icon', ['icon' => 'dots-six-vertical', 'class' => 'ico'])</span>
           <button type="button" class="b-title" data-window-url="{{ route('teacher.activities.window', $a) }}">{{ $a->title }}</button>
           {{-- The picture the child will see, so a draft is never approved from here without it being seen. --}}
-          @if ($picUrl = \App\Support\ActivityPictures::url($a->picture))
+          @if ($a->photo_version)
+            <img class="rv-pic own" src="{{ route('photos.activity', ['activity' => $a->id, 'v' => $a->photo_version]) }}" alt="Your picture">
+          @elseif ($picUrl = \App\Support\ActivityPictures::url($a->picture))
             <img class="rv-pic" src="{{ $picUrl }}" alt="Picture of a {{ $a->picture }}">
           @endif
         </div>

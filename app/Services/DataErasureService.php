@@ -221,8 +221,11 @@ class DataErasureService
             DB::table('learners')->whereIn('class_id', $classIds)->update(['class_id' => null]);
         }
 
+        // The teacher's own pictures on their activities go with them.
+        DB::table('activity_photos')->whereIn('activity_id', DB::table('activities')->where('created_by_teacher_id', $id)->select('id'))->delete();
+
         // The activities stay (reading history points at them) but lose the person and the class details written into them.
-        DB::table('activities')->where('created_by_teacher_id', $id)->update(['created_by_teacher_id' => null, 'teacher_notes' => null, 'generation_basis' => null]);
+        DB::table('activities')->where('created_by_teacher_id', $id)->update(['created_by_teacher_id' => null, 'teacher_notes' => null, 'generation_basis' => null, 'photo_version' => null]);
 
         $listingIds = DB::table('open_repository_listings')->where('teacher_id', $id)->pluck('id');
         if ($listingIds->isNotEmpty()) {

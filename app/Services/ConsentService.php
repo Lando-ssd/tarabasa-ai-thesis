@@ -28,6 +28,9 @@ class ConsentService
     /** A teacher agreed that the Administrator may look at the license photos (deleted 30 days after the decision). */
     public const LICENSE_PHOTOS = 'license_photos';
 
+    /** A teacher said a picture they add to a story is theirs, or one they may use, and shows no child's face and no name. */
+    public const ACTIVITY_PICTURE = 'activity_picture';
+
     /** Keeps what was agreed to, for this person (and child). Returns nothing when the box was not ticked. */
     public static function record(User $user, string $kind, mixed $ticked, ?Learner $learner = null, string $channel = 'web'): ?ConsentRecord
     {

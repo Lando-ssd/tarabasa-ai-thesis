@@ -493,6 +493,8 @@ class ReadingCheckTest extends TestCase
             ->json('record');
         $this->assertCount(2, $record['stories']);
         $this->assertCount(5, $record['stories'][0]['answers']);
+        // This record opens under a child's name, the very place the panel found the manual's word harsh.
+        $this->assertStringNotContainsString(config('reading_levels.manual_word'), (string) json_encode($record));
 
         $web = view('partials.check-record', ['check' => ReadingCheck::latestFor($kid), 'learner' => $kid->fresh()])->render();
         $said = [$record['summary']['title'], $record['summary']['text'], $record['note'], $record['stories'][0]['wordFormula'], $record['stories'][0]['kinds'], $record['stories'][0]['answers'][4]['verdict']];

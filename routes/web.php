@@ -50,6 +50,8 @@ Route::get('/how-it-works', [\App\Http\Controllers\HowItWorksController::class, 
 Route::get('/photos/learner/{learner}', [LearnerPhotoController::class, 'show'])->middleware('throttle:600,1,web-photos-learner')->name('photos.learner');
 // A Teacher's or Parent's own photo: only the person it belongs to can open it (a web session or their own phone token); everyone else gets "not found".
 Route::get('/photos/user/{user}', [\App\Http\Controllers\UserPhotoController::class, 'show'])->middleware('throttle:600,1,web-photos-user')->name('photos.user');
+// A teacher's own picture on a story: the teacher, the children it reaches and their parents (session or phone token); else "not found".
+Route::get('/photos/activity/{activity}', [\App\Http\Controllers\ActivityPhotoController::class, 'show'])->whereNumber('activity')->middleware('throttle:600,1,web-photos-activity')->name('photos.activity');
 
 Route::get('/register/teacher', [AuthController::class, 'showTeacherRegister'])->name('register.teacher');
 Route::post('/register/teacher', [AuthController::class, 'storeTeacher'])->name('register.teacher.submit');
@@ -295,6 +297,7 @@ Route::middleware(['auth', 'teacher'])->prefix('teacher')->name('teacher.')->gro
     Route::post('/activities/{activity}/approve', [ActivityController::class, 'approve'])->middleware('teacher.active')->name('activities.approve');
     Route::put('/activities/{activity}', [ActivityController::class, 'update'])->middleware('teacher.active')->name('activities.update');
     Route::post('/activities/{activity}/picture', [ActivityController::class, 'picture'])->middleware('teacher.active')->name('activities.picture');
+    Route::post('/activities/{activity}/photo', [ActivityController::class, 'photo'])->middleware(['teacher.active', 'throttle:30,1,web-activity-photo'])->name('activities.photo');
     Route::post('/activities/{activity}/reject', [ActivityController::class, 'reject'])->middleware('teacher.active')->name('activities.reject');
     Route::post('/activities/{activity}/assign', [ActivityController::class, 'assign'])->middleware('teacher.active')->name('activities.assign');
     // Share to Repository — Teacher Actor Prompt Step 8's second required

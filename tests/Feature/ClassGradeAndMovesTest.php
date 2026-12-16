@@ -311,6 +311,40 @@ class ClassGradeAndMovesTest extends TestCase
         $this->assertCount(0, app(TeacherAlerts::class)->forTeacher($t));
     }
 
+    /**
+     * A child checked with the current first check is named by their OWN grade (the chip). The alert and the message must say
+     * the same: for a Grade 1 child, "Sentences" (step 3) is still below a Grade 1 story, so it is not the Instructional level.
+     */
+    public function test_the_move_up_news_uses_the_same_rule_as_the_level_beside_the_childs_name(): void
+    {
+        [, $t] = $this->teacher(['Grade 1']);
+        $class = $this->klass($t, 'Grade 1');
+        $checked = ['reading_band' => 'frustration', 'reading_band_rung' => 2, 'first_name' => 'Nina'];
+
+        $nina = $this->kid($class, 'Grade 1', 3, $checked);
+        $this->read($nina, $t, 2, 3, 1);
+        $this->assertSame('frustration', ReadingLevel::band($nina), 'the chip beside the name');
+        $this->assertNull(LevelMoves::latestUp($nina->readingSessions()->get(), $nina), 'no "moved up to Instructional" while the chip says otherwise');
+
+        $story = $this->kid($class, 'Grade 1', 4, $checked);
+        $this->read($story, $t, 3, 4, 1);
+        $this->assertSame('instructional', ReadingLevel::band($story));
+        $move = LevelMoves::latestUp($story->readingSessions()->get(), $story);
+        $this->assertSame(['frustration', 'instructional'], [$move['from'], $move['to']], 'reaching a story of their own grade is the move');
+
+        $activity = $this->activity;
+        $notify = new \ReflectionMethod(\App\Services\LearnerReadingService::class, 'notifyForSession');
+        $service = app(\App\Services\LearnerReadingService::class);
+        $session = ReadingSession::create(['learner_id' => $nina->id, 'activity_id' => $activity->id, 'session_type' => 'Practice', 'initiated_by' => 'Teacher', 'accuracy_percent' => 95]);
+
+        $notify->invoke($service, $nina, $activity, $session, ['moved' => 'up', 'rungBefore' => 2, 'rungAfter' => 3, 'rungLabelAfter' => 'Sentences', 'stepAfter' => 'Sentence Reader']);
+        $notify->invoke($service, $story, $activity, $session, ['moved' => 'up', 'rungBefore' => 3, 'rungAfter' => 4, 'rungLabelAfter' => 'Short stories', 'stepAfter' => 'Story Reader']);
+
+        $messages = \App\Models\Notification::pluck('message');
+        $this->assertFalse($messages->contains(fn ($m) => str_contains($m, 'moved up to Sentences (Sentence Reader), now at')));
+        $this->assertTrue($messages->contains(fn ($m) => str_contains($m, 'moved up to Short stories (Story Reader), now at the Instructional level.')));
+    }
+
     public function test_each_ladder_step_belongs_to_one_reading_level(): void
     {
         $this->assertSame(['non', 'frustration', 'frustration', 'instructional', 'instructional', 'independent', 'independent'], array_map(fn ($r) => \App\Support\ReadingLevel::bandForRung($r), range(0, 6)));

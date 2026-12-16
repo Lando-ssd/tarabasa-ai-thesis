@@ -303,6 +303,133 @@
       .then(function (html) { var d = $('#dlg'); d.innerHTML = html; openDlg(d); })
       .catch(function () { toast('Could not open that. Please try again.'); });
   }
+  /* ---------- a teacher's own picture: choose, move and zoom in a square, agree, send a small copy ---------- */
+  var VIEW = 260, own = null;   // own = { form, img, w, h, base, zoom, x, y, dw, dh }
+
+  function ownSay(form, text) {
+    var e = $('[data-own-error]', form);
+    e.textContent = text || ''; e.hidden = !text;
+  }
+  function ownStep(form, name) {
+    $$('[data-own-step]', form).forEach(function (el) { el.hidden = el.getAttribute('data-own-step') !== name; });
+    var view = form.closest('.win-view');
+    $$('[data-pic-foot="own"]', view).forEach(function (b) { b.hidden = name !== 'frame'; });
+  }
+  function ownClamp(d) {
+    d.x = d.dw <= VIEW + 0.5 ? (VIEW - d.dw) / 2 : Math.min(0, Math.max(VIEW - d.dw, d.x));
+    d.y = d.dh <= VIEW + 0.5 ? (VIEW - d.dh) / 2 : Math.min(0, Math.max(VIEW - d.dh, d.y));
+  }
+  function ownPaint(d) {
+    var css = 'width:' + (d.dw / VIEW * 100) + '%;left:' + (d.x / VIEW * 100) + '%;top:' + (d.y / VIEW * 100) + '%';
+    $$('[data-own-img], [data-own-prev]', d.form).forEach(function (i) { i.style.cssText = css; });
+  }
+  function ownZoom(d, zoom) {
+    var cx = (VIEW / 2 - d.x) / d.dw, cy = (VIEW / 2 - d.y) / d.dh, k = d.base * zoom;
+    d.zoom = zoom; d.dw = d.w * k; d.dh = d.h * k;
+    d.x = VIEW / 2 - cx * d.dw; d.y = VIEW / 2 - cy * d.dh;
+    ownClamp(d); ownPaint(d);
+  }
+  function ownPick(input) {
+    var form = input.closest('[data-own]'), file = input.files && input.files[0];
+    if (!file) { return; }
+    input.value = '';
+    ownSay(form, '');
+    var maxMb = parseInt(form.getAttribute('data-max-mb'), 10), min = parseInt(form.getAttribute('data-min'), 10);
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { ownSay(form, 'Use a JPG, PNG or WebP picture. Animated pictures and SVG drawings are not allowed.'); return; }
+    if (file.size > maxMb * 1024 * 1024) { ownSay(form, 'That file is ' + Math.round(file.size / 1048576) + ' MB. Choose a picture under ' + maxMb + ' MB.'); return; }
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var w = img.naturalWidth, h = img.naturalHeight;
+      if (Math.min(w, h) < min) { ownSay(form, 'That picture is only ' + w + ' by ' + h + ' pixels. Choose one at least ' + min + ' pixels on its short side.'); URL.revokeObjectURL(url); return; }
+      var base = VIEW / Math.max(w, h);
+      own = { form: form, img: img, w: w, h: h, base: base, zoom: 1, dw: w * base, dh: h * base };
+      own.x = (VIEW - own.dw) / 2; own.y = (VIEW - own.dh) / 2;
+      $$('[data-own-img], [data-own-prev]', form).forEach(function (i) { i.src = url; });
+      $('[data-own-zoom]', form).value = 1;
+      $('[data-own-agree]', form).checked = false;
+      $('[data-own-use]', form.closest('.win-view')).disabled = true;
+      ownPaint(own);
+      ownStep(form, 'frame');
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); ownSay(form, 'That picture could not be read. Try a JPG or PNG.'); };
+    img.src = url;
+  }
+  // What the square shows, drawn at its real size and sent as a small JPEG.
+  function ownSend(d, button) {
+    var k = d.w / d.dw;
+    var left = Math.max(0, d.x), top = Math.max(0, d.y), right = Math.min(VIEW, d.x + d.dw), bottom = Math.min(VIEW, d.y + d.dh);
+    var sx = (left - d.x) * k, sy = (top - d.y) * k, sw = (right - left) * k, sh = (bottom - top) * k;
+    var side = parseInt(d.form.getAttribute('data-side'), 10), min = parseInt(d.form.getAttribute('data-min'), 10);
+    var scale = Math.min(1, side / Math.max(sw, sh));
+    if (Math.min(sw, sh) * scale < min) { scale = min / Math.min(sw, sh); }
+    var canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+    canvas.width = Math.ceil(sw * scale); canvas.height = Math.ceil(sh * scale);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(d.img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+    button.disabled = true; button.textContent = 'Saving';
+    canvas.toBlob(function (blob) {
+      try {
+        var box = new DataTransfer();
+        box.items.add(new File([blob], 'picture.jpg', { type: 'image/jpeg' }));
+        $('[data-own-send]', d.form).files = box.files;
+        d.form.submit();
+      } catch (e) {
+        button.disabled = false; button.textContent = 'Use this picture';
+        ownSay(d.form, 'This browser could not prepare the picture. Try a newer browser.');
+      }
+    }, 'image/jpeg', 0.85);
+  }
+  function picTab(view, name) {
+    $$('[data-pic-tab]', view).forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-pic-tab') === name ? 'true' : 'false'); });
+    $$('[data-pic-pane]', view).forEach(function (p) { p.hidden = p.getAttribute('data-pic-pane') !== name; });
+    var form = $('[data-own]', view);
+    var framing = form && !$('[data-own-step="frame"]', form).hidden;
+    $$('[data-pic-foot]', view).forEach(function (b) { b.hidden = b.getAttribute('data-pic-foot') !== name || (name === 'own' && !framing); });
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var tab = t.closest('[data-pic-tab]');
+    if (tab) { picTab(tab.closest('.win-view'), tab.getAttribute('data-pic-tab')); return; }
+    var start = t.closest('[data-pic-start]');
+    if (start) { picTab($(':scope > .win-view[data-view="picture"]', start.closest('.win-in')), start.getAttribute('data-pic-start')); return; }
+    var use = t.closest('[data-own-use]');
+    if (use && own) { ownSend(own, use); return; }
+    var again = t.closest('[data-own-again]');
+    if (again) { var form = $('[data-own]', again.closest('.win-view')); ownSay(form, ''); ownStep(form, 'choose'); }
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (!t.hasAttribute) { return; }
+    if (t.hasAttribute('data-own-pick')) { ownPick(t); }
+    if (t.hasAttribute('data-own-agree')) { $('[data-own-use]', t.closest('.win-view')).disabled = !t.checked; }
+  });
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t.hasAttribute && t.hasAttribute('data-own-zoom') && own) { ownZoom(own, parseFloat(t.value)); }
+  });
+  var drag = null;
+  document.addEventListener('pointerdown', function (e) {
+    var crop = e.target.closest ? e.target.closest('[data-own-crop]') : null;
+    if (!crop || !own) { return; }
+    e.preventDefault();
+    drag = { crop: crop, x: e.clientX, y: e.clientY, ox: own.x, oy: own.y };
+    crop.setPointerCapture(e.pointerId);
+  });
+  document.addEventListener('pointermove', function (e) {
+    if (!drag || !own) { return; }
+    var k = VIEW / drag.crop.getBoundingClientRect().width;
+    own.x = drag.ox + (e.clientX - drag.x) * k; own.y = drag.oy + (e.clientY - drag.y) * k;
+    ownClamp(own); ownPaint(own);
+  });
+  ['pointerup', 'pointercancel'].forEach(function (n) { document.addEventListener(n, function () { drag = null; }); });
+  document.addEventListener('keydown', function (e) {
+    if (!own || !e.target.hasAttribute || !e.target.hasAttribute('data-own-crop')) { return; }
+    var move = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[e.key];
+    if (!move) { return; }
+    e.preventDefault();
+    own.x += move[0]; own.y += move[1]; ownClamp(own); ownPaint(own);
+  });
+
   // After a change made inside a window (its picture), the server asks for the same window again.
   var again = document.querySelector('[data-auto-window]');
   if (again) { showWindow(again.getAttribute('data-auto-window')); }
@@ -983,7 +1110,12 @@
     var text = note && note.querySelector('[data-year-text]');
     var wrap = form.querySelector('[data-year-new]');
     var pick = form.querySelector('[data-year-select]');
+    var nameBox = form.querySelector('[data-year-name]');   // the School year box of a teacher with no year yet
     if (!start || !end || !note || !text) { return; }
+
+    function showName(label) {
+      if (nameBox) { nameBox.textContent = label ? 'SY ' + label : nameBox.getAttribute('data-year-name'); }
+    }
 
     var timer = null, seq = 0;
 
@@ -997,7 +1129,7 @@
     function evaluate() {
       var mine = ++seq;
       clearTimeout(timer);
-      if (start.disabled || !start.value || !end.value) { say('', ''); return; }
+      if (start.disabled || !start.value || !end.value) { say('', ''); showName(null); return; }
 
       say('wait', 'Checking the dates...');
       timer = setTimeout(function () {
@@ -1008,8 +1140,9 @@
           .then(function (r) { return r.status === 429 ? { ok: false, message: 'Too many checks. Wait a minute.' } : r.json(); })
           .then(function (j) {
             if (mine !== seq) { return; }
-            if (!j || !j.ok) { say('bad', (j && j.message) || 'Check the dates.'); return; }
-            say(j.warn ? 'warn' : 'ok', j.warn || ('SY ' + j.label));
+            if (!j || !j.ok) { say('bad', (j && j.message) || 'Check the dates.'); showName(null); return; }
+            showName(j.label);
+            say(j.warn ? 'warn' : 'ok', j.warn ? 'SY ' + j.label + '. ' + j.warn : 'SY ' + j.label);
           })
           .catch(function () { if (mine === seq) { say('', ''); } });
       }, 250);

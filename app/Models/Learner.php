@@ -195,11 +195,11 @@ class Learner extends Model implements AuthenticatableContract
 
         // The Teacher's own words (Non-reader, Emerging, Instructional, Independent), the same ones the level chip shows: where the child
         // stood before the first reading, and the level they have now (ReadingLevel::band, which follows the child's own grade). Readings
-        // made before the steps were saved have no step, so those fall back to the stored three-tier word.
+        // made before the steps were saved have no step, so those fall back to the stored three-tier word. The rule is ReadingLevel::bandAt.
         $first = $sessions->first();
         $last = $sessions->last();
         $startedAt = $first->rung_before !== null
-            ? ReadingLevel::bandShort($this->bandAtStep((int) $first->rung_before))
+            ? ReadingLevel::bandShort(ReadingLevel::bandAt($this, (int) $first->rung_before))
             : ($first->level_before ?? 'New');
         $now = ReadingLevel::band($this);
         $currentlyAt = $last->rung_after !== null && $now !== 'unchecked'
@@ -207,19 +207,6 @@ class Learner extends Model implements AuthenticatableContract
             : ($last->level_after ?? ($this->mastery_level ?? 'New'));
 
         return "Started at {$startedAt}, now {$currentlyAt}.";
-    }
-
-    /**
-     * The level this child had on a ladder step: the level the first reading check gave when the step is the one it placed them on,
-     * otherwise the level that step is for a child of their own grade (ReadingLevel::bandForGrade), the same rule the chip follows.
-     */
-    private function bandAtStep(int $rung): string
-    {
-        if ($this->reading_band !== null && isset(ReadingLevel::BAND_ORDER[$this->reading_band]) && (int) $this->reading_band_rung === $rung) {
-            return $this->reading_band;
-        }
-
-        return ReadingLevel::bandForGrade($rung, (string) $this->grade_level);
     }
 
     /**

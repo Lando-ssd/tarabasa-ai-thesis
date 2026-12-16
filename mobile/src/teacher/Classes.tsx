@@ -87,7 +87,7 @@ function useYearCheck(start: string, end: string, keep?: string): api.YearCheck 
 function YearCheckLine({ res }: { res: api.YearCheck | null }) {
   if (!res) return null;
   if (!res.ok) return <Notice text={res.message ?? 'Check the dates.'} />;
-  return res.warn ? <Notice tone="info" text={res.warn} /> : <Small>{`SY ${res.label ?? ''}`}</Small>;
+  return res.warn ? <Notice tone="info" text={`SY ${res.label ?? ''}. ${res.warn}`} /> : <Small>{`SY ${res.label ?? ''}`}</Small>;
 }
 
 

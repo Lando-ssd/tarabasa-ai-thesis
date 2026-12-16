@@ -46,7 +46,7 @@ class CheckRecord
             'stories' => array_values(array_map(fn (array $s) => self::story($s, $grade), $stories)),
             'note' => 'Word reading = (words − miscues) ÷ words × 100 (Phil-IRI Manual 2018, p. 19). Comprehension = correct ÷ questions × 100 (p. 20). '
                 ."Table 7 (p. 21): Independent {$line['word_reading']['independent']}% and up and {$line['comprehension']['independent']}% and up; "
-                ."Instructional {$line['word_reading']['instructional']}% and up and {$line['comprehension']['instructional']}% and up; below that, ".ReadingLevel::name('frustration').' (the manual\'s word for it is '.config('reading_levels.manual_word').'). '
+                ."Instructional {$line['word_reading']['instructional']}% and up and {$line['comprehension']['instructional']}% and up; below that, ".ReadingLevel::name('frustration').'. '
                 .'Table 8: the lower of the two. A score between two ranges takes the lower one (ours). Self-corrections may be counted as miscues by the speech checker. '
                 .'This is not the Phil-IRI test: the stories and questions are the team\'s own and Phil-IRI is made for Grades 3 to 6. '
                 .'Checked '.($when?->format('M j, Y g:i A') ?? '').($check->channel === 'phone' ? ', on the phone app' : '').'.',

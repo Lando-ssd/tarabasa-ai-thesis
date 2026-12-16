@@ -125,6 +125,8 @@
   .passage-card.has-pic{ display:flex; flex-direction:column; align-items:center; gap:12px; }
   .pc-words{ width:100%; min-width:0; }
   .act-pic{ width:112px; height:112px; flex:none; object-fit:contain; }
+  /* A teacher's own photo or drawing: the same fixed square, on a soft tile, never cropped. */
+  .act-pic.own{ background:#e9f2fb; border:2px solid var(--panel-line); border-radius:18px; }
   @media (max-width:699px) and (max-height:700px){ .act-pic{ width:76px; height:76px; } }
   @media (min-width:700px){ .passage-card.has-pic{ flex-direction:row; gap:28px; } .act-pic{ width:176px; height:176px; } .passage-card.has-pic .pc-words{ flex:1; width:auto; } }
   .pic-credit{ margin:8px 0 0; text-align:right; font:500 13px/1.3 var(--font-game); color:#66798c; }
@@ -138,6 +140,18 @@
     .with-pic #mainPanel .passage-card.has-pic{ display:block; }
     .with-pic #mainPanel .act-pic{ float:right; width:72px; height:72px; margin:0 0 4px 10px; }
     .with-pic #mainPanel .pc-words{ width:auto; }
+  }
+  /* A laptop or projector is wide but short: with a picture, Tara and the picture get smaller so the big button stays in view. */
+  @media (min-width:700px) and (max-height:860px){
+    .wrap.with-pic{ --peek-w:170px; }
+    .with-pic .act-pic{ width:132px; height:132px; }
+    .with-pic .panel{ padding:22px 30px 20px; }
+  }
+  /* Shorter still (a small laptop with the browser's own bars): Tara steps aside, so the microphone is on the screen. */
+  @media (min-width:700px) and (max-height:740px){
+    .peek{ display:none; }
+    .rec-area{ margin-top:8px; }
+    .wrap.with-pic{ margin-top:-18px; }
   }
 
   /* ---- the letters rung: six big tiles, in reading order ---- */
@@ -331,8 +345,8 @@
       </div>
       @if (! empty($picture))
         {{-- With the practice stage the picture shows on "Your turn" only, never on "Read for real" (the stage script decides). --}}
-        <div class="passage-card has-pic"><img class="act-pic" data-act-pic="reading" src="{{ $picture }}" alt="Picture for this story" @if (! empty($practice)) hidden @endif><div class="pc-words">{{ $passageText }}</div></div>
-        <p class="pic-credit" data-act-pic="reading" @if (! empty($practice)) hidden @endif>Pictures: Mulberry Symbols (CC BY-SA 4.0)</p>
+        <div class="passage-card has-pic"><img class="act-pic {{ empty($ownPicture) ? '' : 'own' }}" data-act-pic="reading" src="{{ $picture }}" alt="Picture for this story" onerror="this.remove()" @if (! empty($practice)) hidden @endif><div class="pc-words">{{ $passageText }}</div></div>
+        @if (empty($ownPicture))<p class="pic-credit" data-act-pic="reading" @if (! empty($practice)) hidden @endif>Pictures: Mulberry Symbols (CC BY-SA 4.0)</p>@endif
       @else
         <div class="passage-card">{{ $passageText }}</div>
       @endif

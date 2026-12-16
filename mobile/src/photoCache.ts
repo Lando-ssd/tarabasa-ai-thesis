@@ -11,6 +11,17 @@ export function rememberPhoto(url: string, data: string) {
   photoCache.set(url, data);
 }
 
+/** Teachers' own story pictures already downloaded, by path (the ?v= number makes a changed picture a new path). */
+export const storyPhotoCache = new Map<string, string>();
+
+export const MAX_STORY_PHOTOS_KEPT = 30;
+
+export function rememberStoryPhoto(path: string, data: string) {
+  if (storyPhotoCache.size >= MAX_STORY_PHOTOS_KEPT) storyPhotoCache.delete(storyPhotoCache.keys().next().value as string);
+  storyPhotoCache.set(path, data);
+}
+
 export function forgetPhotos() {
   photoCache.clear();
+  storyPhotoCache.clear();
 }

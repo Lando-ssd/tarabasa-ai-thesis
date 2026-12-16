@@ -260,6 +260,11 @@ class SchoolYears
             ? "{$days} days is ".($days < $short ? 'short' : 'long').' for a school year. Check the dates.'
             : null;
 
+        // The app's own estimate (what Edit dates opens with) is longer than usual on purpose: say it is an estimate, not a slip.
+        if ([$start->month, $start->day] === config('school_year.estimated_start') && [$end->month, $end->day] === config('school_year.estimated_end')) {
+            $warn = "These are estimated dates. Type your school's first and last day if you know them.";
+        }
+
         return ['ok' => true, 'message' => null, 'warn' => $warn, 'label' => $label];
     }
 

@@ -194,6 +194,23 @@ class SchoolYearTest extends TestCase
         $this->assertSame(1, TeacherSchoolYear::count());
     }
 
+    public function test_the_apps_own_estimated_dates_are_called_estimated_not_a_mistake(): void
+    {
+        [, $t] = $this->teacher();
+        $years = SchoolYears::make();
+
+        // What the Edit dates window opens with for a class whose dates were never typed: 1 June to 31 May.
+        $own = $years->check($t->id, '2026-06-01', '2027-05-31');
+        $this->assertTrue($own['ok']);
+        $this->assertStringContainsString('estimated dates', $own['warn']);
+        $this->assertStringNotContainsString('is long', $own['warn']);
+        $this->assertSame('2026-2027', $own['label']);
+
+        // Any other long year is still questioned.
+        $long = $years->check($t->id, '2026-06-15', '2027-06-14');
+        $this->assertStringContainsString('is long for a school year', $long['warn']);
+    }
+
     public function test_a_year_a_little_short_is_a_warning_and_not_a_refusal(): void
     {
         [$user, $t] = $this->teacher();

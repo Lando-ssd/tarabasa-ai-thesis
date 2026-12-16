@@ -299,4 +299,18 @@ class LegalPagesTest extends TestCase
             \App\Services\ConsentService::TERMS_PRIVACY, \App\Services\ConsentService::CHILD_DATA, \App\Services\ConsentService::CHILD_PHOTO, \App\Services\ConsentService::CHILD_LINK,
         ]);
     }
+
+    public function test_the_pages_say_who_sees_a_teachers_own_picture_and_how_long_it_is_kept(): void
+    {
+        $this->get('/privacy')->assertOk()
+            ->assertSee('A photo or drawing you add to a story, if you add one.', false)
+            ->assertSee('A picture a teacher adds to a story', false)
+            ->assertSee('never on a shared activity', false)
+            ->assertSee('Until the teacher changes or removes it, or the account is erased.', false);
+        $this->get('/terms')->assertOk()->assertSee('Pictures you add.', false)->assertSee('no child\'s face and no name', false);
+        $this->get('/how-it-works')->assertOk()->assertSee('A teacher can use a photo or drawing of their own', false);
+        // The earlier rows keep their own dates.
+        $this->get('/privacy')->assertSee('2026-12-07.2</td>', false)->assertSee(config('legal.version').'</td>', false);
+        $this->assertSame('2026-12-16', config('legal.version'));
+    }
 }

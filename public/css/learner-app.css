@@ -1397,6 +1397,9 @@ button.bdg-chip{ font-family:var(--font-game); cursor:pointer; }
   .bs-art::after{ display:none; }
   .bs-sticker{ position:relative; z-index:1; width:96px; height:96px; border-radius:50%; background:#ffffff; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 0 rgba(0,0,0,.16); }
   .bs-sticker img{ width:70px; height:70px; object-fit:contain; }
+  /* A teacher's own picture wears a rounded square, so no corner of it is cut off. */
+  .bs-sticker.own{ width:84px; height:84px; border-radius:16px; margin-bottom:24px; }   /* sits above the "Read 1 time" label */
+  .bs-sticker.own img{ width:74px; height:74px; border-radius:10px; background:#e9f2fb; }
   /* Two books to a row on a phone, so a cover stays the shape of a book picture and the shelf stays short. */
   @media (max-width:560px){
     .bs-books{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }

@@ -429,8 +429,8 @@ class LearnerReadingService
         if ($progress['moved'] === 'up') {
             $summary .= ", and moved up to {$progress['rungLabelAfter']} ({$progress['stepAfter']})";
             // When the move crosses into a higher reading level, say so: the child joins the next reading group in their class.
-            $after = ReadingLevel::bandForRung($progress['rungAfter']);
-            $summary .= $after !== ReadingLevel::bandForRung($progress['rungBefore'])
+            $after = ReadingLevel::bandAt($learner, (int) $progress['rungAfter']);
+            $summary .= ReadingLevel::BAND_ORDER[$after] > ReadingLevel::BAND_ORDER[ReadingLevel::bandAt($learner, (int) $progress['rungBefore'])]
                 ? ', now at the '.ReadingLevel::bandShort($after).' level.'
                 : '.';
             $forParent .= ReadingLevel::stepForRung((int) $progress['rungAfter']) !== ReadingLevel::stepForRung((int) $progress['rungBefore'])

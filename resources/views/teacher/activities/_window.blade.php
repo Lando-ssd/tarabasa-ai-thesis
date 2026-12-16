@@ -27,6 +27,8 @@
     $wordList = in_array($a->activity_type, ActivityPictures::WORD_TYPES, true);
     $canPicture = ! $locked && $a->status !== 'Rejected';
     $picUrl = ActivityPictures::url($a->picture);
+    // The teacher's own photo or drawing takes the built-in picture's place (App\Services\ActivityPhotos).
+    $ownUrl = $a->photo_version ? route('photos.activity', ['activity' => $a->id, 'v' => $a->photo_version]) : null;
     $inText = ActivityPictures::wordsIn($a->title.' '.$a->passage_text);
     $tags = '<span class="pill '.$statusPill.'">'.e($a->status === 'Draft' ? 'Draft' : $a->status).'</span><span class="pill">'.e($a->typeLabel()).'</span><span class="pill t-'.strtolower($tier).'">'.e($tier).'</span>';
 @endphp
@@ -51,16 +53,18 @@
         <div class="block">
           <span class="eyebrow">Picture for the child</span>
           <div class="pic-row">
-            <div class="pic-box">@if ($picUrl)<img src="{{ $picUrl }}" alt="Picture of a {{ $a->picture }}">@else<span>None</span>@endif</div>
+            <div class="pic-box">@if ($ownUrl)<img class="own" src="{{ $ownUrl }}" alt="Your picture">@elseif ($picUrl)<img src="{{ $picUrl }}" alt="Picture of a {{ $a->picture }}">@else<span>None</span>@endif</div>
             <div>
-              <b>{{ $picUrl ? $a->picture : 'No picture' }}</b>
-              @if (! $picUrl && $a->activity_type === 'reading_comprehension')
+              <b>{{ $ownUrl ? 'My own picture' : ($picUrl ? $a->picture : 'No picture') }}</b>
+              @if ($ownUrl)
+                <p class="note">Only your class sees it.</p>
+              @elseif (! $picUrl && $a->activity_type === 'reading_comprehension')
                 <p class="note">A picture can give away an answer.</p>
               @endif
               @if ($canPicture)
                 <div class="pic-actions">
-                  <button type="button" class="btn small ghost" data-goto="picture">{{ $picUrl ? 'Change' : 'Add picture' }}</button>
-                  @if ($picUrl)
+                  <button type="button" class="btn small ghost" data-goto="picture">{{ $picUrl || $ownUrl ? 'Change' : 'Add picture' }}</button>
+                  @if ($picUrl || $ownUrl)
                     <form method="POST" action="{{ route('teacher.activities.picture', $a) }}" data-busy="Removing">@csrf<input type="hidden" name="picture" value=""><button type="submit" class="btn small ghost">No picture</button></form>
                   @endif
                 </div>
@@ -169,6 +173,13 @@
         <button type="button" class="x" data-close aria-label="Close">@include('learner._badge-icon', ['icon' => 'x', 'class' => 'ico'])</button>
       </header>
       <div class="win-body">
+        <div class="pic-tabs" role="group" aria-label="Which pictures">
+          <button type="button" class="pic-tab" data-pic-tab="symbols" aria-pressed="{{ $ownUrl ? 'false' : 'true' }}">Symbols</button>
+          <button type="button" class="pic-tab" data-pic-tab="own" aria-pressed="{{ $ownUrl ? 'true' : 'false' }}">My own picture</button>
+        </div>
+
+        <div data-pic-pane="symbols" @if ($ownUrl) hidden @endif>
+        @if ($ownUrl)<p class="note" style="margin:0 0 10px">Choosing a picture here removes your own picture from this activity.</p>@endif
         <div class="search" style="margin-bottom:12px">
           @include('learner._badge-icon', ['icon' => 'magnifying-glass', 'class' => 'ico'])
           <label class="sr" for="picq-{{ $id }}">Search pictures</label>
@@ -185,9 +196,18 @@
           <p class="note" data-empty hidden>No picture has that word.</p>
         </form>
         <p class="note" style="margin:12px 0 0">Pictures: Mulberry Symbols (CC BY-SA 4.0)</p>
+        </div>
+
+        <div data-pic-pane="own" @if (! $ownUrl) hidden @endif>
+          @include('teacher.activities._own-picture', ['a' => $a, 'ownUrl' => $ownUrl])
+        </div>
       </div>
       <footer class="win-foot">
-        <button type="submit" form="pic-{{ $id }}" class="btn small">@include('learner._badge-icon', ['icon' => 'check', 'class' => 'ico']) Use this picture</button>
+        <button type="submit" form="pic-{{ $id }}" class="btn small" data-pic-foot="symbols" @if ($ownUrl) hidden @endif>@include('learner._badge-icon', ['icon' => 'check', 'class' => 'ico']) Use this picture</button>
+        @unless ($a->shared_to_repository)
+          <button type="button" class="btn small" data-pic-foot="own" data-own-use disabled hidden>@include('learner._badge-icon', ['icon' => 'check', 'class' => 'ico']) Use this picture</button>
+          <button type="button" class="btn ghost small" data-pic-foot="own" data-own-again hidden>Choose another</button>
+        @endunless
         <button type="button" class="btn ghost small" data-goto="main">Cancel</button>
       </footer>
     </section>
@@ -299,6 +319,12 @@
           <button type="button" class="x" data-close aria-label="Close">@include('learner._badge-icon', ['icon' => 'x', 'class' => 'ico'])</button>
         </header>
         <div class="win-body">
+          @if ($ownUrl)
+            {{-- A shared activity is the same activity for every family that unlocks it, so a picture of one's own cannot go with it. --}}
+            <p class="own-callout"><b>This activity has your own picture.</b></p>
+            <p>A shared activity is the same activity for every family that unlocks it, so your own picture would go to them too. Shared activities carry built-in pictures only.</p>
+            <p class="note">Choosing a built-in picture removes your own picture from this activity. You can then share it.</p>
+          @else
           <form id="share-{{ $id }}" method="POST" action="{{ route('teacher.activities.share', $a) }}" data-busy="Sharing">
             @csrf
             <p class="note" style="margin:0 0 12px">Other parents can unlock it. Share once.</p>
@@ -308,10 +334,16 @@
             </div>
             <div class="field" style="margin-top:14px" data-price-field hidden><label for="sPrice-{{ $id }}">Price in pesos</label><input type="number" id="sPrice-{{ $id }}" name="price" min="1" step="1" placeholder="e.g. 25" disabled></div>
           </form>
+          @endif
         </div>
         <footer class="win-foot">
-          <button type="submit" form="share-{{ $id }}" class="btn small">@include('learner._badge-icon', ['icon' => 'storefront', 'class' => 'ico']) Share</button>
-          <button type="button" class="btn ghost small" data-goto="main">Cancel</button>
+          @if ($ownUrl)
+            <button type="button" class="btn small" data-goto="picture" data-pic-start="symbols">Choose a built-in picture</button>
+            <button type="button" class="btn ghost small" data-goto="main">Keep my picture</button>
+          @else
+            <button type="submit" form="share-{{ $id }}" class="btn small">@include('learner._badge-icon', ['icon' => 'storefront', 'class' => 'ico']) Share</button>
+            <button type="button" class="btn ghost small" data-goto="main">Cancel</button>
+          @endif
         </footer>
       </section>
     @endunless

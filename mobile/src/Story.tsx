@@ -178,6 +178,7 @@ export function Story({ id, onExit, onScored }: { id: number; onExit: () => void
       passage={passage}
       // The picture helps while listening and practising; the counted reading is words only.
       picture={stage === 2 ? null : detail.picture}
+      photo={stage === 2 ? null : detail.photo}
       pictureBeside={stage === 1}
       speakText={detail.passageText}
       below={below}
