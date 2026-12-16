@@ -3,11 +3,7 @@
 @section('content')
 
   <h1>Teacher Registration</h1>
-  @if (config('auth.require_verified_email'))
-    <p class="sub">We will email you a link to confirm your address. Then you can log in and look around. To teach, you verify your license and choose a plan.</p>
-  @else
-    <p class="sub">You can log in and look around right away. To teach, you verify your license and choose a plan.</p>
-  @endif
+  <p class="sub">To teach, you verify your license and choose a plan.</p>
 
   @if ($errors->any())
     <div class="form-error-banner">
@@ -22,7 +18,7 @@
   <form method="POST" action="{{ route('register.teacher.submit') }}" id="regForm">
     @csrf
 
-    <div class="name-row three">
+    <div class="name-row four">
       <div class="field">
         <label for="first_name">First Name</label>
         <input type="text" name="first_name" id="first_name" placeholder="Juana"
@@ -40,6 +36,15 @@
         <input type="text" name="last_name" id="last_name" placeholder="Reyes"
                value="{{ old('last_name') }}" class="@error('last_name') error @enderror" required>
         @error('last_name') <span class="field-error">{{ $message }}</span> @enderror
+      </div>
+      <div class="field">
+        <label for="suffix">Suffix <span class="opt">optional</span></label>
+        <select name="suffix" id="suffix">
+          <option value="">None</option>
+          @foreach (\App\Support\NameSuffix::CHOICES as $choice)
+            <option value="{{ $choice }}" @selected(old('suffix') === $choice)>{{ $choice }}</option>
+          @endforeach
+        </select>
       </div>
     </div>
 

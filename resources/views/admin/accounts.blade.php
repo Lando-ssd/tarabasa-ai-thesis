@@ -9,7 +9,7 @@
 
 @section('content')
 <h1>Accounts</h1>
-<p class="sub">Teachers and parents. Verification is the school check; Account is whether they can sign in.</p>
+<p class="sub">Teachers and parents.</p>
 
 <form method="GET" action="{{ route('admin.accounts') }}" class="toolbar">
   <div class="search">

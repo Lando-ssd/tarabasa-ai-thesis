@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Pressable, StyleSheet, Text as PlainText, View } from 'react-native';
 import * as api from '../api';
-import { Chips, Consent, Field } from '../fields';
+import { Chips, Consent, Field, SuffixPicker } from '../fields';
 import { LEGAL_URLS } from '../config';
 import { Btn, IconBtn, Notice, P, Screen, Small } from '../ui';
 import { Loading, TopBar, useLoad } from '../teacher/kit';
@@ -16,6 +16,7 @@ const STEPS = ['About your child', 'Choose a character', 'What helps them', 'Set
 
 /** Letters (any language), spaces, hyphens and apostrophes only: the same rule the server enforces, for quick feedback. */
 const NAME = /^[\p{L}\s'-]+$/u;
+const LAST_NAME = /^[\p{L}\s'-]+(,?\s+(jr|sr)\.)?$/iu;
 
 /** The same two rules the server has for a child's PIN (App\Support\PinRules): not four of the same number, not a straight run. */
 function easyPin(pin: string): string | null {
@@ -43,6 +44,7 @@ export function AddChild({ onBack, onDone, onCard }: Props) {
   const [first, setFirst] = useState('');
   const [mi, setMi] = useState('');
   const [last, setLast] = useState('');
+  const [suffix, setSuffix] = useState('');
   const [grade, setGrade] = useState<string | null>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
   const [supports, setSupports] = useState<string[]>([]);
@@ -99,7 +101,7 @@ export function AddChild({ onBack, onDone, onCard }: Props) {
       if (!first.trim()) found.first_name = t('Please type their first name.');
       else if (!NAME.test(first)) found.first_name = t('A name has letters only, no numbers.');
       if (!last.trim()) found.last_name = t('Please type their last name.');
-      else if (!NAME.test(last)) found.last_name = t('A name has letters only, no numbers.');
+      else if (!LAST_NAME.test(last.trim())) found.last_name = t('A name has letters only, no numbers.');
       if (!grade) found.grade_level = t('Pick their grade.');
     }
     if (at === 1 && !avatar) found.avatar_id = t('Choose a character.');
@@ -129,6 +131,7 @@ export function AddChild({ onBack, onDone, onCard }: Props) {
         first_name: first.trim(),
         ...(mi.trim() ? { middle_name: mi.trim() } : {}),
         last_name: last.trim(),
+        ...(suffix ? { suffix } : {}),
         grade_level: grade!,
         avatar_id: avatar!,
         supports,
@@ -172,6 +175,7 @@ export function AddChild({ onBack, onDone, onCard }: Props) {
               <Field label={t('First name')} value={first} onChangeText={(v) => (clear('first_name'), setFirst(v))} error={errors.first_name} autoComplete="off" />
               <Field label={t('Middle name (optional)')} value={mi} onChangeText={setMi} error={errors.middle_name} />
               <Field label={t('Last name')} value={last} onChangeText={(v) => (clear('last_name'), setLast(v))} error={errors.last_name} />
+              <SuffixPicker label={t('Suffix (optional)')} value={suffix} onChange={setSuffix} />
               <Block title={t('Grade')} error={errors.grade_level}>
                 <Chips label={t('Grade')} show={(g) => t(g)} options={o.grades} picked={grade ? [grade] : []} onToggle={(g) => (clear('grade_level'), setGrade(g))} />
               </Block>
@@ -197,8 +201,7 @@ export function AddChild({ onBack, onDone, onCard }: Props) {
 
           {step === 2 ? (
             <>
-              <Notice tone="info" text={t('You do not need to say how your child reads. A short reading check on their own account finds that.')} />
-              <Block title={t('What helps most (choose any)')} hint={t('These switch on supports such as voice help. They do not decide the activities.')}>
+              <Block title={t('What helps most (choose any)')} hint={t('These switch on supports such as voice help.')}>
                 <Chips label={t('What helps most')} show={(label) => t(label)} options={o.supports.map((x) => x.label)} picked={o.supports.filter((x) => supports.includes(x.key)).map((x) => x.label)} onToggle={(label) => toggle(supports, setSupports, o.supports.find((x) => x.label === label)!.key)} />
               </Block>
               <Block title={t('Topics they like (choose any)')}>

@@ -12,7 +12,7 @@
 
 @section('content')
 <h1>Approvals</h1>
-<p class="sub">Check each teacher's license. Only teachers who sent one appear here.</p>
+<p class="sub">Check each teacher's license.</p>
 
 <div class="chips" role="group" aria-label="Show" style="margin-bottom:16px">
   <a class="chip plain" href="{{ route('admin.approvals') }}" aria-pressed="{{ $tab === 'waiting' ? 'true' : 'false' }}">Waiting <span class="n">{{ $waitingCount }}</span></a>

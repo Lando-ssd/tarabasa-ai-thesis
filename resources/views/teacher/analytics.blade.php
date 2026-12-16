@@ -151,7 +151,7 @@
     @if ($o['outcomes']->isNotEmpty())
       <div class="card" style="margin-top:14px">
         <p class="card-title">Did the class activities help?</p>
-        <p class="card-sub">"For a class" against general ones. A signal, not proof.</p>
+        <p class="card-sub">"For a class" against general ones.</p>
         @foreach ($o['outcomes'] as $oc)
           <div class="oc-row">
             <div class="oc-top"><b>{{ $oc['className'] }}</b>

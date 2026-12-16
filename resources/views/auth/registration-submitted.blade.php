@@ -40,11 +40,7 @@
   @if ($role === 'teacher')
     <div class="verify-note amber">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v5M12 16h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-      @if ($mustConfirm ?? false)
-        <span>After you confirm your email, you can log in and look around. Writing activities and adding learners open once the Administrator has checked your PRC license and you have chosen a plan.</span>
-      @else
-        <span>You can log in and look around. Writing activities and adding learners open once the Administrator has checked your PRC license and you have chosen a plan.</span>
-      @endif
+      <span>Adding learners and writing activities open after your license is checked and you choose a plan.</span>
     </div>
   @endif
 

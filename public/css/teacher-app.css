@@ -913,3 +913,7 @@ table.rep{ width:100%; border-collapse:collapse; font-size:13.5px; } table.rep t
 .own-agree input{ width:22px; height:22px; flex:none; margin:1px 0 0; }
 .own-callout{ margin:0 0 12px; padding:12px 14px; border-radius:14px; background:var(--amber-bg); color:#7b4207; }
 .pic-actions[hidden], [data-pic-foot][hidden]{ display:none; }
+
+/* A name with a suffix: First name and M.I., then Last name and Suffix. */
+.name-row.four{ grid-template-columns:1fr 118px; gap:0 12px; align-items:end; }
+.name-row.four .field:first-child{ grid-column:auto; }

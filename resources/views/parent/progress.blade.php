@@ -64,7 +64,6 @@
       <div class="eyebrow">@include('learner._badge-icon', ['icon' => 'book', 'class' => 'ico']) {{ __('Reading step') }}</div>
       <p class="headline" style="font-size:22px">{{ $level['label'] }}@if ($level['step']) <span class="hint">({{ $level['step'] }})</span>@endif</p>
       <p class="hint" style="margin-top:6px">{{ $level['plain'] }}</p>
-      <p class="hint" style="margin-top:8px">{{ __('These are the same four steps :name sees on their own Home screen: Letter Explorer, Word Builder, Sentence Reader and Story Reader.', ['name' => $selectedLearner->first_name]) }}</p>
     </div>
     <div class="card home-card">
       <div class="eyebrow">@include('learner._badge-icon', ['icon' => 'house', 'class' => 'ico']) {{ __('Practise at home') }}</div>

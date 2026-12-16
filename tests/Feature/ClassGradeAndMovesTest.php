@@ -247,8 +247,7 @@ class ClassGradeAndMovesTest extends TestCase
     {
         $html = $this->get(route('register.teacher'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('each class holds one grade only', $html);
-        $this->assertStringContainsString('Grade 1 class is only for Grade 1 learners', $html);
+        $this->assertStringContainsString('Each class holds one grade only', $html);
         $this->assertStringNotContainsString('multigrade', strtolower($html));
     }
 

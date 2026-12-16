@@ -25,7 +25,7 @@
 <div class="card now">
   <div class="now-text">
     <p class="card-title" style="margin:0 0 4px">Right now</p>
-    <p class="card-sub" style="margin:0">Last checked {{ \App\Support\AdminHealth::whenText($checkedAt) }} Philippine time. It also runs by itself every time the app starts.</p>
+    <p class="card-sub" style="margin:0">Last checked {{ \App\Support\AdminHealth::whenText($checkedAt) }} Philippine time.</p>
     @if ($checkSummary)<p class="note" style="margin:6px 0 0">{{ $checkSummary }}</p>@endif
   </div>
   <form method="POST" action="{{ route('admin.service-check') }}" id="checkForm" data-wake="{{ json_encode($wakeUrls) }}">
@@ -62,7 +62,7 @@
 
 <section class="card" style="margin-top:16px">
   <p class="card-title">Problems in the last 14 days</p>
-  <p class="card-sub">When the activity generator, the reading checker or the adaptive recommender could not do what was asked, what they answered is written here (newest first). Times are Philippine time. A service that only went to sleep is not listed.</p>
+  <p class="card-sub">Newest first, Philippine time.</p>
 
   @if ($problems->isEmpty())
     <p class="note" style="margin:0">Nothing has gone wrong in the last 14 days.</p>

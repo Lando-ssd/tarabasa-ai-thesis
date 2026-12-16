@@ -57,7 +57,7 @@
   @if ($role === 'admin')
     <div class="verify-note">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 2l7 3v6c0 5-3 8.5-7 11-4-2.5-7-6-7-11V5l7-3z" stroke="currentColor" stroke-width="1.6"/></svg>
-      <span>Only authorized administrators can access this portal. There's no self-registration for Admin accounts.</span>
+      <span>Only authorized administrators can access this portal.</span>
     </div>
   @endif
 

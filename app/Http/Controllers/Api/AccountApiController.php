@@ -8,6 +8,7 @@ use App\Services\AccountAuthService;
 use App\Services\ArchiveService;
 use App\Services\AccountLoginRefused;
 use App\Support\EmailAddress;
+use App\Support\NameSuffix;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
@@ -186,6 +187,8 @@ class AccountApiController extends Controller
             'firstName' => $user->first_name,
             'middleInitial' => $user->middle_initial,
             'lastName' => $user->last_name,
+            'surname' => NameSuffix::split($user->last_name)[0],
+            'suffix' => NameSuffix::split($user->last_name)[1],
             'email' => $user->email,
             'contactNumber' => $user->contact_number,
             'photoUrl' => $user->photoUrl(),

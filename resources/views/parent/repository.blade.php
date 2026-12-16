@@ -51,9 +51,6 @@
       <a href="{{ route('parent.payments.index') }}" class="chip plain ra-history">{{ __('Payment history') }}</a>
     @endif
   </div>
-  @if ($hasMatching && ! $onlyBest && $rows->isNotEmpty())
-    <p class="note" style="margin:10px 0 0">{{ __('Activities that suit :name are shown first.', ['name' => $selectedLearner->first_name]) }}</p>
-  @endif
 
   @if ($rows->isEmpty())
     <div class="card empty-hero">

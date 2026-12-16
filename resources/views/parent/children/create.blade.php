@@ -57,6 +57,15 @@
             <input type="text" name="last_name" id="last_name" placeholder="e.g. Cruz" value="{{ old('last_name') }}">
             @error('last_name') <div class="field-error">{{ $message }}</div> @enderror
           </div>
+          <div class="field">
+            <label for="suffix">{{ __('Suffix') }} <span class="optional-tag">{{ __('optional') }}</span></label>
+            <select name="suffix" id="suffix">
+              <option value="">{{ __('None') }}</option>
+              @foreach (\App\Support\NameSuffix::CHOICES as $choice)
+                <option value="{{ $choice }}" @selected(old('suffix') === $choice)>{{ $choice }}</option>
+              @endforeach
+            </select>
+          </div>
         </div>
         <div class="field">
           <label for="grade_level">{{ __('Grade level') }}</label>
@@ -119,11 +128,6 @@
         <div class="step-eyebrow">{{ __('Getting to know them') }}</div>
         <h1>{!! __('What helps :child learn?', ['child' => $child]) !!}</h1>
         <p class="sub">{!! __('Both are optional. They help the teacher get to know :child.', ['child' => $child]) !!}</p>
-        <div class="check-note">
-          <b>{!! __('You do not need to describe how :child reads.', ['child' => $child]) !!}</b>
-          <span>{!! __(':start does a short reading check on their own account the first time they sign in: letters, then words, then short stories with questions. Their reading level comes only from that check, and you will see how it was worked out.', ['start' => $childStart]) !!}</span>
-        </div>
-
         <div class="field">
           <label>{!! __('What helps :child most?', ['child' => $child]) !!} <span class="optional-tag">{{ __('choose any') }}</span></label>
           <div class="chiprow" id="supportChips">
@@ -131,7 +135,7 @@
               <label class="chip"><input type="checkbox" name="supports[]" value="{{ $key }}"><span>{{ __($label) }}</span></label>
             @endforeach
           </div>
-          <p class="field-hint">{{ __('These switch on supports such as voice help and hints. They do not decide the activities.') }}</p>
+          <p class="field-hint">{{ __('These switch on supports such as voice help and hints.') }}</p>
         </div>
         <div class="field">
           <label>{!! __('Topics :child likes', ['child' => $child]) !!} <span class="optional-tag">{{ __('choose any') }}</span></label>
@@ -400,6 +404,7 @@
   // must match LearnerController::NAME_REGEX exactly, since this is only
   // fast client-side feedback; the server enforces the real rule.
   const NAME_REGEX = /^[\p{L}\s'-]+$/u;
+  const LAST_NAME_REGEX = /^[\p{L}\s'-]+(,?\s+(jr|sr)\.)?$/iu;
 
   function validateStep(n){
     if (n === 1){
@@ -407,7 +412,7 @@
       const ln = document.getElementById('last_name').value.trim();
       if (!fn || !ln){ showInlineError(WORDS.names); return false; }
       if (!NAME_REGEX.test(fn)){ showInlineError(WORDS.firstLetters); return false; }
-      if (!NAME_REGEX.test(ln)){ showInlineError(WORDS.lastLetters); return false; }
+      if (!LAST_NAME_REGEX.test(ln)){ showInlineError(WORDS.lastLetters); return false; }
     }
     if (n === 2){
       if (avatarMode === 'photo' && !photoReady){

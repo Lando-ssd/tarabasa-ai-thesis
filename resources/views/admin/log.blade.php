@@ -9,7 +9,7 @@
 
 @section('content')
 <h1>Activity log</h1>
-<p class="sub">Every approval, rejection, account change and change to the practice lists, with who did it. Kept so the Admin work can be audited.</p>
+<p class="sub">Approvals, rejections and changes, with who did them.</p>
 
 <div class="card">
   @if ($actions->isEmpty())

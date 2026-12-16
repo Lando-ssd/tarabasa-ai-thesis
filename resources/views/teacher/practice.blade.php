@@ -75,20 +75,19 @@
 
 {{-- ------------------------------------------------------------------ Words --}}
 @if ($tab === 'words')
-  <p class="pr-lead">A game picks the words a child missed first, then your own words, then words of the topics the child likes, then the starter words. Press a starter word to hide it for your class.</p>
 
   <div class="card pr-card">
     <div class="head" style="margin-bottom:10px">
       <div>
         <h2>Your own words</h2>
-        <p class="pr-sub" style="margin:0">Only your class uses these. <span class="pr-count">{{ $view['counts']['words'] }} of {{ $limits['word'] }} used.</span></p>
+        <p class="pr-sub" style="margin:0"><span class="pr-count">{{ $view['counts']['words'] }} of {{ $limits['word'] }} used.</span></p>
       </div>
       <button type="button" class="btn small blue" data-open="wordDlg" @disabled(! $isActive)>
         @include('learner._badge-icon', ['icon' => 'plus', 'class' => 'ico']) Add a word
       </button>
     </div>
     @if ($mineWords->isEmpty())
-      <p class="note" style="margin:0">You have not added a word yet. Add the words your class needs, for example the names of things in your school or town.</p>
+      <p class="note" style="margin:0">You have not added a word yet.</p>
     @else
       <ul class="pr-rows">
         @foreach ($mineWords as $w)
@@ -117,6 +116,7 @@
     @endif
   </div>
 
+  <p class="pr-sub" style="margin:14px 0 8px">Press a starter word to hide it.</p>
   <div class="pr-grid">
     @foreach ([1, 2, 3] as $level)
       @php $starter = collect($view['words'][$level])->where('mine', false); @endphp
@@ -144,13 +144,12 @@
 
 {{-- ------------------------------------------------------------------ Sentences --}}
 @if ($tab === 'sentences')
-  <p class="pr-lead">Sentence Stars shows three sentences a round, from the child's own missed words first, then your sentences, then the starter ones. A child reads each sentence out loud.</p>
 
   <div class="card pr-card">
     <div class="head" style="margin-bottom:10px">
       <div>
         <h2>Your own sentences</h2>
-        <p class="pr-sub" style="margin:0">Only your class uses these. <span class="pr-count">{{ $view['counts']['sentences'] }} of {{ $limits['sentence'] }} used.</span></p>
+        <p class="pr-sub" style="margin:0"><span class="pr-count">{{ $view['counts']['sentences'] }} of {{ $limits['sentence'] }} used.</span></p>
       </div>
       <button type="button" class="btn small blue" data-open="sentenceDlg" @disabled(! $isActive)>
         @include('learner._badge-icon', ['icon' => 'plus', 'class' => 'ico']) Add a sentence
@@ -203,7 +202,6 @@
 
 {{-- ------------------------------------------------------------------ Topics --}}
 @if ($tab === 'topics')
-  <p class="pr-lead">A parent ticks the topics their child likes, and the games then use the words of those topics. The topic list is kept by the Admin, who writes down which reading expert each topic was chosen with. You can put your own words into any topic on the Words tab.</p>
 
   <div class="pr-grid">
     @foreach ($view['topics'] as $t)
@@ -212,7 +210,9 @@
           <h2>{{ $t['name'] }}</h2>
           <span class="pill {{ $t['status'] === 'confirmed' ? 'ok' : 'amber' }}">{{ $t['badge'] }}</span>
         </div>
-        <p class="pr-sub">{{ $t['explain'] }}</p>
+        @if ($t['status'] === 'confirmed')
+          <p class="pr-sub">{{ $t['statusLine'] }}</p>
+        @endif
         @if (count($t['words']) === 0)
           <p class="note" style="margin:0">No words in this topic yet.</p>
         @else
@@ -223,9 +223,6 @@
       </div>
     @endforeach
   </div>
-  @if (collect($view['topics'])->contains(fn ($t) => $t['status'] !== 'confirmed'))
-    <p class="pr-note">Some topics are still the team's draft. They are not yet chosen with a reading expert or teacher, so please treat them as a starting point.</p>
-  @endif
 @endif
 @endsection
 
@@ -244,7 +241,7 @@
             <label for="prWord">Word</label>
             <input type="text" id="prWord" name="word" value="{{ old('word') }}" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" required @class(['error' => $errors->has('word')])>
             @error('word')<span class="field-error">{{ $message }}</span>@enderror
-            <span class="fhint">Letters only. Use a capital letter only for a name, and a name is better left out.</span>
+            <span class="fhint">Letters only.</span>
           </div>
           <div class="field" style="margin:0">
             <label for="prTopic">Topic <span class="opt">optional</span></label>

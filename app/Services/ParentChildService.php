@@ -9,6 +9,7 @@ use App\Models\Notification;
 use App\Models\PracticeTopic;
 use App\Models\User;
 use App\Support\LearnerCode;
+use App\Support\NameSuffix;
 use App\Support\PinRules;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -72,7 +73,8 @@ class ParentChildService
             'photo_consent' => $hasPhoto ? ['accepted'] : ['nullable', 'boolean'],
             'first_name' => ['required', 'string', 'max:100', 'regex:'.self::NAME_REGEX],
             'middle_name' => ['nullable', 'string', 'max:100'],
-            'last_name' => ['required', 'string', 'max:100', 'regex:'.self::NAME_REGEX],
+            'last_name' => ['required', 'string', 'max:100', 'regex:'.NameSuffix::LAST_NAME_REGEX],
+            'suffix' => ['nullable', Rule::in(NameSuffix::CHOICES)],
             'grade_level' => ['required', Rule::in(['Grade 1', 'Grade 2', 'Grade 3'])],
             'avatar_id' => ['required', Rule::in(LearnerController::AVATARS)],
             'theme_color' => ['nullable', Rule::in(['blue', 'pink'])],
@@ -132,7 +134,7 @@ class ParentChildService
                 'class_id' => null,
                 'first_name' => $validated['first_name'],
                 'middle_name' => $validated['middle_name'] ?? null,
-                'last_name' => $validated['last_name'],
+                'last_name' => NameSuffix::join($validated['last_name'], $validated['suffix'] ?? null),
                 'grade_level' => $validated['grade_level'],
                 'pin' => Hash::make($validated['pin']),
                 'avatar_id' => $validated['avatar_id'],

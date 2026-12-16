@@ -91,7 +91,7 @@ class PracticePagesTest extends TestCase
         $this->actingAs($teacher)->get(route('teacher.practice.index', ['tab' => 'sentences']))
             ->assertOk()->assertSee('Your own sentences')->assertSee('The cat sat.');
         $this->actingAs($teacher)->get(route('teacher.practice.index', ['tab' => 'topics']))
-            ->assertOk()->assertSee('Animals')->assertSee("Team's draft")->assertSee('Written by the team. No expert has been asked yet.')->assertSee('Some topics are still the team');
+            ->assertOk()->assertSee('Animals')->assertSee("Team's draft")->assertDontSee('No expert has been asked')->assertDontSee('Some topics are still');
     }
 
     public function test_an_unknown_tab_shows_the_words(): void
@@ -268,7 +268,7 @@ class PracticePagesTest extends TestCase
         $this->actingAs($admin)->post(route('admin.practice.topics.store'), ['topic' => 'Weather'])->assertRedirect(route('admin.practice'))->assertSessionHas('status');
 
         $this->assertArrayHasKey('weather', PracticeTopic::options());
-        $this->actingAs($this->teacher())->get(route('teacher.practice.index', ['tab' => 'topics']))->assertSee('Weather')->assertSee('Added by the Admin. No expert has been asked yet.');
+        $this->actingAs($this->teacher())->get(route('teacher.practice.index', ['tab' => 'topics']))->assertSee('Weather')->assertSee('Waiting')->assertDontSee('No expert has been asked');
         $this->assertDatabaseHas('admin_actions', ['action' => 'added_topic', 'target_name' => 'Weather', 'target_role' => 'Practice', 'target_user_id' => null, 'admin_user_id' => $admin->id]);
     }
 

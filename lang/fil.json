@@ -272,7 +272,7 @@
   "Short games": "Maiikling laro",
   "Someone reading with them": "May kasabay na bumabasa",
   "Praise and rewards": "Papuri at gantimpala",
-  "These switch on supports such as voice help and hints. They do not decide the activities.": "Binubuksan ng mga ito ang tulong gaya ng boses at pahiwatig. Hindi nito pinipili ang mga gawain.",
+  "These switch on supports such as voice help and hints.": "Binubuksan ng mga ito ang tulong gaya ng boses at pahiwatig.",
   "Topics :child likes": "Mga paksang gusto ni :child",
   "Animals": "Mga hayop",
   "Food": "Pagkain",
@@ -613,5 +613,7 @@
     "Remove :word": "Alisin ang :word",
     "Undo": "Ibalik",
     "Remove": "Alisin",
-    "Scores stay the same.": "Walang markang magbabago."
+    "Scores stay the same.": "Walang markang magbabago.",
+  "Suffix": "Suffix",
+  "None": "Wala"
 }

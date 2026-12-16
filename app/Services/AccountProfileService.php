@@ -6,8 +6,10 @@ use App\Models\SchoolClass;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Models\UserPhoto;
+use App\Support\NameSuffix;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -26,7 +28,8 @@ class AccountProfileService
         return [
             'first_name' => ['required', 'string', 'max:255', 'regex:'.self::NAME_REGEX],
             'middle_initial' => ['nullable', 'string', 'max:5'],
-            'last_name' => ['required', 'string', 'max:255', 'regex:'.self::NAME_REGEX],
+            'last_name' => ['required', 'string', 'max:250', 'regex:'.NameSuffix::LAST_NAME_REGEX],
+            'suffix' => ['nullable', Rule::in(NameSuffix::CHOICES)],
             'contact_number' => ['nullable', 'string', 'max:30'],
         ];
     }
@@ -42,6 +45,9 @@ class AccountProfileService
     /** @param  array<string, mixed>  $validated  already checked with profileRules() */
     public function updateProfile(User $user, array $validated): void
     {
+        $validated['last_name'] = NameSuffix::join($validated['last_name'], $validated['suffix'] ?? null);
+        unset($validated['suffix']);
+
         $user->update($validated);
     }
 

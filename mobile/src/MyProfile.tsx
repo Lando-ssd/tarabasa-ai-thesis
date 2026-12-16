@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, View } from 'react-native';
 import * as api from './api';
 import { AccountAvatar } from './AccountAvatar';
-import { Chips, Field, LegalLinks, Segmented } from './fields';
+import { Chips, Field, LegalLinks, Segmented, SuffixPicker } from './fields';
 import { chooseProfilePhoto } from './profilePhoto';
 import { TopBar } from './teacher/kit';
 import { Avatar, Btn, H2, Notice, P, Panel, Screen, Small } from './ui';
@@ -175,7 +175,8 @@ function PhotoCard({ account, onAccount }: { account: api.Account; onAccount: (a
 function Details({ account, onAccount }: { account: api.Account; onAccount: (a: api.Account) => void }) {
   const [first, setFirst] = useState(account.firstName);
   const [mi, setMi] = useState(account.middleInitial ?? '');
-  const [last, setLast] = useState(account.lastName);
+  const [last, setLast] = useState(account.surname ?? account.lastName);
+  const [suffix, setSuffix] = useState(account.suffix ?? '');
   const [phone, setPhone] = useState(account.contactNumber ?? '');
   const sv = useSaver();
 
@@ -187,7 +188,7 @@ function Details({ account, onAccount }: { account: api.Account; onAccount: (a: 
       sv.setErrors(found);
       return;
     }
-    sv.run(() => api.updateProfile({ first_name: first.trim(), middle_initial: mi.trim(), last_name: last.trim(), contact_number: phone.trim() }), (r) => onAccount(r.account));
+    sv.run(() => api.updateProfile({ first_name: first.trim(), middle_initial: mi.trim(), last_name: last.trim(), suffix, contact_number: phone.trim() }), (r) => onAccount(r.account));
   };
 
   return (
@@ -196,6 +197,7 @@ function Details({ account, onAccount }: { account: api.Account; onAccount: (a: 
       <Field label={t('First name')} value={first} onChangeText={setFirst} error={sv.errors.first_name} autoComplete="given-name" />
       <Field label={t('Middle initial (optional)')} value={mi} onChangeText={setMi} error={sv.errors.middle_initial} maxLength={5} autoCapitalize="characters" />
       <Field label={t('Last name')} value={last} onChangeText={setLast} error={sv.errors.last_name} autoComplete="family-name" />
+      <SuffixPicker label={t('Suffix (optional)')} value={suffix} onChange={setSuffix} />
       <Field label={t('Contact number (optional)')} value={phone} onChangeText={setPhone} error={sv.errors.contact_number} keyboardType="phone-pad" maxLength={30} />
       {sv.message ? <Notice tone="info" text={sv.message} /> : null}
       {sv.problem ? <Notice text={sv.problem} /> : null}

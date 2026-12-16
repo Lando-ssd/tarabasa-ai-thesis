@@ -62,7 +62,6 @@
 
 {{-- ------------------------------------------------------------------ Topics --}}
 @if ($tab === 'topics')
-  <p class="ap-lead">The panel asked that topics are chosen with an expert. Each topic below says who it was chosen with. Until you write the expert down, it stays the team's draft or waiting, and teachers can see that.</p>
   <div class="head" style="margin-bottom:12px">
     <span class="note">{{ $topics->count() }} topics. {{ $topics->where('status', 'confirmed')->count() }} confirmed.</span>
     <button type="button" class="btn small blue" data-open="topicDlg">@include('learner._badge-icon', ['icon' => 'plus', 'class' => 'ico']) Add a topic</button>
@@ -75,22 +74,20 @@
           <h2>{{ $t->name }}</h2>
           <span class="pill {{ $t->status === 'confirmed' ? 'ok' : 'amber' }}">{{ $t->badge() }}</span>
         </div>
-        <p class="ap-sub">{{ $t->explain() }}</p>
+        @if ($t->isConfirmed())
+          <p class="ap-sub">{{ $t->statusLine() }}</p>
+        @endif
         <p class="note" style="margin:0 0 10px">{{ $topicWordCounts[$t->key] ?? 0 }} {{ ($topicWordCounts[$t->key] ?? 0) === 1 ? 'word' : 'words' }} in this topic.</p>
         <button type="button" class="btn small ghost" data-open="expertDlg{{ $t->id }}">{{ $t->status === 'confirmed' ? 'Change the expert' : 'Record the expert' }}</button>
       </div>
     @endforeach
   </div>
-  @if ($draftCount > 0)
-    <p class="ap-note">{{ $draftCount }} {{ $draftCount === 1 ? 'topic is' : 'topics are' }} not confirmed with an expert yet. Choosing with a reading teacher or specialist is something only a person can do. Write it down here once it is done.</p>
-  @endif
 @endif
 
 {{-- ------------------------------------------------------------------ Words --}}
 @if ($tab === 'words')
-  <p class="ap-lead">The starter words every class begins with. A teacher can add their own words and hide a starter word for their own class, but only you change this list for everyone. A word goes to a level by its length. {{ $ownCounts['words'] }} {{ $ownCounts['words'] === 1 ? 'word has' : 'words have' }} been added by teachers.</p>
   <div class="head" style="margin-bottom:12px">
-    <span class="note">{{ $words->flatten()->count() }} starter words.</span>
+    <span class="note">{{ $words->flatten()->count() }} starter words. {{ $ownCounts['words'] }} added by teachers.</span>
     <button type="button" class="btn small blue" data-open="starterWordDlg">@include('learner._badge-icon', ['icon' => 'plus', 'class' => 'ico']) Add a starter word</button>
   </div>
   <div class="ap-grid">
@@ -122,14 +119,12 @@
       </div>
     @endforeach
   </div>
-  <p class="ap-note">The topic of each word below is a sample the team picked. It is not yet checked by a reading expert.</p>
 @endif
 
 {{-- ------------------------------------------------------------------ Sentences --}}
 @if ($tab === 'sentences')
-  <p class="ap-lead">The starter sentences for Sentence Stars. A sentence goes to a level by how many words it has. {{ $ownCounts['sentences'] }} {{ $ownCounts['sentences'] === 1 ? 'sentence has' : 'sentences have' }} been added by teachers.</p>
   <div class="head" style="margin-bottom:12px">
-    <span class="note">{{ $sentences->flatten()->count() }} starter sentences.</span>
+    <span class="note">{{ $sentences->flatten()->count() }} starter sentences. {{ $ownCounts['sentences'] }} added by teachers.</span>
     <button type="button" class="btn small blue" data-open="starterSentenceDlg">@include('learner._badge-icon', ['icon' => 'plus', 'class' => 'ico']) Add a starter sentence</button>
   </div>
   <div class="ap-grid">
@@ -214,7 +209,6 @@
                 @if (old('_topic') == $t->id) @error('chosen_on')<span class="field-error">{{ $message }}</span>@enderror @endif
               </div>
             </div>
-            <span class="fhint">This is a record that you really asked them. It does not check the expert's name.</span>
           </div>
           <footer class="win-foot">
             <button type="submit" class="btn small green">Save the record</button>

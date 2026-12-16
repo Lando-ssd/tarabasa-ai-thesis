@@ -304,7 +304,6 @@ class TeacherActivityApiController extends Controller
             'kind' => 'story',
             'word' => $a->picture,
             'url' => ActivityPictures::url($a->picture, true),
-            'note' => $a->picture === null && $a->activity_type === 'reading_comprehension' ? 'A picture can give away an answer.' : null,
             'options' => collect($ordered)->map(fn ($url, $word) => ['word' => $word, 'url' => $url])->values()->all(),
             'canChange' => $canChange,
             // The teacher's own picture. An older app ignores this; a newer app shows the choice only when the server sends it.

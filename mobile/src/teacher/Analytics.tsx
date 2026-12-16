@@ -133,7 +133,7 @@ export function Analytics({ onBack }: { onBack: () => void }) {
             {(o.outcomes ?? []).length > 0 ? (
               <View style={{ gap: space[8] }}>
                 <H2>Did the class activities help?</H2>
-                <Small>"For a class" against general ones. A signal, not proof.</Small>
+                <Small>"For a class" against general ones.</Small>
                 {(o.outcomes ?? []).map((c) => (
                   <ListRow
                     key={c.classId}

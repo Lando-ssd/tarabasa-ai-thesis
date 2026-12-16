@@ -139,6 +139,32 @@ export function Chips({ options, picked, onToggle, label, show }: { options: str
   );
 }
 
+const SUFFIXES = ['Jr.', 'Sr.', 'II', 'III', 'IV'];
+
+/** "Jr.", "Sr." and so on: tap one, tap it again to take it off. The server keeps it at the end of the last name. */
+export function SuffixPicker({ value, onChange, label }: { value: string; onChange: (suffix: string) => void; label: string }) {
+  return (
+    <View style={{ gap: space[4] }}>
+      <Text maxFontSizeMultiplier={FONT_CAP} style={st.label}>
+        {label}
+      </Text>
+      {/* Its own row, not Chips: all five share one line on a small phone, and the white ones still show on a tinted panel. */}
+      <View style={st.suffixRow}>
+        {SUFFIXES.map((o) => {
+          const on = o === value;
+          return (
+            <Pressable key={o} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => onChange(on ? '' : o)} style={[st.suffix, on && st.chipOn]}>
+              <Text maxFontSizeMultiplier={FONT_CAP} style={[st.chipText, on && { color: colors.white }]}>
+                {o}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 /** A quiet text link, at least 48dp tall to tap. The bold part is what the person acts on. */
 export function TextLink({ lead, label, onPress }: { lead?: string; label: string; onPress: () => void }) {
   return (
@@ -247,6 +273,8 @@ const st = StyleSheet.create({
   segText: { fontFamily: fonts.uiBold, fontSize: s(15), color: colors.slate, textAlign: 'center' },
 
   chips: { alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },
+  suffixRow: { flexDirection: 'row', gap: space[8] },
+  suffix: { flex: 1, minHeight: size.touch, borderRadius: s(14), borderWidth: s(2), borderColor: colors.line, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
   chip: { minHeight: size.touch, paddingHorizontal: space[16], borderRadius: s(24), backgroundColor: colors.sky, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: colors.ink },
   chipText: { fontFamily: fonts.uiBold, fontSize: s(16), color: colors.blueDark },

@@ -272,7 +272,7 @@
   "Short games": "Mugbo nga dula",
   "Someone reading with them": "Adunay kauban sa pagbasa",
   "Praise and rewards": "Pagdayeg ug ganti",
-  "These switch on supports such as voice help and hints. They do not decide the activities.": "Mo-abli kini og tabang sama sa tingog ug timailhan. Dili kini mopili sa mga kalihokan.",
+  "These switch on supports such as voice help and hints.": "Mo-abli kini og tabang sama sa tingog ug timailhan.",
   "Topics :child likes": "Mga hilisgutan nga ganahan si :child",
   "Animals": "Mga mananap",
   "Food": "Pagkaon",
@@ -613,5 +613,7 @@
     "Remove :word": "Kuhaa ang :word",
     "Undo": "Ibalik",
     "Remove": "Kuhaa",
-    "Scores stay the same.": "Walay marka nga mausab."
+    "Scores stay the same.": "Walay marka nga mausab.",
+  "Suffix": "Suffix",
+  "None": "Wala"
 }

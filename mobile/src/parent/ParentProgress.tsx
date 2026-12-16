@@ -60,11 +60,6 @@ export function ParentProgress({ account, childId, onPick, refreshKey, onProfile
               </View>
               <P style={{ color: colors.ink }}>{c.level.plain}</P>
               {c.level.step ? <Small>{c.level.step}</Small> : null}
-              {c.level.stepNumber === undefined ? (
-                <Small>{t("Levels follow the Department of Education's reading levels (Phil-IRI). They describe where reading is today, not what a child can become.")}</Small>
-              ) : (
-                <Small>{t('These are the same four steps :name sees on their own Home screen: Letter Explorer, Word Builder, Sentence Reader and Story Reader.', { name: c.firstName })}</Small>
-              )}
             </Card>
 
             {c.home ? (

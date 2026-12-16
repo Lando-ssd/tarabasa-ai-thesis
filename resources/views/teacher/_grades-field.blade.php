@@ -34,7 +34,7 @@
       </label>
     @endforeach
   </div>
-  <p class="gr-hint">@if (($context ?? 'profile') === 'signup')A Grade 1 class is only for Grade 1 learners, so each class holds one grade only. The Admin checks your grades with your school.@else Removing a grade applies at once. The Admin checks a new one.@endif</p>
+  <p class="gr-hint">@if (($context ?? 'profile') === 'signup')Each class holds one grade only. The Admin checks your grades with your school.@else Removing a grade applies at once. The Admin checks a new one.@endif</p>
   @error('grades_handled') <span class="field-error">{{ $message }}</span> @enderror
   @error('grades_mode') <span class="field-error">{{ $message }}</span> @enderror
 </div>

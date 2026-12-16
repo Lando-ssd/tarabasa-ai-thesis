@@ -6,6 +6,7 @@ use App\Models\ParentAccount;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Support\EmailAddress;
+use App\Support\NameSuffix;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -69,7 +70,8 @@ class AccountAuthService
             'accepts_terms' => ConsentService::termsRule($requireConsent),
             'first_name' => ['required', 'string', 'max:255'],
             'middle_initial' => ['nullable', 'string', 'max:5'],
-            'last_name' => ['required', 'string', 'max:255'],
+            'last_name' => ['required', 'string', 'max:250'],
+            'suffix' => ['nullable', Rule::in(NameSuffix::CHOICES)],
             'email' => $this->registrationEmailRules(),
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'school_name' => ['required', 'string', 'max:255'],
@@ -86,7 +88,8 @@ class AccountAuthService
             'accepts_terms' => ConsentService::termsRule($requireConsent),
             'first_name' => ['required', 'string', 'max:255'],
             'middle_initial' => ['nullable', 'string', 'max:5'],
-            'last_name' => ['required', 'string', 'max:255'],
+            'last_name' => ['required', 'string', 'max:250'],
+            'suffix' => ['nullable', Rule::in(NameSuffix::CHOICES)],
             'email' => $this->registrationEmailRules(),
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ];
@@ -101,7 +104,7 @@ class AccountAuthService
             $user = User::create([
                 'first_name' => $validated['first_name'],
                 'middle_initial' => $validated['middle_initial'] ?? null,
-                'last_name' => $validated['last_name'],
+                'last_name' => NameSuffix::join($validated['last_name'], $validated['suffix'] ?? null),
                 'email' => $validated['email'],
                 'password' => Hash::make($validated['password']),
                 'user_type' => 'Teacher',
@@ -129,7 +132,7 @@ class AccountAuthService
             $user = User::create([
                 'first_name' => $validated['first_name'],
                 'middle_initial' => $validated['middle_initial'] ?? null,
-                'last_name' => $validated['last_name'],
+                'last_name' => NameSuffix::join($validated['last_name'], $validated['suffix'] ?? null),
                 'email' => $validated['email'],
                 'password' => Hash::make($validated['password']),
                 'user_type' => 'Parent',

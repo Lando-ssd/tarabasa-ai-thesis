@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as api from './api';
-import { Chips, Consent, Field, Segmented, TextLink } from './fields';
+import { Chips, Consent, Field, Segmented, SuffixPicker, TextLink } from './fields';
 import { LEGAL_URLS } from './config';
 import { SignIn } from './SignIn';
 import { Btn, Busy, H1, H2, Icon, IconBtn, Notice, P, Screen, Small } from './ui';
@@ -289,12 +289,13 @@ type FormState = {
   first_name: string;
   middle_initial: string;
   last_name: string;
+  suffix: string;
   email: string;
   password: string;
   password_confirmation: string;
 };
 
-const EMPTY: FormState = { first_name: '', middle_initial: '', last_name: '', email: '', password: '', password_confirmation: '' };
+const EMPTY: FormState = { first_name: '', middle_initial: '', last_name: '', suffix: '', email: '', password: '', password_confirmation: '' };
 
 /** What both sign ups ask for: the name, the email and the password twice. Checks the easy things before asking the server. */
 function usePersonFields() {
@@ -325,6 +326,7 @@ function PersonFields({ p }: { p: ReturnType<typeof usePersonFields> }) {
         <Field label="Middle initial" value={form.middle_initial} onChangeText={(t) => set('middle_initial')(t.slice(0, 5))} error={errors.middle_initial} autoCapitalize="characters" style={{ flex: 1 }} />
         <Field label="Last name" value={form.last_name} onChangeText={set('last_name')} error={errors.last_name} autoComplete="family-name" textContentType="familyName" style={{ flex: 1.4 }} />
       </View>
+      <SuffixPicker label="Suffix (optional)" value={form.suffix} onChange={set('suffix')} />
       <Field
         label="Email"
         value={form.email}
@@ -471,7 +473,7 @@ function TeacherForm({ onBack, onRegistered }: { onBack: () => void; onRegistere
         />
         <Chips label="Grades you handle" options={GRADES} picked={grades} onToggle={toggle} />
         {p.errors.grades_handled ? <Small style={{ color: colors.bad }}>{p.errors.grades_handled}</Small> : null}
-        <Small style={{ textAlign: 'center' }}>Every class holds one grade only. With more than one grade you make a separate class for each.</Small>
+        <Small style={{ textAlign: 'center' }}>Each class holds one grade only. The Admin checks your grades with your school.</Small>
       </View>
       <Consent
         checked={agreed}

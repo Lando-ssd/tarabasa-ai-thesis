@@ -143,7 +143,6 @@
             <p>{{ $nLearners === 0 ? 'Add learners to this class first.' : 'Groups need a first reading check.' }}</p>
           </div>
         @else
-          <div class="help">@include('learner._badge-icon', ['icon' => 'info', 'class' => 'ico'])<div><b>Groups update with each reading.</b> Nothing is assigned until you press Assign.</div></div>
           <div class="rg">
             @foreach (\App\Support\ReadingLevel::GROUPS as $key => $meta2)
               <div class="rgcol">

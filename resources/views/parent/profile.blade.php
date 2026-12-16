@@ -27,7 +27,7 @@
     <p class="card-title">{{ __('Personal information') }}</p>
     <p class="card-sub">{{ __("Your name and contact number. Your email is your login and can't be changed here.") }}</p>
 
-    @if ($errors->any() && $errors->hasAny(['first_name', 'last_name', 'middle_initial', 'contact_number']))
+    @if ($errors->any() && $errors->hasAny(['first_name', 'last_name', 'suffix', 'middle_initial', 'contact_number']))
       <div class="form-error-banner">{{ __('Please fix the highlighted fields below.') }}</div>
     @endif
 
@@ -35,7 +35,7 @@
       @csrf
       @method('PUT')
 
-      <div class="name-row">
+      <div class="name-row four">
         <div class="field">
           <label for="first_name">{{ __('First name') }}</label>
           <input type="text" name="first_name" id="first_name" value="{{ old('first_name', $user->first_name) }}" class="@error('first_name') error @enderror" required>
@@ -48,8 +48,17 @@
         </div>
         <div class="field">
           <label for="last_name">{{ __('Last name') }}</label>
-          <input type="text" name="last_name" id="last_name" value="{{ old('last_name', $user->last_name) }}" class="@error('last_name') error @enderror" required>
+          <input type="text" name="last_name" id="last_name" value="{{ old('last_name', \App\Support\NameSuffix::split($user->last_name)[0]) }}" class="@error('last_name') error @enderror" required>
           @error('last_name') <span class="field-error">{{ $message }}</span> @enderror
+        </div>
+        <div class="field">
+          <label for="suffix">{{ __('Suffix') }}</label>
+          <select name="suffix" id="suffix">
+            <option value="">{{ __('None') }}</option>
+            @foreach (\App\Support\NameSuffix::CHOICES as $choice)
+              <option value="{{ $choice }}" @selected(old('suffix', \App\Support\NameSuffix::split($user->last_name)[1]) === $choice)>{{ $choice }}</option>
+            @endforeach
+          </select>
         </div>
       </div>
 

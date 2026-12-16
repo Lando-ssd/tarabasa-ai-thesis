@@ -82,6 +82,13 @@
   .field .opt{ font-size:11px; font-weight:600; color:var(--slate-400); margin-left:3px; }
   .name-row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .name-row.three{ grid-template-columns:1fr 74px 1fr; }
+  .name-row.four{ grid-template-columns:1fr 112px; align-items:end; }
+  .name-row.four select{
+    width:100%; height:45px; font:500 15px 'Inter',sans-serif; padding:0 10px; border:1.5px solid var(--line);
+    border-radius:12px; background:var(--bg-0); color:var(--navy-900); outline:none;
+    box-shadow:inset 0 2px 4px rgba(19,31,43,.05);
+  }
+  .name-row.four select:focus{ border-color:var(--blue-500); box-shadow:0 0 0 4px rgba(28,126,214,0.14); }
   .field-icon-btn{
     position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none;
     cursor:pointer; color:var(--slate-400); padding:4px; border-radius:6px; display:flex;

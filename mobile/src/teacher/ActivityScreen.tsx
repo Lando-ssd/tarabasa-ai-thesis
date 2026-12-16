@@ -170,7 +170,6 @@ function WhyLevel({ a }: { a: api.ActivityPage }) {
       ) : null}
       {a.moved && a.aiLevel ? <P>The AI suggested {a.aiLevel}. You put it in {a.level}.</P> : null}
       {a.features.length > 0 ? <Small>What the AI looked at: {a.features.join(', ')}.</Small> : null}
-      <Small>App levels, not DepEd scores. You decide.</Small>
     </Panel>
   );
 }

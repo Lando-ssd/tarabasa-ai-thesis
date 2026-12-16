@@ -192,7 +192,7 @@ class AdaptivePatternTest extends TestCase
             ->get(route('parent.progress'))->assertOk()
             ->assertSee('Reading step')->assertSee('Sentence Reader')->assertSee('Step 3 of 4: Reading Sentences')
             ->assertSee('Mara is reading sentences and growing steadily')
-            ->assertSee('Letter Explorer, Word Builder, Sentence Reader and Story Reader')
+            ->assertDontSee('These are the same four steps')
             ->assertDontSee('Instructional')->assertDontSee('Independent')->assertDontSee('Phil-IRI')
             ->assertSee('Practise at home')->assertSee('Mara leaves off or changes the ends of words')
             ->assertSee('Try this:')->assertSee('Point to the last letters')
@@ -254,7 +254,7 @@ class AdaptivePatternTest extends TestCase
         $page = $this->actingAs($this->parentOf($kid))->get(route('parent.repository.index'))->assertOk();
         $page->assertSeeInOrder(['Medium Animals', 'Hard Stuff'])
             ->assertSee("Matches Mara's level")->assertSee('Practises word endings')
-            ->assertSee('Activities that suit Mara are shown first')->assertSee('Only matches for Mara');
+            ->assertDontSee('are shown first')->assertSee('Only matches for Mara');
 
         // "Only matches": the plain easy one is left out, the others stay.
         $only = $this->get(route('parent.repository.index', ['best' => '1']))->assertOk();

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Services\AccountProfileService;
 use App\Services\ArchiveService;
+use App\Support\NameSuffix;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -92,6 +93,8 @@ class ProfileApiController extends Controller
             'firstName' => $user->first_name,
             'middleInitial' => $user->middle_initial,
             'lastName' => $user->last_name,
+            'surname' => NameSuffix::split($user->last_name)[0],
+            'suffix' => NameSuffix::split($user->last_name)[1],
             'email' => $user->email,
             'contactNumber' => $user->contact_number,
             'photoUrl' => $user->photoUrl(),

@@ -58,8 +58,6 @@
               <b>{{ $ownUrl ? 'My own picture' : ($picUrl ? $a->picture : 'No picture') }}</b>
               @if ($ownUrl)
                 <p class="note">Only your class sees it.</p>
-              @elseif (! $picUrl && $a->activity_type === 'reading_comprehension')
-                <p class="note">A picture can give away an answer.</p>
               @endif
               @if ($canPicture)
                 <div class="pic-actions">
@@ -129,7 +127,6 @@
         @if ($a->movedByTeacher())
           <p class="note" style="margin:8px 0 0">AI suggested <b>{{ $a->ai_difficulty_tier }}</b>. You chose <b>{{ $tier }}</b>.</p>
         @endif
-        <p class="note" style="margin:8px 0 0">App levels, not DepEd scores. You decide.</p>
       </div>
 
       @if ($a->status === 'Approved')

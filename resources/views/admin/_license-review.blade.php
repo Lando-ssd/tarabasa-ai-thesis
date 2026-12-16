@@ -24,7 +24,6 @@
         </span>
       </a>
     @endforeach
-    <p class="note" style="margin:2px 4px">Teachers who only look around do not appear here.</p>
   </div>
 
   <div class="card tb-panel" data-review>

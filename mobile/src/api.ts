@@ -532,6 +532,9 @@ export type Account = {
   firstName: string;
   middleInitial: string | null;
   lastName: string;
+  /** The last name without its suffix, and the suffix ("Jr."). A server from before December 2026 sends neither. */
+  surname?: string;
+  suffix?: string | null;
   email: string;
   contactNumber: string | null;
   /** The address of the person's own profile photo, or null when there is none. Private: it needs this person's sign in to open. */
@@ -561,6 +564,7 @@ export type TeacherSignUp = {
   first_name: string;
   middle_initial: string;
   last_name: string;
+  suffix?: string;
   email: string;
   password: string;
   password_confirmation: string;
@@ -1206,6 +1210,7 @@ export type NewChild = {
   first_name: string;
   middle_name?: string;
   last_name: string;
+  suffix?: string;
   grade_level: string;
   avatar_id: string;
   supports: string[];
@@ -1402,7 +1407,7 @@ export const releaseLearner = (learnerId: number) => request<{ message: string }
 
 export const claimLearner = (recordId: number, classId: number) => request<{ message: string }>(`/api/teacher/promotions/${recordId}/claim`, json({ class_id: classId }));
 
-export const updateProfile = (body: { first_name: string; middle_initial?: string; last_name: string; contact_number?: string }) =>
+export const updateProfile = (body: { first_name: string; middle_initial?: string; last_name: string; suffix?: string; contact_number?: string }) =>
   request<{ message: string; account: Account }>('/api/auth/profile', put(body));
 
 export const changePassword = (body: { current_password: string; password: string; password_confirmation: string }) =>

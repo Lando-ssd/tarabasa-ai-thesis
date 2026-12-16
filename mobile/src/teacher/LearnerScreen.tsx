@@ -239,7 +239,7 @@ function Move({ classId, learner, targets, onMoved }: { classId: number; learner
     // A white card, not the blue panel the other sections use: the class chips are light blue and would vanish into a blue panel.
     <View style={st.card}>
       <H2>{`Move to another ${learner.grade ?? ''} class`.replace('  ', ' ')}</H2>
-      <Small>You decide. {learner.firstName} keeps their own grade and their readings. Only your other classes of the same grade are listed.</Small>
+      <Small>Only your classes of the same grade are listed.</Small>
       <Chips label="Class to move to" options={targets.map(label)} picked={chosen ? [label(chosen)] : []} onToggle={(name) => setPicked(targets.find((t) => label(t) === name)?.id ?? null)} />
       {error ? <Notice text={error} /> : null}
       <Btn label={chosen ? `Move ${learner.firstName} to ${chosen.name}` : 'Pick a class'} tone="ghost" compact disabled={!chosen} loading={busy} onPress={move} />

@@ -18,7 +18,7 @@
   <form method="POST" action="{{ route('register.parent.submit') }}" id="regForm">
     @csrf
 
-    <div class="name-row three">
+    <div class="name-row four">
       <div class="field">
         <label for="first_name">First Name</label>
         <input type="text" name="first_name" id="first_name" placeholder="Maria"
@@ -36,6 +36,15 @@
         <input type="text" name="last_name" id="last_name" placeholder="Cruz"
                value="{{ old('last_name') }}" class="@error('last_name') error @enderror" required>
         @error('last_name') <span class="field-error">{{ $message }}</span> @enderror
+      </div>
+      <div class="field">
+        <label for="suffix">Suffix <span class="opt">optional</span></label>
+        <select name="suffix" id="suffix">
+          <option value="">None</option>
+          @foreach (\App\Support\NameSuffix::CHOICES as $choice)
+            <option value="{{ $choice }}" @selected(old('suffix') === $choice)>{{ $choice }}</option>
+          @endforeach
+        </select>
       </div>
     </div>
 
@@ -64,7 +73,7 @@
     <div class="verify-note">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v5M12 16h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       @if (config('auth.require_verified_email'))
-        <span>We will send a confirmation link to your email. Open it to turn on your account, then log in. Use an address you can really open.</span>
+        <span>We will email you a link to turn on your account.</span>
       @else
         <span>We'll send a confirmation link to your email. You can start using your account right away — no need to wait for it.</span>
       @endif
